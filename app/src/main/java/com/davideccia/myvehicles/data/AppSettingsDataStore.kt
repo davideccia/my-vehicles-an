@@ -1,0 +1,38 @@
+package com.davideccia.myvehicles.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_settings")
+
+class AppSettingsDataStore(private val context: Context) {
+    private object Keys {
+        val LOCALE = stringPreferencesKey("locale_key")
+        val COLOR_SEED = intPreferencesKey("color_seed_key")
+    }
+
+    val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
+        AppSettings(
+            locale = prefs[Keys.LOCALE] ?: "",
+            colorSeed = prefs[Keys.COLOR_SEED]
+        )
+    }
+
+    suspend fun setLocale(tag: String) {
+        context.settingsDataStore.edit { it[Keys.LOCALE] = tag }
+    }
+
+    suspend fun setColorSeed(seed: Int?) {
+        context.settingsDataStore.edit {
+            if (seed != null) it[Keys.COLOR_SEED] = seed
+            else it.remove(Keys.COLOR_SEED)
+        }
+    }
+}

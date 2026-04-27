@@ -1,0 +1,21 @@
+package com.davideccia.myvehicles
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.AppSettingsDataStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val dataStore = AppSettingsDataStore(application)
+
+    val settings: StateFlow<AppSettings> = dataStore.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
+    fun setColorSeed(seed: Int?) { viewModelScope.launch { dataStore.setColorSeed(seed) } }
+}

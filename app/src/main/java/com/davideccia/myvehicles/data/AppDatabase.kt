@@ -1,0 +1,52 @@
+package com.davideccia.myvehicles.data
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vehicle_refuels` (
+                `id` TEXT NOT NULL,
+                `vehicle_id` TEXT NOT NULL,
+                `date` INTEGER NOT NULL,
+                `unit_price` REAL NOT NULL,
+                `liters` REAL NOT NULL,
+                `total_price` REAL NOT NULL,
+                `tank_status` INTEGER NOT NULL,
+                `place` TEXT,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
+@Database(entities = [Vehicle::class, VehicleRefuel::class], version = 2, exportSchema = false)
+@TypeConverters(VehicleTypeConverters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun vehicleDao(): VehicleDao
+    abstract fun vehicleRefuelDao(): VehicleRefuelDao
+
+    companion object {
+        @Volatile private var instance: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "myvehicles.db"
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { instance = it }
+            }
+    }
+}

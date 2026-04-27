@@ -1,0 +1,227 @@
+package com.davideccia.myvehicles
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.Vehicle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.UUID
+
+@StringRes
+fun FuelType.labelRes(): Int = when (this) {
+    FuelType.PETROL -> R.string.fuel_type_petrol
+    FuelType.DIESEL -> R.string.fuel_type_diesel
+    FuelType.ELECTRIC -> R.string.fuel_type_electric
+    FuelType.HYBRID -> R.string.fuel_type_hybrid
+    FuelType.LPG -> R.string.fuel_type_lpg
+    FuelType.CNG -> R.string.fuel_type_cng
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VehicleFormDialog(
+    vehicle: Vehicle?,
+    onConfirm: (Vehicle) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val isEditing = vehicle != null
+
+    var plateNumber by remember { mutableStateOf(vehicle?.plateNumber ?: "") }
+    var brand by remember { mutableStateOf(vehicle?.brand ?: "") }
+    var model by remember { mutableStateOf(vehicle?.model ?: "") }
+    var year by remember { mutableStateOf(vehicle?.year?.toString() ?: "") }
+    var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
+    var fuelTypeExpanded by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
+    var submitAttempted by remember { mutableStateOf(false) }
+
+    val initialDateMillis = vehicle?.purchaseDate?.toEpochDay()?.let { it * 86400000L }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
+
+    val plateError = submitAttempted && plateNumber.isBlank()
+    val brandError = submitAttempted && brand.isBlank()
+    val modelError = submitAttempted && model.isBlank()
+    val yearError = submitAttempted && year.toIntOrNull() == null
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        purchaseDate = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                    }
+                    showDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (isEditing) R.string.action_edit_vehicle
+                    else R.string.action_add_vehicle
+                )
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = plateNumber,
+                    onValueChange = { plateNumber = it.uppercase() },
+                    label = { Text(stringResource(R.string.label_plate_number)) },
+                    isError = plateError,
+                    supportingText = if (plateError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = brand,
+                    onValueChange = { brand = it },
+                    label = { Text(stringResource(R.string.label_brand)) },
+                    isError = brandError,
+                    supportingText = if (brandError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = { Text(stringResource(R.string.label_model)) },
+                    isError = modelError,
+                    supportingText = if (modelError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = year,
+                    onValueChange = { year = it.filter { c -> c.isDigit() } },
+                    label = { Text(stringResource(R.string.label_year)) },
+                    isError = yearError,
+                    supportingText = if (yearError) {
+                        { Text(stringResource(R.string.error_invalid_year)) }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ExposedDropdownMenuBox(
+                    expanded = fuelTypeExpanded,
+                    onExpandedChange = { fuelTypeExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = stringResource(fuelType.labelRes()),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.label_fuel_type)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelTypeExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = fuelTypeExpanded,
+                        onDismissRequest = { fuelTypeExpanded = false }
+                    ) {
+                        FuelType.entries.forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(type.labelRes())) },
+                                onClick = {
+                                    fuelType = type
+                                    fuelTypeExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = purchaseDate?.toString() ?: "",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.label_purchase_date)) },
+                    trailingIcon = {
+                        TextButton(onClick = { showDatePicker = true }) {
+                            Text("...")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    submitAttempted = true
+                    val yearInt = year.toIntOrNull() ?: return@TextButton
+                    if (plateNumber.isBlank() || brand.isBlank() || model.isBlank()) return@TextButton
+                    onConfirm(
+                        Vehicle(
+                            id = vehicle?.id ?: UUID.randomUUID().toString(),
+                            plateNumber = plateNumber.trim(),
+                            brand = brand.trim(),
+                            model = model.trim(),
+                            year = yearInt,
+                            fuelType = fuelType,
+                            purchaseDate = purchaseDate
+                        )
+                    )
+                }
+            ) {
+                Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}

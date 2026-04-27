@@ -1,0 +1,16 @@
+package com.davideccia.myvehicles.data
+
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.Flow
+
+class VehicleRefuelRepository(private val dao: VehicleRefuelDao) {
+    fun getAllPaged(): Flow<PagingData<VehicleRefuel>> =
+        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged() }.flow
+
+    suspend fun insert(refuel: VehicleRefuel) = dao.insert(refuel)
+    suspend fun update(refuel: VehicleRefuel) = dao.update(refuel)
+    suspend fun delete(refuel: VehicleRefuel) = dao.delete(refuel)
+    suspend fun countByVehicleId(vehicleId: String): Int = dao.countByVehicleId(vehicleId)
+}

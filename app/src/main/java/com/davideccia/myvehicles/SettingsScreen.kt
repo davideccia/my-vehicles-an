@@ -1,0 +1,123 @@
+package com.davideccia.myvehicles
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+val PREDEFINED_SEED_COLORS: List<Int> = listOf(
+    0xFFE53935.toInt(),
+    0xFFFB8C00.toInt(),
+    0xFF43A047.toInt(),
+    0xFF1E88E5.toInt(),
+    0xFF8E24AA.toInt(),
+    0xFF00897B.toInt(),
+    0xFFD81B60.toInt(),
+)
+
+@Composable
+fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
+    val settings by settingsViewModel.settings.collectAsState()
+
+    Scaffold { innerPadding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(innerPadding)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.settings_language_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        val localeOptions = listOf(
+            "" to stringResource(R.string.settings_language_system),
+            "it" to "Italiano",
+            "en" to "English",
+        )
+        localeOptions.forEach { (tag, displayName) ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { settingsViewModel.setLocale(tag) }
+                    .padding(vertical = 2.dp)
+            ) {
+                RadioButton(
+                    selected = settings.locale == tag,
+                    onClick = { settingsViewModel.setLocale(tag) }
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(displayName, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+
+        HorizontalDivider()
+
+        Text(
+            text = stringResource(R.string.settings_color_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = settings.colorSeed == null,
+                onClick = { settingsViewModel.setColorSeed(null) },
+                label = { Text(stringResource(R.string.settings_color_device)) }
+            )
+            PREDEFINED_SEED_COLORS.forEach { seed ->
+                val isSelected = settings.colorSeed == seed
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color(seed))
+                        .then(
+                            if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                            else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        )
+                        .clickable { settingsViewModel.setColorSeed(seed) }
+                )
+            }
+        }
+    }
+    }
+}
