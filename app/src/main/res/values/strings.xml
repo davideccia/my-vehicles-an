@@ -76,4 +76,18 @@
     <string name="settings_fuel_unit_liters">Litri (L)</string>
     <string name="settings_fuel_unit_gallons">Galloni (gal)</string>
     <string name="settings_fuel_unit_kwh">Kilowattora (kWh)</string>
+    <string name="nav_service_reminders">Promemoria</string>
+    <string name="action_manage_service_reminders">Gestisci promemoria</string>
+    <string name="action_add_service_reminder">Aggiungi promemoria</string>
+    <string name="action_edit_service_reminder">Modifica promemoria</string>
+    <string name="service_reminders_empty">Nessun promemoria aggiunto</string>
+    <string name="service_reminders_loading_error">Errore nel caricamento dei promemoria</string>
+    <string name="label_every_km">Ogni (km)</string>
+    <string name="cd_edit_service_reminder">Modifica promemoria</string>
+    <string name="cd_delete_service_reminder">Elimina promemoria</string>
+    <string name="reminder_expired">Scaduto</string>
+    <string name="reminder_every_km">Ogni %d km</string>
+    <string name="reminder_next_due">Prossima scadenza: %d km</string>
+    <string name="reminder_remaining">Mancano %d km</string>
+    <string name="reminder_overdue_by">Scaduto di %d km</string>
 </resources>

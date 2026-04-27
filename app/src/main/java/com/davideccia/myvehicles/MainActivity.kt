@@ -30,6 +30,7 @@ import com.davideccia.myvehicles.ui.screen.VehiclesScreen
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleRefuelViewModel
+import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceReminderViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceTypeViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleViewModel
@@ -60,6 +61,7 @@ fun MyVehiclesApp(
     refuelViewModel: VehicleRefuelViewModel = viewModel(),
     serviceTypeViewModel: VehicleServiceTypeViewModel = viewModel(),
     serviceViewModel: VehicleServiceViewModel = viewModel(),
+    reminderViewModel: VehicleServiceReminderViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val settings by settingsViewModel.settings.collectAsState()
@@ -81,6 +83,10 @@ fun MyVehiclesApp(
         val refuels = refuelViewModel.refuels.collectAsLazyPagingItems()
         val serviceTypes by serviceTypeViewModel.serviceTypes.collectAsState()
         val services = serviceViewModel.services.collectAsLazyPagingItems()
+        val reminders = reminderViewModel.reminders.collectAsLazyPagingItems()
+        val maxRefuelOdometerByVehicle by reminderViewModel.maxRefuelOdometerByVehicle.collectAsState()
+        val maxServiceOdometerByVehicle by reminderViewModel.maxServiceOdometerByVehicle.collectAsState()
+        val lastServiceOdometerByVehicleAndType by reminderViewModel.lastServiceOdometerByVehicleAndType.collectAsState()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -125,7 +131,14 @@ fun MyVehiclesApp(
                     onDeleteService = serviceViewModel::deleteService,
                     onAddServiceType = serviceTypeViewModel::add,
                     onEditServiceType = serviceTypeViewModel::edit,
-                    onDeleteServiceType = serviceTypeViewModel::delete
+                    onDeleteServiceType = serviceTypeViewModel::delete,
+                    reminders = reminders,
+                    maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
+                    maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
+                    lastServiceOdometerByVehicleAndType = lastServiceOdometerByVehicleAndType,
+                    onAddReminder = reminderViewModel::addReminder,
+                    onEditReminder = reminderViewModel::editReminder,
+                    onDeleteReminder = reminderViewModel::deleteReminder
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
             }
