@@ -55,6 +55,7 @@ import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
+import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +73,7 @@ fun VehicleRefuelsScreen(
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var refuelToEdit by remember { mutableStateOf<VehicleRefuel?>(null) }
+    var refuelToDelete by remember { mutableStateOf<VehicleRefuel?>(null) }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     if (showAddDialog) {
@@ -91,6 +93,13 @@ fun VehicleRefuelsScreen(
             settings = settings,
             onConfirm = { updated -> onEditRefuel(updated); refuelToEdit = null },
             onDismiss = { refuelToEdit = null }
+        )
+    }
+
+    refuelToDelete?.let { r ->
+        DeleteConfirmationDialog(
+            onConfirm = { onDeleteRefuel(r); refuelToDelete = null },
+            onDismiss = { refuelToDelete = null }
         )
     }
 
@@ -202,7 +211,7 @@ fun VehicleRefuelsScreen(
                                     vehicleName = vehicleName,
                                     settings = settings,
                                     onEdit = { refuelToEdit = r },
-                                    onDelete = { onDeleteRefuel(r) }
+                                    onDelete = { refuelToDelete = r }
                                 )
                             }
                         }

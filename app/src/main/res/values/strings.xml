@@ -96,4 +96,6 @@
     <string name="reminder_odometer_current">Corrente</string>
     <string name="reminder_odometer_last_service">Ultima</string>
     <string name="reminder_odometer_recommended">Scadenza</string>
+    <string name="dialog_delete_title">Conferma eliminazione</string>
+    <string name="dialog_delete_message">Sei sicuro di voler eliminare questo elemento? L\'operazione non può essere annullata.</string>
 </resources>

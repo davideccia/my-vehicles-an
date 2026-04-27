@@ -63,6 +63,7 @@ import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
+import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
 import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
@@ -86,6 +87,7 @@ fun VehicleServiceReminderListScreen(
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var reminderToEdit by remember { mutableStateOf<VehicleServiceReminder?>(null) }
+    var reminderToDelete by remember { mutableStateOf<VehicleServiceReminder?>(null) }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     if (showAddDialog) {
@@ -105,6 +107,13 @@ fun VehicleServiceReminderListScreen(
             serviceTypes = serviceTypes,
             onConfirm = { updated -> onEditReminder(updated); reminderToEdit = null },
             onDismiss = { reminderToEdit = null }
+        )
+    }
+
+    reminderToDelete?.let { r ->
+        DeleteConfirmationDialog(
+            onConfirm = { onDeleteReminder(r); reminderToDelete = null },
+            onDismiss = { reminderToDelete = null }
         )
     }
 
@@ -292,7 +301,7 @@ fun VehicleServiceReminderListScreen(
                                     progress = progress,
                                     isOverdue = isOverdue,
                                     onEdit = { reminderToEdit = r },
-                                    onDelete = { onDeleteReminder(r) }
+                                    onDelete = { reminderToDelete = r }
                                 )
                             }
                         }

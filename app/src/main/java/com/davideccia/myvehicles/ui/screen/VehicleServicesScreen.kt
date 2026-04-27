@@ -63,6 +63,7 @@ import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
+import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
 import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
@@ -96,6 +97,7 @@ fun VehicleServicesScreen(
     var showReminders by rememberSaveable { mutableStateOf(false) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var serviceToEdit by remember { mutableStateOf<VehicleService?>(null) }
+    var serviceToDelete by remember { mutableStateOf<VehicleService?>(null) }
     var serviceVehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     BackHandler(enabled = showServiceTypes || showReminders) {
@@ -154,6 +156,13 @@ fun VehicleServicesScreen(
             settings = settings,
             onConfirm = { updated -> onEditService(updated); serviceToEdit = null },
             onDismiss = { serviceToEdit = null }
+        )
+    }
+
+    serviceToDelete?.let { s ->
+        DeleteConfirmationDialog(
+            onConfirm = { onDeleteService(s); serviceToDelete = null },
+            onDismiss = { serviceToDelete = null }
         )
     }
 
@@ -304,7 +313,7 @@ fun VehicleServicesScreen(
                                     serviceType = serviceType,
                                     settings = settings,
                                     onEdit = { serviceToEdit = s },
-                                    onDelete = { onDeleteService(s) }
+                                    onDelete = { serviceToDelete = s }
                                 )
                             }
                         }

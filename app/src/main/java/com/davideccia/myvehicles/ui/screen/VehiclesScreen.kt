@@ -52,6 +52,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
 import com.davideccia.myvehicles.ui.dialog.labelRes
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
@@ -70,6 +71,7 @@ fun VehiclesScreen(
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var vehicleToEdit by remember { mutableStateOf<Vehicle?>(null) }
+    var vehicleToDelete by remember { mutableStateOf<Vehicle?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val deleteErrorMessage = stringResource(R.string.error_vehicle_has_refuels)
 
@@ -90,6 +92,13 @@ fun VehiclesScreen(
             vehicle = v,
             onConfirm = { updated -> onEditVehicle(updated); vehicleToEdit = null },
             onDismiss = { vehicleToEdit = null }
+        )
+    }
+
+    vehicleToDelete?.let { v ->
+        DeleteConfirmationDialog(
+            onConfirm = { onDeleteVehicle(v); vehicleToDelete = null },
+            onDismiss = { vehicleToDelete = null }
         )
     }
 
@@ -167,7 +176,7 @@ fun VehiclesScreen(
                             VehicleItem(
                                 vehicle = v,
                                 onEdit = { vehicleToEdit = v },
-                                onDelete = { onDeleteVehicle(v) }
+                                onDelete = { vehicleToDelete = v }
                             )
                         }
                     }

@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.VehicleServiceType
+import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceTypeFormDialog
 import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
@@ -59,6 +60,7 @@ fun VehicleServiceTypesScreen(
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var typeToEdit by remember { mutableStateOf<VehicleServiceType?>(null) }
+    var typeToDelete by remember { mutableStateOf<VehicleServiceType?>(null) }
 
     if (showAddDialog) {
         VehicleServiceTypeFormDialog(
@@ -73,6 +75,13 @@ fun VehicleServiceTypesScreen(
             serviceType = t,
             onConfirm = { updated -> onEdit(updated); typeToEdit = null },
             onDismiss = { typeToEdit = null }
+        )
+    }
+
+    typeToDelete?.let { t ->
+        DeleteConfirmationDialog(
+            onConfirm = { onDelete(t); typeToDelete = null },
+            onDismiss = { typeToDelete = null }
         )
     }
 
@@ -132,7 +141,7 @@ fun VehicleServiceTypesScreen(
                     ServiceTypeItem(
                         serviceType = t,
                         onEdit = { typeToEdit = t },
-                        onDelete = { onDelete(t) }
+                        onDelete = { typeToDelete = t }
                     )
                 }
             }
