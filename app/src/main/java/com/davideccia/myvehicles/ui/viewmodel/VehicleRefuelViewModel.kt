@@ -1,13 +1,13 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.davideccia.myvehicles.data.AppDatabase
 import com.davideccia.myvehicles.data.VehicleRefuel
-import com.davideccia.myvehicles.data.VehicleRefuelRepository
+import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 

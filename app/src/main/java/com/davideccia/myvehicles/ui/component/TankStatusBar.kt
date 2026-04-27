@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

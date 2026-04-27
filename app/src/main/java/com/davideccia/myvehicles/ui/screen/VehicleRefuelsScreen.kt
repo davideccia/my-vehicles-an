@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.ui.component.TankStatusBar
+import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
 
 @Composable
 fun VehicleRefuelsScreen(

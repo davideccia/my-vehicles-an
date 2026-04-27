@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles.data
+package com.davideccia.myvehicles.data.local
 
 import android.content.Context
 import androidx.room.Database
@@ -7,6 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.local.dao.VehicleDao
+import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {

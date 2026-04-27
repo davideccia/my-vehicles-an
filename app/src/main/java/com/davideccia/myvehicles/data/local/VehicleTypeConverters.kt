@@ -1,6 +1,7 @@
-package com.davideccia.myvehicles.data
+package com.davideccia.myvehicles.data.local
 
 import androidx.room.TypeConverter
+import com.davideccia.myvehicles.data.FuelType
 import java.time.LocalDate
 
 class VehicleTypeConverters {

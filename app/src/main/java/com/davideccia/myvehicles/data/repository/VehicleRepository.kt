@@ -1,8 +1,10 @@
-package com.davideccia.myvehicles.data
+package com.davideccia.myvehicles.data.repository
 
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.local.dao.VehicleDao
 import kotlinx.coroutines.flow.Flow
 
 class VehicleRepository(private val dao: VehicleDao) {

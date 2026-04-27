@@ -1,10 +1,10 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.data.AppSettings
-import com.davideccia.myvehicles.data.AppSettingsDataStore
+import com.davideccia.myvehicles.data.preferences.AppSettingsDataStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

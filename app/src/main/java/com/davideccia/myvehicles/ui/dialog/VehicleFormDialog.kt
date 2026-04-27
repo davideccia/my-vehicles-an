@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.dialog
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.Vehicle
 import java.time.Instant

@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles
+package com.davideccia.myvehicles.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.ui.component.TankStatusBar
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
