@@ -25,10 +25,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.ui.screen.SettingsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleRefuelsScreen
+import com.davideccia.myvehicles.ui.screen.VehicleServicesScreen
 import com.davideccia.myvehicles.ui.screen.VehiclesScreen
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleRefuelViewModel
+import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceTypeViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleViewModel
 
 class MainActivity : ComponentActivity() {
@@ -47,6 +49,7 @@ enum class AppDestinations(
 ) {
     VEHICLES(R.string.nav_vehicles, R.drawable.ic_car),
     REFUELS(R.string.nav_refuels, R.drawable.ic_local_gas_station),
+    SERVICES(R.string.nav_services, R.drawable.ic_build),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
@@ -54,6 +57,7 @@ enum class AppDestinations(
 fun MyVehiclesApp(
     vehicleViewModel: VehicleViewModel = viewModel(),
     refuelViewModel: VehicleRefuelViewModel = viewModel(),
+    serviceTypeViewModel: VehicleServiceTypeViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val settings by settingsViewModel.settings.collectAsState()
@@ -73,6 +77,7 @@ fun MyVehiclesApp(
         val vehicles = vehicleViewModel.vehicles.collectAsLazyPagingItems()
         val allVehicles by vehicleViewModel.allVehicles.collectAsState()
         val refuels = refuelViewModel.refuels.collectAsLazyPagingItems()
+        val serviceTypes by serviceTypeViewModel.serviceTypes.collectAsState()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -105,6 +110,12 @@ fun MyVehiclesApp(
                     onAddRefuel = refuelViewModel::addRefuel,
                     onEditRefuel = refuelViewModel::editRefuel,
                     onDeleteRefuel = refuelViewModel::deleteRefuel
+                )
+                AppDestinations.SERVICES -> VehicleServicesScreen(
+                    serviceTypes = serviceTypes,
+                    onAddServiceType = serviceTypeViewModel::add,
+                    onEditServiceType = serviceTypeViewModel::edit,
+                    onDeleteServiceType = serviceTypeViewModel::delete
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
             }

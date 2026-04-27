@@ -9,8 +9,25 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.local.dao.VehicleDao
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
+import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vehicle_service_types` (
+                `id` TEXT NOT NULL,
+                `icon` TEXT NOT NULL,
+                `label` TEXT NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -32,11 +49,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [Vehicle::class, VehicleRefuel::class], version = 2, exportSchema = false)
+@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class], version = 3, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
     abstract fun vehicleRefuelDao(): VehicleRefuelDao
+    abstract fun vehicleServiceTypeDao(): VehicleServiceTypeDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -48,7 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "myvehicles.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
