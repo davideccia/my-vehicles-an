@@ -1,4 +1,4 @@
-# MyVehicles
+# MyVehicles AN (Android Native)
 
 Android app for tracking personal vehicles and their refueling history.
 
