@@ -117,34 +117,32 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 style = MaterialTheme.typography.titleMedium
             )
 
-            val colorRows = (listOf<Int?>(null) + PREDEFINED_SEED_COLORS).chunked(3)
+            FilterChip(
+                selected = settings.colorSeed == null,
+                onClick = { settingsViewModel.setColorSeed(null) },
+                label = { Text(stringResource(R.string.settings_color_device)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                colorRows.forEach { rowItems ->
+                PREDEFINED_SEED_COLORS.chunked(3).forEach { rowSeeds ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        rowItems.forEach { seed ->
-                            if (seed == null) {
-                                FilterChip(
-                                    selected = settings.colorSeed == null,
-                                    onClick = { settingsViewModel.setColorSeed(null) },
-                                    label = { Text(stringResource(R.string.settings_color_device)) }
-                                )
-                            } else {
-                                val isSelected = settings.colorSeed == seed
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(seed))
-                                        .then(
-                                            if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                            else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                        )
-                                        .clickable { settingsViewModel.setColorSeed(seed) }
-                                )
-                            }
+                        rowSeeds.forEach { seed ->
+                            val isSelected = settings.colorSeed == seed
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(seed))
+                                    .then(
+                                        if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                    )
+                                    .clickable { settingsViewModel.setColorSeed(seed) }
+                            )
                         }
                     }
                 }
