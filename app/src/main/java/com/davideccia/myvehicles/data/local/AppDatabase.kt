@@ -16,6 +16,14 @@ import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
 
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `vehicle_refuels` ADD COLUMN `odometer` INTEGER")
+        db.execSQL("ALTER TABLE `vehicle_services` ADD COLUMN `odometer` INTEGER")
+        db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `purchase_odometer` INTEGER")
+    }
+}
+
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -70,7 +78,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class], version = 4, exportSchema = false)
+@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class], version = 5, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
@@ -88,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "myvehicles.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

@@ -65,6 +65,7 @@ fun VehicleFormDialog(
     var fuelTypeExpanded by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
+    var purchaseOdometerStr by remember { mutableStateOf(vehicle?.purchaseOdometer?.toString() ?: "") }
     var submitAttempted by remember { mutableStateOf(false) }
 
     val initialDateMillis = vehicle?.purchaseDate?.toEpochDay()?.let { it * 86400000L }
@@ -74,6 +75,7 @@ fun VehicleFormDialog(
     val brandError = submitAttempted && brand.isBlank()
     val modelError = submitAttempted && model.isBlank()
     val yearError = submitAttempted && year.toIntOrNull() == null
+    val purchaseOdometerError = submitAttempted && purchaseOdometerStr.toLongOrNull() == null
 
     if (showDatePicker) {
         DatePickerDialog(
@@ -199,6 +201,18 @@ fun VehicleFormDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = purchaseOdometerStr,
+                    onValueChange = { purchaseOdometerStr = it.filter { c -> c.isDigit() } },
+                    label = { Text(stringResource(R.string.label_purchase_odometer)) },
+                    isError = purchaseOdometerError,
+                    supportingText = if (purchaseOdometerError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -207,6 +221,7 @@ fun VehicleFormDialog(
                     submitAttempted = true
                     val yearInt = year.toIntOrNull() ?: return@TextButton
                     if (plateNumber.isBlank() || brand.isBlank() || model.isBlank()) return@TextButton
+                    val purchaseOdometer = purchaseOdometerStr.toLongOrNull() ?: return@TextButton
                     onConfirm(
                         Vehicle(
                             id = vehicle?.id ?: UUID.randomUUID().toString(),
@@ -215,7 +230,8 @@ fun VehicleFormDialog(
                             model = model.trim(),
                             year = yearInt,
                             fuelType = fuelType,
-                            purchaseDate = purchaseDate
+                            purchaseDate = purchaseDate,
+                            purchaseOdometer = purchaseOdometer
                         )
                     )
                 }

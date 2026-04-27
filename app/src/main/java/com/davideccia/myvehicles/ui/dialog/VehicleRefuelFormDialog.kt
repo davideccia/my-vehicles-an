@@ -69,6 +69,7 @@ fun VehicleRefuelFormDialog(
 
     var tankStatus by remember { mutableStateOf(refuel?.tankStatus?.toFloat() ?: 0f) }
     var placeStr by remember { mutableStateOf(refuel?.place ?: "") }
+    var odometerStr by remember { mutableStateOf(refuel?.odometer?.toString() ?: "") }
 
     var submitAttempted by remember { mutableStateOf(false) }
 
@@ -86,6 +87,7 @@ fun VehicleRefuelFormDialog(
     val unitPriceError = submitAttempted && unitPriceStr.toDoubleOrNull() == null
     val litersError = submitAttempted && litersStr.toDoubleOrNull() == null
     val totalPriceError = submitAttempted && totalPriceStr.toDoubleOrNull() == null
+    val odometerError = submitAttempted && odometerStr.toLongOrNull() == null
 
     if (showDatePicker) {
         DatePickerDialog(
@@ -235,6 +237,18 @@ fun VehicleRefuelFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = odometerStr,
+                    onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
+                    label = { Text(stringResource(R.string.label_odometer)) },
+                    isError = odometerError,
+                    supportingText = if (odometerError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -245,6 +259,7 @@ fun VehicleRefuelFormDialog(
                     val up = unitPriceStr.toDoubleOrNull() ?: return@TextButton
                     val lt = litersStr.toDoubleOrNull() ?: return@TextButton
                     val tp = totalPriceStr.toDoubleOrNull() ?: return@TextButton
+                    val odometer = odometerStr.toLongOrNull() ?: return@TextButton
                     onConfirm(
                         VehicleRefuel(
                             id = refuel?.id ?: UUID.randomUUID().toString(),
@@ -254,7 +269,8 @@ fun VehicleRefuelFormDialog(
                             liters = lt,
                             totalPrice = tp,
                             tankStatus = tankStatus.toInt(),
-                            place = placeStr.trim().ifBlank { null }
+                            place = placeStr.trim().ifBlank { null },
+                            odometer = odometer
                         )
                     )
                 }

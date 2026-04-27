@@ -14,6 +14,8 @@
     <string name="label_year">Year</string>
     <string name="label_fuel_type">Fuel type</string>
     <string name="label_purchase_date">Purchase date</string>
+    <string name="label_purchase_odometer">Purchase odometer (km)</string>
+    <string name="label_odometer">Odometer (km)</string>
     <string name="action_add_vehicle">Add vehicle</string>
     <string name="action_edit_vehicle">Edit vehicle</string>
     <string name="action_add">Add</string>

@@ -13,5 +13,6 @@ data class VehicleService(
     val date: LocalDate,
     val amount: Double,
     val place: String? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    val odometer: Long? = null
 )

@@ -65,12 +65,14 @@ fun VehicleServiceFormDialog(
     var amountStr by remember { mutableStateOf(service?.amount?.let { "%.2f".format(it) } ?: "") }
     var placeStr by remember { mutableStateOf(service?.place ?: "") }
     var notesStr by remember { mutableStateOf(service?.notes ?: "") }
+    var odometerStr by remember { mutableStateOf(service?.odometer?.toString() ?: "") }
 
     var submitAttempted by remember { mutableStateOf(false) }
 
     val vehicleIdError = submitAttempted && selectedVehicleId.isBlank()
     val serviceTypeIdError = submitAttempted && selectedServiceTypeId.isBlank()
     val amountError = submitAttempted && amountStr.toDoubleOrNull() == null
+    val odometerError = submitAttempted && odometerStr.toLongOrNull() == null
 
     if (showDatePicker) {
         DatePickerDialog(
@@ -227,6 +229,18 @@ fun VehicleServiceFormDialog(
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = odometerStr,
+                    onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
+                    label = { Text(stringResource(R.string.label_odometer)) },
+                    isError = odometerError,
+                    supportingText = if (odometerError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
@@ -236,6 +250,7 @@ fun VehicleServiceFormDialog(
                     if (selectedVehicleId.isBlank()) return@TextButton
                     if (selectedServiceTypeId.isBlank()) return@TextButton
                     val amount = amountStr.toDoubleOrNull() ?: return@TextButton
+                    val odometer = odometerStr.toLongOrNull() ?: return@TextButton
                     onConfirm(
                         VehicleService(
                             id = service?.id ?: UUID.randomUUID().toString(),
@@ -244,7 +259,8 @@ fun VehicleServiceFormDialog(
                             date = selectedDate,
                             amount = amount,
                             place = placeStr.trim().ifBlank { null },
-                            notes = notesStr.trim().ifBlank { null }
+                            notes = notesStr.trim().ifBlank { null },
+                            odometer = odometer
                         )
                     )
                 }

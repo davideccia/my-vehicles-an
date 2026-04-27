@@ -18,5 +18,6 @@ data class Vehicle(
     val model: String,
     val year: Int,
     @ColumnInfo(name = "fuel_type") val fuelType: FuelType,
-    @ColumnInfo(name = "purchase_date") val purchaseDate: LocalDate? = null
+    @ColumnInfo(name = "purchase_date") val purchaseDate: LocalDate? = null,
+    @ColumnInfo(name = "purchase_odometer") val purchaseOdometer: Long? = null
 )
