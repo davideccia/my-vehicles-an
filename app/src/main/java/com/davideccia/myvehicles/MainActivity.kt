@@ -81,8 +81,10 @@ fun MyVehiclesApp(
         val vehicles = vehicleViewModel.vehicles.collectAsLazyPagingItems()
         val allVehicles by vehicleViewModel.allVehicles.collectAsState()
         val refuels = refuelViewModel.refuels.collectAsLazyPagingItems()
+        val refuelVehicleFilter by refuelViewModel.vehicleFilter.collectAsState()
         val serviceTypes by serviceTypeViewModel.serviceTypes.collectAsState()
         val services = serviceViewModel.services.collectAsLazyPagingItems()
+        val serviceVehicleFilter by serviceViewModel.vehicleFilter.collectAsState()
         val reminders = reminderViewModel.reminders.collectAsLazyPagingItems()
         val maxRefuelOdometerByVehicle by reminderViewModel.maxRefuelOdometerByVehicle.collectAsState()
         val maxServiceOdometerByVehicle by reminderViewModel.maxServiceOdometerByVehicle.collectAsState()
@@ -118,6 +120,8 @@ fun MyVehiclesApp(
                     refuels = refuels,
                     vehicles = allVehicles,
                     settings = settings,
+                    vehicleFilter = refuelVehicleFilter,
+                    onVehicleFilterChange = refuelViewModel::setVehicleFilter,
                     onAddRefuel = refuelViewModel::addRefuel,
                     onEditRefuel = refuelViewModel::editRefuel,
                     onDeleteRefuel = refuelViewModel::deleteRefuel
@@ -139,6 +143,8 @@ fun MyVehiclesApp(
                     lastServiceByVehicleAndType = lastServiceByVehicleAndType,
                     vehicleFilter = vehicleFilter,
                     onVehicleFilterChange = reminderViewModel::setVehicleFilter,
+                    serviceVehicleFilter = serviceVehicleFilter,
+                    onServiceVehicleFilterChange = serviceViewModel::setVehicleFilter,
                     onAddReminder = reminderViewModel::addReminder,
                     onEditReminder = reminderViewModel::editReminder,
                     onDeleteReminder = reminderViewModel::deleteReminder

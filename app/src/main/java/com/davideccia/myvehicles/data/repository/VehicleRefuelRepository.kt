@@ -8,8 +8,8 @@ import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import kotlinx.coroutines.flow.Flow
 
 class VehicleRefuelRepository(private val dao: VehicleRefuelDao) {
-    fun getAllPaged(): Flow<PagingData<VehicleRefuel>> =
-        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged() }.flow
+    fun getAllPaged(vehicleId: String? = null): Flow<PagingData<VehicleRefuel>> =
+        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged(vehicleId) }.flow
 
     suspend fun insert(refuel: VehicleRefuel) = dao.insert(refuel)
     suspend fun update(refuel: VehicleRefuel) = dao.update(refuel)

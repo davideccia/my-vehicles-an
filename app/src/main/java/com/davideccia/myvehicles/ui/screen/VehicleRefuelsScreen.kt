@@ -23,11 +23,16 @@ import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +63,8 @@ fun VehicleRefuelsScreen(
     refuels: LazyPagingItems<VehicleRefuel>,
     vehicles: List<Vehicle>,
     settings: AppSettings,
+    vehicleFilter: String?,
+    onVehicleFilterChange: (String?) -> Unit,
     onAddRefuel: (VehicleRefuel) -> Unit,
     onEditRefuel: (VehicleRefuel) -> Unit,
     onDeleteRefuel: (VehicleRefuel) -> Unit,
@@ -65,6 +72,7 @@ fun VehicleRefuelsScreen(
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var refuelToEdit by remember { mutableStateOf<VehicleRefuel?>(null) }
+    var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     if (showAddDialog) {
         VehicleRefuelFormDialog(
@@ -98,73 +106,113 @@ fun VehicleRefuelsScreen(
         modifier = modifier
     ) { innerPadding ->
         val refreshState = refuels.loadState.refresh
-        when {
-            refreshState is LoadState.Loading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
-            }
-            refreshState is LoadState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            ExposedDropdownMenuBox(
+                expanded = vehicleDropdownExpanded,
+                onExpandedChange = { vehicleDropdownExpanded = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                val selectedLabel = vehicleFilter
+                    ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                    ?: stringResource(R.string.reminder_filter_all_vehicles)
+                OutlinedTextField(
+                    value = selectedLabel,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.label_vehicle)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleDropdownExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = vehicleDropdownExpanded,
+                    onDismissRequest = { vehicleDropdownExpanded = false }
                 ) {
-                    Text(
-                        text = stringResource(R.string.refuels_loading_error),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reminder_filter_all_vehicles)) },
+                        onClick = { onVehicleFilterChange(null); vehicleDropdownExpanded = false }
                     )
-                }
-            }
-            refuels.itemCount == 0 -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocalGasStation,
-                        contentDescription = null,
-                        modifier = Modifier.size(72.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.refuels_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = innerPadding.calculateTopPadding() + 16.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 88.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(count = refuels.itemCount) { index ->
-                        refuels[index]?.let { r ->
-                            val vehicleName = vehicles.find { it.id == r.vehicleId }
-                                ?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
-                            RefuelItem(
-                                refuel = r,
-                                vehicleName = vehicleName,
-                                settings = settings,
-                                onEdit = { refuelToEdit = r },
-                                onDelete = { onDeleteRefuel(r) }
-                            )
-                        }
+                    vehicles.forEach { v ->
+                        DropdownMenuItem(
+                            text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                            onClick = { onVehicleFilterChange(v.id); vehicleDropdownExpanded = false }
+                        )
                     }
-                    if (refuels.loadState.append is LoadState.Loading) {
-                        item {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                                contentAlignment = Alignment.Center
-                            ) { CircularProgressIndicator() }
+                }
+            }
+
+            when {
+                refreshState is LoadState.Loading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                refreshState is LoadState.Error -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.refuels_loading_error),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                refuels.itemCount == 0 -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocalGasStation,
+                            contentDescription = null,
+                            modifier = Modifier.size(72.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.refuels_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 8.dp,
+                            bottom = 88.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(count = refuels.itemCount) { index ->
+                            refuels[index]?.let { r ->
+                                val vehicleName = vehicles.find { it.id == r.vehicleId }
+                                    ?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+                                RefuelItem(
+                                    refuel = r,
+                                    vehicleName = vehicleName,
+                                    settings = settings,
+                                    onEdit = { refuelToEdit = r },
+                                    onDelete = { onDeleteRefuel(r) }
+                                )
+                            }
+                        }
+                        if (refuels.loadState.append is LoadState.Loading) {
+                            item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { CircularProgressIndicator() }
+                            }
                         }
                     }
                 }

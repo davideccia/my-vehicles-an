@@ -27,12 +27,17 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +64,7 @@ import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
+import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +85,8 @@ fun VehicleServicesScreen(
     lastServiceByVehicleAndType: List<ServiceTypeLastService>,
     vehicleFilter: String?,
     onVehicleFilterChange: (String?) -> Unit,
+    serviceVehicleFilter: String?,
+    onServiceVehicleFilterChange: (String?) -> Unit,
     onAddReminder: (VehicleServiceReminder) -> Unit,
     onEditReminder: (VehicleServiceReminder) -> Unit,
     onDeleteReminder: (VehicleServiceReminder) -> Unit,
@@ -88,6 +96,7 @@ fun VehicleServicesScreen(
     var showReminders by rememberSaveable { mutableStateOf(false) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var serviceToEdit by remember { mutableStateOf<VehicleService?>(null) }
+    var serviceVehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     BackHandler(enabled = showServiceTypes || showReminders) {
         showServiceTypes = false
@@ -198,6 +207,43 @@ fun VehicleServicesScreen(
                 }
             }
 
+            ExposedDropdownMenuBox(
+                expanded = serviceVehicleDropdownExpanded,
+                onExpandedChange = { serviceVehicleDropdownExpanded = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                val selectedLabel = serviceVehicleFilter
+                    ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                    ?: stringResource(R.string.reminder_filter_all_vehicles)
+                OutlinedTextField(
+                    value = selectedLabel,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.label_vehicle)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = serviceVehicleDropdownExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = serviceVehicleDropdownExpanded,
+                    onDismissRequest = { serviceVehicleDropdownExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reminder_filter_all_vehicles)) },
+                        onClick = { onServiceVehicleFilterChange(null); serviceVehicleDropdownExpanded = false }
+                    )
+                    vehicles.forEach { v ->
+                        DropdownMenuItem(
+                            text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                            onClick = { onServiceVehicleFilterChange(v.id); serviceVehicleDropdownExpanded = false }
+                        )
+                    }
+                }
+            }
+
             val refreshState = services.loadState.refresh
             when {
                 refreshState is LoadState.Loading -> {
@@ -300,19 +346,13 @@ private fun ServiceItem(
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                if (serviceType != null) {
-                    Text(
-                        text = serviceType.icon,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Build,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                Icon(
+                    imageVector = if (serviceType != null) iconVectorForKey(serviceType.icon)
+                                  else Icons.Default.Build,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

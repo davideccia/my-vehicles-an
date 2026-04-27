@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface VehicleRefuelDao {
-    @Query("SELECT * FROM vehicle_refuels ORDER BY date DESC")
-    fun getAllPaged(): PagingSource<Int, VehicleRefuel>
+    @Query("SELECT * FROM vehicle_refuels WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId) ORDER BY date DESC")
+    fun getAllPaged(vehicleId: String?): PagingSource<Int, VehicleRefuel>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(refuel: VehicleRefuel)

@@ -8,8 +8,8 @@ import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import kotlinx.coroutines.flow.Flow
 
 class VehicleServiceRepository(private val dao: VehicleServiceDao) {
-    fun getAllPaged(): Flow<PagingData<VehicleService>> =
-        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged() }.flow
+    fun getAllPaged(vehicleId: String? = null): Flow<PagingData<VehicleService>> =
+        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged(vehicleId) }.flow
 
     suspend fun insert(service: VehicleService) = dao.insert(service)
     suspend fun update(service: VehicleService) = dao.update(service)

@@ -41,10 +41,18 @@ fun VehicleServiceReminderFormDialog(
 ) {
     val isEditing = reminder != null
 
-    var selectedVehicleId by remember { mutableStateOf(reminder?.vehicleId ?: vehicles.firstOrNull()?.id ?: "") }
+    var selectedVehicleId by remember {
+        mutableStateOf(
+            reminder?.vehicleId ?: vehicles.firstOrNull()?.id ?: ""
+        )
+    }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
-    var selectedServiceTypeId by remember { mutableStateOf(reminder?.vehicleServiceTypeId ?: serviceTypes.firstOrNull()?.id ?: "") }
+    var selectedServiceTypeId by remember {
+        mutableStateOf(
+            reminder?.vehicleServiceTypeId ?: serviceTypes.firstOrNull()?.id ?: ""
+        )
+    }
     var serviceTypeDropdownExpanded by remember { mutableStateOf(false) }
 
     var everyStr by remember { mutableStateOf(reminder?.every?.toString() ?: "") }
@@ -53,7 +61,8 @@ fun VehicleServiceReminderFormDialog(
 
     val vehicleIdError = submitAttempted && selectedVehicleId.isBlank()
     val serviceTypeIdError = submitAttempted && selectedServiceTypeId.isBlank()
-    val everyError = submitAttempted && (everyStr.toIntOrNull() == null || everyStr.toIntOrNull()!! <= 0)
+    val everyError =
+        submitAttempted && (everyStr.toIntOrNull() == null || everyStr.toIntOrNull()!! <= 0)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -86,7 +95,10 @@ fun VehicleServiceReminderFormDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleDropdownExpanded)
                         },
                         modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .menuAnchor(
+                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                enabled = true
+                            )
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -110,8 +122,7 @@ fun VehicleServiceReminderFormDialog(
                     onExpandedChange = { serviceTypeDropdownExpanded = it },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val selectedLabel = serviceTypes.find { it.id == selectedServiceTypeId }
-                        ?.let { "${it.icon} ${it.label}" }
+                    val selectedLabel = serviceTypes.find { it.id == selectedServiceTypeId }?.label
                         ?: stringResource(R.string.label_service_type)
                     OutlinedTextField(
                         value = selectedLabel,
@@ -126,7 +137,10 @@ fun VehicleServiceReminderFormDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = serviceTypeDropdownExpanded)
                         },
                         modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .menuAnchor(
+                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                enabled = true
+                            )
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -135,7 +149,7 @@ fun VehicleServiceReminderFormDialog(
                     ) {
                         serviceTypes.forEach { st ->
                             DropdownMenuItem(
-                                text = { Text("${st.icon} ${st.label}") },
+                                text = { Text(st.label) },
                                 onClick = {
                                     selectedServiceTypeId = st.id
                                     serviceTypeDropdownExpanded = false

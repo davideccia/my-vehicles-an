@@ -52,6 +52,7 @@ import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
+import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -209,9 +210,11 @@ private fun ServiceItem(
                 contentAlignment = Alignment.Center
             ) {
                 if (serviceType != null) {
-                    Text(
-                        text = serviceType.icon,
-                        style = MaterialTheme.typography.titleMedium
+                    Icon(
+                        imageVector = iconVectorForKey(serviceType.icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(22.dp)
                     )
                 } else {
                     Icon(

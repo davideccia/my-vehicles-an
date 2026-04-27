@@ -54,10 +54,18 @@ fun VehicleServiceFormDialog(
 ) {
     val isEditing = service != null
 
-    var selectedVehicleId by remember { mutableStateOf(service?.vehicleId ?: vehicles.firstOrNull()?.id ?: "") }
+    var selectedVehicleId by remember {
+        mutableStateOf(
+            service?.vehicleId ?: vehicles.firstOrNull()?.id ?: ""
+        )
+    }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
-    var selectedServiceTypeId by remember { mutableStateOf(service?.vehicleServiceTypeId ?: serviceTypes.firstOrNull()?.id ?: "") }
+    var selectedServiceTypeId by remember {
+        mutableStateOf(
+            service?.vehicleServiceTypeId ?: serviceTypes.firstOrNull()?.id ?: ""
+        )
+    }
     var serviceTypeDropdownExpanded by remember { mutableStateOf(false) }
 
     val initialDateMillis = (service?.date ?: LocalDate.now()).toEpochDay() * 86400000L
@@ -131,7 +139,10 @@ fun VehicleServiceFormDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleDropdownExpanded)
                         },
                         modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .menuAnchor(
+                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                enabled = true
+                            )
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -155,9 +166,7 @@ fun VehicleServiceFormDialog(
                     onExpandedChange = { serviceTypeDropdownExpanded = it },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val selectedLabel = serviceTypes.find { it.id == selectedServiceTypeId }
-                        ?.let { "${it.icon} ${it.label}" }
-                        ?: stringResource(R.string.label_service_type)
+                    val selectedLabel = serviceTypes.find { it.id == selectedServiceTypeId }?.label ?: stringResource(R.string.label_service_type)
                     OutlinedTextField(
                         value = selectedLabel,
                         onValueChange = {},
@@ -171,7 +180,10 @@ fun VehicleServiceFormDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = serviceTypeDropdownExpanded)
                         },
                         modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .menuAnchor(
+                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                enabled = true
+                            )
                             .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
@@ -180,7 +192,13 @@ fun VehicleServiceFormDialog(
                     ) {
                         serviceTypes.forEach { st ->
                             DropdownMenuItem(
-                                text = { Text("${st.icon} ${st.label}") },
+                                text = { Text(st.label) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = iconVectorForKey(st.icon),
+                                        contentDescription = null
+                                    )
+                                },
                                 onClick = {
                                     selectedServiceTypeId = st.id
                                     serviceTypeDropdownExpanded = false
