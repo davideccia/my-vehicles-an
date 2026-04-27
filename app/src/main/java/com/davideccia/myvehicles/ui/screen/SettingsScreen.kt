@@ -264,7 +264,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PREDEFINED_SEED_COLORS.chunked(7).forEach { rowSeeds ->
+                PREDEFINED_SEED_COLORS.chunked(4).forEach { rowSeeds ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
