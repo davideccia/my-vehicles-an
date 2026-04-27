@@ -17,7 +17,7 @@ fun MyVehiclesTheme(
 ) {
     val context = LocalContext.current
     val colorScheme = if (colorSeed != null) {
-        dynamicColorScheme(seedColor = Color(colorSeed), isDark = darkTheme)
+        dynamicColorScheme(seedColor = Color(colorSeed), isDark = darkTheme, isAmoled = false)
     } else {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
