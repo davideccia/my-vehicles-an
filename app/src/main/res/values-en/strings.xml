@@ -21,6 +21,7 @@
     <string name="action_add">Add</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_delete">Delete</string>
     <string name="vehicles_empty">No vehicles added</string>
     <string name="vehicles_loading_error">Error loading vehicles</string>
@@ -76,4 +77,27 @@
     <string name="settings_fuel_unit_liters">Liters (L)</string>
     <string name="settings_fuel_unit_gallons">Gallons (gal)</string>
     <string name="settings_fuel_unit_kwh">Kilowatt-hours (kWh)</string>
+    <string name="nav_service_reminders">Reminders</string>
+    <string name="action_manage_service_reminders">Manage reminders</string>
+    <string name="action_add_service_reminder">Add reminder</string>
+    <string name="action_edit_service_reminder">Edit reminder</string>
+    <string name="services_empty">No services added</string>
+    <string name="service_reminders_empty">No reminders added</string>
+    <string name="service_reminders_loading_error">Error loading reminders</string>
+    <string name="label_every_km">Every (km)</string>
+    <string name="cd_edit_service_reminder">Edit reminder</string>
+    <string name="cd_delete_service_reminder">Delete reminder</string>
+    <string name="reminder_expired">Expired</string>
+    <string name="reminder_every_km">Every %d km</string>
+    <string name="reminder_next_due">Next due: %d km</string>
+    <string name="reminder_remaining">%d km remaining</string>
+    <string name="reminder_overdue_by">Overdue by %d km</string>
+    <string name="reminder_filter_all_vehicles">All vehicles</string>
+    <string name="reminder_overdue_alert_banner">One or more reminders require attention</string>
+    <string name="reminder_last_service_prefix">Last service:</string>
+    <string name="reminder_odometer_current">Current</string>
+    <string name="reminder_odometer_last_service">Last</string>
+    <string name="reminder_odometer_recommended">Due</string>
+    <string name="dialog_delete_title">Confirm deletion</string>
+    <string name="dialog_delete_message">Are you sure you want to delete this item? This action cannot be undone.</string>
 </resources>

@@ -20,6 +20,7 @@
     <string name="action_add">Aggiungi</string>
     <string name="action_save">Salva</string>
     <string name="action_cancel">Annulla</string>
+    <string name="action_ok">OK</string>
     <string name="action_delete">Elimina</string>
     <string name="vehicles_empty">Nessun veicolo aggiunto</string>
     <string name="vehicles_loading_error">Errore nel caricamento</string>

@@ -88,7 +88,7 @@ fun VehicleFormDialog(
                             .toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
