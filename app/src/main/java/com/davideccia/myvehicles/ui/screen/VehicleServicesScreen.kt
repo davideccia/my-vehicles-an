@@ -50,7 +50,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
-import com.davideccia.myvehicles.data.ServiceTypeLastOdometer
+import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
@@ -76,7 +76,9 @@ fun VehicleServicesScreen(
     reminders: LazyPagingItems<VehicleServiceReminder>,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
-    lastServiceOdometerByVehicleAndType: List<ServiceTypeLastOdometer>,
+    lastServiceByVehicleAndType: List<ServiceTypeLastService>,
+    vehicleFilter: String?,
+    onVehicleFilterChange: (String?) -> Unit,
     onAddReminder: (VehicleServiceReminder) -> Unit,
     onEditReminder: (VehicleServiceReminder) -> Unit,
     onDeleteReminder: (VehicleServiceReminder) -> Unit,
@@ -109,9 +111,12 @@ fun VehicleServicesScreen(
             reminders = reminders,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
+            settings = settings,
             maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
             maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
-            lastServiceOdometerByVehicleAndType = lastServiceOdometerByVehicleAndType,
+            lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+            vehicleFilter = vehicleFilter,
+            onVehicleFilterChange = onVehicleFilterChange,
             onAddReminder = onAddReminder,
             onEditReminder = onEditReminder,
             onDeleteReminder = onDeleteReminder,

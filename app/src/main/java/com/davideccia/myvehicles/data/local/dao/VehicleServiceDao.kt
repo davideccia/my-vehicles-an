@@ -7,7 +7,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
-import com.davideccia.myvehicles.data.ServiceTypeLastOdometer
+import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +29,20 @@ interface VehicleServiceDao {
     @Query("SELECT vehicle_id AS vehicleId, MAX(odometer) AS maxOdometer FROM vehicle_services WHERE odometer IS NOT NULL GROUP BY vehicle_id")
     fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>>
 
-    @Query("SELECT vehicle_id AS vehicleId, vehicle_service_type_id AS vehicleServiceTypeId, MAX(odometer) AS lastOdometer FROM vehicle_services WHERE odometer IS NOT NULL GROUP BY vehicle_id, vehicle_service_type_id")
-    fun getLastOdometerByVehicleAndType(): Flow<List<ServiceTypeLastOdometer>>
+    @Query("""
+        SELECT vs.vehicle_id AS vehicleId,
+               vs.vehicle_service_type_id AS vehicleServiceTypeId,
+               COALESCE(vs.odometer, 0) AS lastOdometer,
+               vs.date AS lastDate,
+               vs.amount AS lastAmount
+        FROM vehicle_services vs
+        WHERE vs.date = (
+            SELECT MAX(s2.date)
+            FROM vehicle_services s2
+            WHERE s2.vehicle_id = vs.vehicle_id
+              AND s2.vehicle_service_type_id = vs.vehicle_service_type_id
+        )
+        GROUP BY vs.vehicle_id, vs.vehicle_service_type_id
+    """)
+    fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>>
 }

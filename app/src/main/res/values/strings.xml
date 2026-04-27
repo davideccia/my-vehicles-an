@@ -90,4 +90,10 @@
     <string name="reminder_next_due">Prossima scadenza: %d km</string>
     <string name="reminder_remaining">Mancano %d km</string>
     <string name="reminder_overdue_by">Scaduto di %d km</string>
+    <string name="reminder_filter_all_vehicles">Tutti i veicoli</string>
+    <string name="reminder_overdue_alert_banner">Uno o più promemoria richiedono intervento</string>
+    <string name="reminder_last_service_prefix">Ultima manutenzione:</string>
+    <string name="reminder_odometer_current">Corrente</string>
+    <string name="reminder_odometer_last_service">Ultima</string>
+    <string name="reminder_odometer_recommended">Scadenza</string>
 </resources>

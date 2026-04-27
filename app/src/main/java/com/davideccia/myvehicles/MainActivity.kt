@@ -86,7 +86,8 @@ fun MyVehiclesApp(
         val reminders = reminderViewModel.reminders.collectAsLazyPagingItems()
         val maxRefuelOdometerByVehicle by reminderViewModel.maxRefuelOdometerByVehicle.collectAsState()
         val maxServiceOdometerByVehicle by reminderViewModel.maxServiceOdometerByVehicle.collectAsState()
-        val lastServiceOdometerByVehicleAndType by reminderViewModel.lastServiceOdometerByVehicleAndType.collectAsState()
+        val lastServiceByVehicleAndType by reminderViewModel.lastServiceByVehicleAndType.collectAsState()
+        val vehicleFilter by reminderViewModel.vehicleFilter.collectAsState()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -135,7 +136,9 @@ fun MyVehiclesApp(
                     reminders = reminders,
                     maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
                     maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
-                    lastServiceOdometerByVehicleAndType = lastServiceOdometerByVehicleAndType,
+                    lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+                    vehicleFilter = vehicleFilter,
+                    onVehicleFilterChange = reminderViewModel::setVehicleFilter,
                     onAddReminder = reminderViewModel::addReminder,
                     onEditReminder = reminderViewModel::editReminder,
                     onDeleteReminder = reminderViewModel::deleteReminder

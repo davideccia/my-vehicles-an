@@ -11,8 +11,8 @@ import com.davideccia.myvehicles.data.VehicleServiceReminder
 
 @Dao
 interface VehicleServiceReminderDao {
-    @Query("SELECT * FROM vehicle_service_reminders")
-    fun getAllPaged(): PagingSource<Int, VehicleServiceReminder>
+    @Query("SELECT * FROM vehicle_service_reminders WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)")
+    fun getAllPaged(vehicleId: String?): PagingSource<Int, VehicleServiceReminder>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(reminder: VehicleServiceReminder)
