@@ -18,4 +18,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
     fun setColorSeed(seed: Int?) { viewModelScope.launch { dataStore.setColorSeed(seed) } }
+    fun setDateFormat(format: String) { viewModelScope.launch { dataStore.setDateFormat(format) } }
+    fun setCurrency(currency: String) { viewModelScope.launch { dataStore.setCurrency(currency) } }
+    fun setFuelUnit(unit: String) { viewModelScope.launch { dataStore.setFuelUnit(unit) } }
 }

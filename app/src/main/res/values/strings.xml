@@ -49,6 +49,15 @@
     <string name="label_service_type_icon">Icona</string>
     <string name="service_types_empty">Nessuna tipologia aggiunta</string>
     <string name="services_empty">Nessuna manutenzione aggiunta</string>
+    <string name="services_loading_error">Errore nel caricamento delle manutenzioni</string>
+    <string name="action_add_service">Aggiungi manutenzione</string>
+    <string name="action_edit_service">Modifica manutenzione</string>
+    <string name="action_manage_services">Gestisci manutenzioni</string>
+    <string name="label_service_type">Tipologia</string>
+    <string name="label_amount">Importo (€)</string>
+    <string name="label_notes">Note (opzionale)</string>
+    <string name="cd_edit_service">Modifica manutenzione</string>
+    <string name="cd_delete_service">Elimina manutenzione</string>
     <string name="cd_edit_service_type">Modifica tipologia</string>
     <string name="cd_delete_service_type">Elimina tipologia</string>
     <string name="cd_back">Indietro</string>
@@ -57,4 +66,12 @@
     <string name="settings_language_system">Predefinita di sistema</string>
     <string name="settings_color_section">Colore interfaccia</string>
     <string name="settings_color_device">Material del dispositivo</string>
+    <string name="settings_date_format_section">Formato data</string>
+    <string name="settings_date_format_dmy">gg/mm/aaaa (es. 27/04/2026)</string>
+    <string name="settings_date_format_ymd">aaaa-mm-gg (es. 2026-04-27)</string>
+    <string name="settings_currency_section">Valuta</string>
+    <string name="settings_fuel_unit_section">Unità di misura carburante</string>
+    <string name="settings_fuel_unit_liters">Litri (L)</string>
+    <string name="settings_fuel_unit_gallons">Galloni (gal)</string>
+    <string name="settings_fuel_unit_kwh">Kilowattora (kWh)</string>
 </resources>

@@ -56,6 +56,9 @@ val PREDEFINED_SEED_COLORS: List<Int> = listOf(
 fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val settings by settingsViewModel.settings.collectAsState()
     var localeMenuExpanded by remember { mutableStateOf(false) }
+    var dateFormatMenuExpanded by remember { mutableStateOf(false) }
+    var currencyMenuExpanded by remember { mutableStateOf(false) }
+    var fuelUnitMenuExpanded by remember { mutableStateOf(false) }
 
     val localeOptions = listOf(
         "" to stringResource(R.string.settings_language_system),
@@ -64,6 +67,28 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     )
     val selectedLocaleName = localeOptions.firstOrNull { it.first == settings.locale }?.second
         ?: stringResource(R.string.settings_language_system)
+
+    val dateFormatOptions = listOf(
+        "d/m/Y" to stringResource(R.string.settings_date_format_dmy),
+        "Y-m-d" to stringResource(R.string.settings_date_format_ymd),
+    )
+    val selectedDateFormatName = dateFormatOptions.firstOrNull { it.first == settings.dateFormat }?.second
+        ?: dateFormatOptions.first().second
+
+    val currencyOptions = listOf(
+        "EUR" to "€ (EUR)",
+        "USD" to "$ (USD)",
+    )
+    val selectedCurrencyName = currencyOptions.firstOrNull { it.first == settings.currency }?.second
+        ?: currencyOptions.first().second
+
+    val fuelUnitOptions = listOf(
+        "L" to stringResource(R.string.settings_fuel_unit_liters),
+        "gal" to stringResource(R.string.settings_fuel_unit_gallons),
+        "kWh" to stringResource(R.string.settings_fuel_unit_kwh),
+    )
+    val selectedFuelUnitName = fuelUnitOptions.firstOrNull { it.first == settings.fuelUnit }?.second
+        ?: fuelUnitOptions.first().second
 
     Scaffold { innerPadding ->
         Column(
@@ -103,6 +128,120 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                             onClick = {
                                 settingsViewModel.setLocale(tag)
                                 localeMenuExpanded = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_date_format_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            ExposedDropdownMenuBox(
+                expanded = dateFormatMenuExpanded,
+                onExpandedChange = { dateFormatMenuExpanded = it },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedDateFormatName,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dateFormatMenuExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = dateFormatMenuExpanded,
+                    onDismissRequest = { dateFormatMenuExpanded = false }
+                ) {
+                    dateFormatOptions.forEach { (format, displayName) ->
+                        DropdownMenuItem(
+                            text = { Text(displayName) },
+                            onClick = {
+                                settingsViewModel.setDateFormat(format)
+                                dateFormatMenuExpanded = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_currency_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            ExposedDropdownMenuBox(
+                expanded = currencyMenuExpanded,
+                onExpandedChange = { currencyMenuExpanded = it },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedCurrencyName,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyMenuExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = currencyMenuExpanded,
+                    onDismissRequest = { currencyMenuExpanded = false }
+                ) {
+                    currencyOptions.forEach { (code, displayName) ->
+                        DropdownMenuItem(
+                            text = { Text(displayName) },
+                            onClick = {
+                                settingsViewModel.setCurrency(code)
+                                currencyMenuExpanded = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_fuel_unit_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            ExposedDropdownMenuBox(
+                expanded = fuelUnitMenuExpanded,
+                onExpandedChange = { fuelUnitMenuExpanded = it },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedFuelUnitName,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelUnitMenuExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                )
+                ExposedDropdownMenu(
+                    expanded = fuelUnitMenuExpanded,
+                    onDismissRequest = { fuelUnitMenuExpanded = false }
+                ) {
+                    fuelUnitOptions.forEach { (unit, displayName) ->
+                        DropdownMenuItem(
+                            text = { Text(displayName) },
+                            onClick = {
+                                settingsViewModel.setFuelUnit(unit)
+                                fuelUnitMenuExpanded = false
                             },
                             contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                         )

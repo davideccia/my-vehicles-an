@@ -31,6 +31,7 @@ import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleRefuelViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceTypeViewModel
+import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleViewModel
 
 class MainActivity : ComponentActivity() {
@@ -58,6 +59,7 @@ fun MyVehiclesApp(
     vehicleViewModel: VehicleViewModel = viewModel(),
     refuelViewModel: VehicleRefuelViewModel = viewModel(),
     serviceTypeViewModel: VehicleServiceTypeViewModel = viewModel(),
+    serviceViewModel: VehicleServiceViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val settings by settingsViewModel.settings.collectAsState()
@@ -78,6 +80,7 @@ fun MyVehiclesApp(
         val allVehicles by vehicleViewModel.allVehicles.collectAsState()
         val refuels = refuelViewModel.refuels.collectAsLazyPagingItems()
         val serviceTypes by serviceTypeViewModel.serviceTypes.collectAsState()
+        val services = serviceViewModel.services.collectAsLazyPagingItems()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -112,7 +115,12 @@ fun MyVehiclesApp(
                     onDeleteRefuel = refuelViewModel::deleteRefuel
                 )
                 AppDestinations.SERVICES -> VehicleServicesScreen(
+                    services = services,
+                    vehicles = allVehicles,
                     serviceTypes = serviceTypes,
+                    onAddService = serviceViewModel::addService,
+                    onEditService = serviceViewModel::editService,
+                    onDeleteService = serviceViewModel::deleteService,
                     onAddServiceType = serviceTypeViewModel::add,
                     onEditServiceType = serviceTypeViewModel::edit,
                     onDeleteServiceType = serviceTypeViewModel::delete
