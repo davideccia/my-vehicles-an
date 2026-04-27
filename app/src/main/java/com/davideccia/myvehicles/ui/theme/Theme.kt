@@ -2,9 +2,9 @@ package com.davideccia.myvehicles.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import com.materialkolor.dynamicColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -17,7 +17,7 @@ fun MyVehiclesTheme(
 ) {
     val context = LocalContext.current
     val colorScheme = if (colorSeed != null) {
-        dynamicColorScheme(seedColor = Color(colorSeed), isDark = darkTheme, isAmoled = false)
+        dynamicColorScheme(seedColor = Color(colorSeed), isDark = darkTheme)
     } else {
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
