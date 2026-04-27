@@ -66,7 +66,7 @@
     <string name="settings_language_section">Language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_color_section">Interface color</string>
-    <string name="settings_color_device">Device Material</string>
+    <string name="settings_color_device">Device theme</string>
     <string name="services_loading_error">Error loading services</string>
     <string name="settings_date_format_section">Date format</string>
     <string name="settings_date_format_dmy">dd/mm/yyyy (e.g. 27/04/2026)</string>

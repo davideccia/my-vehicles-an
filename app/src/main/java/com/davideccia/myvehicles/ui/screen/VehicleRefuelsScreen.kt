@@ -44,8 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.currencySymbol
+import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
 
@@ -54,6 +57,7 @@ import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
 fun VehicleRefuelsScreen(
     refuels: LazyPagingItems<VehicleRefuel>,
     vehicles: List<Vehicle>,
+    settings: AppSettings,
     onAddRefuel: (VehicleRefuel) -> Unit,
     onEditRefuel: (VehicleRefuel) -> Unit,
     onDeleteRefuel: (VehicleRefuel) -> Unit,
@@ -66,6 +70,7 @@ fun VehicleRefuelsScreen(
         VehicleRefuelFormDialog(
             refuel = null,
             vehicles = vehicles,
+            settings = settings,
             onConfirm = { r -> onAddRefuel(r); showAddDialog = false },
             onDismiss = { showAddDialog = false }
         )
@@ -75,6 +80,7 @@ fun VehicleRefuelsScreen(
         VehicleRefuelFormDialog(
             refuel = r,
             vehicles = vehicles,
+            settings = settings,
             onConfirm = { updated -> onEditRefuel(updated); refuelToEdit = null },
             onDismiss = { refuelToEdit = null }
         )
@@ -147,6 +153,7 @@ fun VehicleRefuelsScreen(
                             RefuelItem(
                                 refuel = r,
                                 vehicleName = vehicleName,
+                                settings = settings,
                                 onEdit = { refuelToEdit = r },
                                 onDelete = { onDeleteRefuel(r) }
                             )
@@ -170,6 +177,7 @@ fun VehicleRefuelsScreen(
 private fun RefuelItem(
     refuel: VehicleRefuel,
     vehicleName: String,
+    settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -196,7 +204,7 @@ private fun RefuelItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${refuel.date} · ${refuel.liters}L · €${"%.2f".format(refuel.totalPrice)}",
+                    text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${settings.fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

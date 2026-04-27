@@ -45,9 +45,12 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceType
+import com.davideccia.myvehicles.data.currencySymbol
+import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +59,7 @@ fun VehicleServiceListScreen(
     services: LazyPagingItems<VehicleService>,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
+    settings: AppSettings,
     onAddService: (VehicleService) -> Unit,
     onEditService: (VehicleService) -> Unit,
     onDeleteService: (VehicleService) -> Unit,
@@ -70,6 +74,7 @@ fun VehicleServiceListScreen(
             service = null,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
+            settings = settings,
             onConfirm = { s -> onAddService(s); showAddDialog = false },
             onDismiss = { showAddDialog = false }
         )
@@ -80,6 +85,7 @@ fun VehicleServiceListScreen(
             service = s,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
+            settings = settings,
             onConfirm = { updated -> onEditService(updated); serviceToEdit = null },
             onDismiss = { serviceToEdit = null }
         )
@@ -161,6 +167,7 @@ fun VehicleServiceListScreen(
                                 service = s,
                                 vehicleName = vehicleName,
                                 serviceType = serviceType,
+                                settings = settings,
                                 onEdit = { serviceToEdit = s },
                                 onDelete = { onDeleteService(s) }
                             )
@@ -185,6 +192,7 @@ private fun ServiceItem(
     service: VehicleService,
     vehicleName: String,
     serviceType: VehicleServiceType?,
+    settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -222,7 +230,7 @@ private fun ServiceItem(
                 )
                 Text(
                     text = buildString {
-                        append("$vehicleName · ${service.date} · €${"%.2f".format(service.amount)}")
+                        append("$vehicleName · ${settings.formatDate(service.date)} · ${settings.currencySymbol()}${"%.2f".format(service.amount)}")
                         service.place?.let { append(" · $it") }
                     },
                     style = MaterialTheme.typography.bodySmall,

@@ -32,9 +32,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceType
+import com.davideccia.myvehicles.data.formatDate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -46,6 +48,7 @@ fun VehicleServiceFormDialog(
     service: VehicleService?,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
+    settings: AppSettings,
     onConfirm: (VehicleService) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -188,7 +191,7 @@ fun VehicleServiceFormDialog(
                 }
 
                 OutlinedTextField(
-                    value = selectedDate.toString(),
+                    value = settings.formatDate(selectedDate),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.label_date)) },

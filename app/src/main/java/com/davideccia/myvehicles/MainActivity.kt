@@ -110,6 +110,7 @@ fun MyVehiclesApp(
                 AppDestinations.REFUELS -> VehicleRefuelsScreen(
                     refuels = refuels,
                     vehicles = allVehicles,
+                    settings = settings,
                     onAddRefuel = refuelViewModel::addRefuel,
                     onEditRefuel = refuelViewModel::editRefuel,
                     onDeleteRefuel = refuelViewModel::deleteRefuel
@@ -118,6 +119,7 @@ fun MyVehiclesApp(
                     services = services,
                     vehicles = allVehicles,
                     serviceTypes = serviceTypes,
+                    settings = settings,
                     onAddService = serviceViewModel::addService,
                     onEditService = serviceViewModel::editService,
                     onDeleteService = serviceViewModel::deleteService,

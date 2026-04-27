@@ -36,8 +36,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import java.time.Instant
 import java.time.LocalDate
@@ -49,6 +51,7 @@ import java.util.UUID
 fun VehicleRefuelFormDialog(
     refuel: VehicleRefuel?,
     vehicles: List<Vehicle>,
+    settings: AppSettings,
     onConfirm: (VehicleRefuel) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -163,7 +166,7 @@ fun VehicleRefuelFormDialog(
                 }
 
                 OutlinedTextField(
-                    value = selectedDate.toString(),
+                    value = settings.formatDate(selectedDate),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.label_date)) },
@@ -191,7 +194,7 @@ fun VehicleRefuelFormDialog(
                 OutlinedTextField(
                     value = litersStr,
                     onValueChange = { litersStr = it },
-                    label = { Text(stringResource(R.string.label_liters)) },
+                    label = { Text(settings.fuelUnit) },
                     isError = litersError,
                     supportingText = if (litersError) {
                         { Text(stringResource(R.string.error_required_field)) }

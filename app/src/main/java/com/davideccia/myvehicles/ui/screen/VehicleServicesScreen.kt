@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceType
@@ -41,6 +42,7 @@ fun VehicleServicesScreen(
     services: LazyPagingItems<VehicleService>,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
+    settings: AppSettings,
     onAddService: (VehicleService) -> Unit,
     onEditService: (VehicleService) -> Unit,
     onDeleteService: (VehicleService) -> Unit,
@@ -74,6 +76,7 @@ fun VehicleServicesScreen(
             services = services,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
+            settings = settings,
             onAddService = onAddService,
             onEditService = onEditService,
             onDeleteService = onDeleteService,
