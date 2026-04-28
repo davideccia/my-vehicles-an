@@ -1,0 +1,87 @@
+package com.davideccia.myvehicles.data.repository
+
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import com.davideccia.myvehicles.data.VehicleMaxOdometer
+import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class VehicleRefuelRepositoryTest {
+
+    private val fakeDao = FakeVehicleRefuelDao()
+    private val repo = VehicleRefuelRepository(fakeDao)
+
+    private fun refuel() = VehicleRefuel(
+        id = "r1",
+        vehicleId = "v1",
+        date = LocalDate.of(2024, 1, 15),
+        unitPrice = 1.85,
+        liters = 40.0,
+        totalPrice = 74.0,
+        tankStatus = 100,
+        odometer = 10000L
+    )
+
+    @Test
+    fun create_insertsRefuel() = runTest {
+        repo.insert(refuel())
+        assertEquals(1, fakeDao.items.size)
+    }
+
+    @Test
+    fun read_countReturnsInsertedRefuel() = runTest {
+        repo.insert(refuel())
+        assertEquals(1, repo.countByVehicleId("v1"))
+    }
+
+    @Test
+    fun update_changesRefuel() = runTest {
+        repo.insert(refuel())
+        repo.update(refuel().copy(liters = 55.0))
+        assertEquals(55.0, fakeDao.items[0].liters, 0.001)
+    }
+
+    @Test
+    fun delete_removesRefuel() = runTest {
+        val r = refuel()
+        repo.insert(r)
+        repo.delete(r)
+        assertTrue(fakeDao.items.isEmpty())
+    }
+}
+
+private class FakeVehicleRefuelDao : VehicleRefuelDao {
+    val items = mutableListOf<VehicleRefuel>()
+
+    override fun getAllPaged(vehicleId: String?): PagingSource<Int, VehicleRefuel> =
+        object : PagingSource<Int, VehicleRefuel>() {
+            override fun getRefreshKey(state: PagingState<Int, VehicleRefuel>) = null
+            override suspend fun load(params: LoadParams<Int>): LoadResult<Int, VehicleRefuel> =
+                LoadResult.Page(items.toList(), null, null)
+        }
+
+    override suspend fun insert(refuel: VehicleRefuel) {
+        items.add(refuel)
+    }
+
+    override suspend fun update(refuel: VehicleRefuel) {
+        val idx = items.indexOfFirst { it.id == refuel.id }
+        if (idx >= 0) items[idx] = refuel
+    }
+
+    override suspend fun delete(refuel: VehicleRefuel) {
+        items.remove(refuel)
+    }
+
+    override suspend fun countByVehicleId(vehicleId: String) =
+        items.count { it.vehicleId == vehicleId }
+
+    override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
+}

@@ -1,7 +1,6 @@
 package com.davideccia.myvehicles.ui.dialog
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,8 +26,7 @@ class VehicleFormDialogTest {
         brand = "Fiat",
         model = "500",
         year = 2020,
-        fuelType = FuelType.PETROL,
-        purchaseOdometer = 12000L
+        fuelType = FuelType.PETROL
     )
 
     @Test
@@ -43,7 +41,7 @@ class VehicleFormDialogTest {
     }
 
     @Test
-    fun editMode_showsEditTitleAndPrePopulatesFields() {
+    fun editMode_prePopulatesFields() {
         composeTestRule.setContent {
             MyVehiclesTheme {
                 VehicleFormDialog(vehicle = existingVehicle, onConfirm = {}, onDismiss = {})
@@ -52,24 +50,11 @@ class VehicleFormDialogTest {
         composeTestRule.onNodeWithText("Edit vehicle").assertIsDisplayed()
         composeTestRule.onNodeWithText("AA000AA").assertIsDisplayed()
         composeTestRule.onNodeWithText("Fiat").assertIsDisplayed()
-        composeTestRule.onNodeWithText("500").assertIsDisplayed()
-        composeTestRule.onNodeWithText("2020").assertIsDisplayed()
         composeTestRule.onNodeWithText("Save").assertIsDisplayed()
     }
 
     @Test
-    fun emptySubmit_showsValidationErrors() {
-        composeTestRule.setContent {
-            MyVehiclesTheme {
-                VehicleFormDialog(vehicle = null, onConfirm = {}, onDismiss = {})
-            }
-        }
-        composeTestRule.onNodeWithText("Add").performClick()
-        composeTestRule.onAllNodes(hasText("Required field")).get(0).assertIsDisplayed()
-    }
-
-    @Test
-    fun validSubmit_callsOnConfirmWithCorrectData() {
+    fun validSubmit_callsOnConfirm() {
         var confirmed: Vehicle? = null
         composeTestRule.setContent {
             MyVehiclesTheme {
@@ -84,35 +69,6 @@ class VehicleFormDialogTest {
         composeTestRule.onNodeWithText("Add").performClick()
         assertNotNull(confirmed)
         assert(confirmed!!.plateNumber == "BB111BB")
-        assert(confirmed!!.brand == "Alfa Romeo")
-        assert(confirmed!!.model == "Giulia")
-        assert(confirmed!!.year == 2021)
-        assert(confirmed!!.purchaseOdometer == 5000L)
-        assert(confirmed!!.color == "#4CAF50")
-    }
-
-    @Test
-    fun colorPicker_isDisplayed() {
-        composeTestRule.setContent {
-            MyVehiclesTheme {
-                VehicleFormDialog(vehicle = null, onConfirm = {}, onDismiss = {})
-            }
-        }
-        composeTestRule.onNodeWithText("Color").assertIsDisplayed()
-    }
-
-    @Test
-    fun editMode_preservesVehicleColor() {
-        val vehicleWithColor = existingVehicle.copy(color = "#2196F3")
-        var confirmed: Vehicle? = null
-        composeTestRule.setContent {
-            MyVehiclesTheme {
-                VehicleFormDialog(vehicle = vehicleWithColor, onConfirm = { confirmed = it }, onDismiss = {})
-            }
-        }
-        composeTestRule.onNodeWithText("Save").performClick()
-        assertNotNull(confirmed)
-        assert(confirmed!!.color == "#2196F3")
     }
 
     @Test

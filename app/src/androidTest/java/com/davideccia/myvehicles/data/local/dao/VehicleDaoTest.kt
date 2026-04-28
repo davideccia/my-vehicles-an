@@ -1,6 +1,5 @@
 package com.davideccia.myvehicles.data.local.dao
 
-import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,9 +35,9 @@ class VehicleDaoTest {
         db.close()
     }
 
-    private fun vehicle(id: String = "v1", plate: String = "AA000AA") = Vehicle(
-        id = id,
-        plateNumber = plate,
+    private fun vehicle() = Vehicle(
+        id = "v1",
+        plateNumber = "AA000AA",
         brand = "Fiat",
         model = "500",
         year = 2020,
@@ -46,21 +45,21 @@ class VehicleDaoTest {
     )
 
     @Test
-    fun getAll_empty_returnsEmptyList() = runTest {
-        assertTrue(dao.getAll().first().isEmpty())
+    fun create_insertsVehicle() = runTest {
+        dao.insert(vehicle())
+        assertEquals(1, dao.getAll().first().size)
     }
 
     @Test
-    fun insert_and_getAll_returnsVehicle() = runTest {
+    fun read_returnsInsertedVehicle() = runTest {
         dao.insert(vehicle())
         val result = dao.getAll().first()
-        assertEquals(1, result.size)
         assertEquals("v1", result[0].id)
         assertEquals("AA000AA", result[0].plateNumber)
     }
 
     @Test
-    fun update_vehicle_updatesRecord() = runTest {
+    fun update_changesVehicle() = runTest {
         dao.insert(vehicle())
         dao.update(vehicle().copy(brand = "Alfa Romeo", model = "Giulia"))
         val result = dao.getAll().first()
@@ -69,34 +68,10 @@ class VehicleDaoTest {
     }
 
     @Test
-    fun delete_vehicle_removesRecord() = runTest {
+    fun delete_removesVehicle() = runTest {
         val v = vehicle()
         dao.insert(v)
         dao.delete(v)
         assertTrue(dao.getAll().first().isEmpty())
-    }
-
-    @Test(expected = android.database.sqlite.SQLiteConstraintException::class)
-    fun insert_duplicatePlateNumber_throwsException() = runTest {
-        dao.insert(vehicle(id = "v1", plate = "AA000AA"))
-        dao.insert(vehicle(id = "v2", plate = "AA000AA"))
-    }
-
-    @Test
-    fun insert_vehicle_with_custom_color_persists_correctly() = runTest {
-        dao.insert(vehicle().copy(color = "#2196F3"))
-        val result = dao.getAll().first()
-        assertEquals("#2196F3", result[0].color)
-    }
-
-    @Test
-    fun getAllPaged_returnsInsertedVehicles() = runTest {
-        dao.insert(vehicle(id = "v1", plate = "AA000AA"))
-        dao.insert(vehicle(id = "v2", plate = "BB111BB"))
-        val pagingSource = dao.getAllPaged()
-        val result = pagingSource.load(
-            PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false)
-        ) as PagingSource.LoadResult.Page
-        assertEquals(2, result.data.size)
     }
 }

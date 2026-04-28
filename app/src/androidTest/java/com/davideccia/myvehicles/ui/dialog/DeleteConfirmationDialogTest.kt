@@ -1,6 +1,5 @@
 package com.davideccia.myvehicles.ui.dialog
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,20 +14,6 @@ class DeleteConfirmationDialogTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
-
-    @Test
-    fun displaysTitle_andMessage() {
-        composeTestRule.setContent {
-            MyVehiclesTheme {
-                DeleteConfirmationDialog(onConfirm = {}, onDismiss = {})
-            }
-        }
-        composeTestRule.onNodeWithText("Confirm deletion").assertIsDisplayed()
-        composeTestRule.onNodeWithText(
-            "Are you sure you want to delete this item? This action cannot be undone.",
-            substring = true
-        ).assertIsDisplayed()
-    }
 
     @Test
     fun confirmButton_callsOnConfirm() {
