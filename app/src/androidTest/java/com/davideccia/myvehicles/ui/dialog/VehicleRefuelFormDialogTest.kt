@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
@@ -25,7 +26,7 @@ class VehicleRefuelFormDialogTest {
 
     private val vehicle = Vehicle(
         id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500",
-        year = 2020, fuelType = FuelType.PETROL
+        year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.PETROL
     )
 
     private val existingRefuel = VehicleRefuel(

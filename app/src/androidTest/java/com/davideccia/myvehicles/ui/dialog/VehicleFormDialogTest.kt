@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import org.junit.Assert.assertNotNull
@@ -26,7 +27,8 @@ class VehicleFormDialogTest {
         brand = "Fiat",
         model = "500",
         year = 2020,
-        fuelType = FuelType.PETROL
+        fuelType = FuelType.PETROL,
+        fuelUnit = FuelUnit.PETROL
     )
 
     @Test

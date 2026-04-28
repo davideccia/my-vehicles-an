@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
@@ -41,7 +42,7 @@ class VehicleServiceReminderDaoTest {
     }
 
     private suspend fun insertPrerequisites() {
-        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL))
+        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.PETROL))
         serviceTypeDao.insert(VehicleServiceType(id = "st1", icon = "build", label = "Oil Change"))
     }
 

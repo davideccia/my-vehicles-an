@@ -208,10 +208,12 @@ fun VehicleRefuelsScreen(
                                 val vehicle = vehicles.find { it.id == r.vehicleId }
                                 val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
                                 val vehicleColor = vehicle?.color ?: "#4CAF50"
+                                val vehicleFuelUnit = vehicle?.fuelUnit?.physicalUnit() ?: "L"
                                 RefuelItem(
                                     refuel = r,
                                     vehicleName = vehicleName,
                                     vehicleColor = vehicleColor,
+                                    fuelUnit = vehicleFuelUnit,
                                     settings = settings,
                                     onEdit = { refuelToEdit = r },
                                     onDelete = { refuelToDelete = r }
@@ -238,6 +240,7 @@ private fun RefuelItem(
     refuel: VehicleRefuel,
     vehicleName: String,
     vehicleColor: String,
+    fuelUnit: String,
     settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -259,7 +262,7 @@ private fun RefuelItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${settings.fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
+                    text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import java.time.Instant
 import java.time.LocalDate
@@ -71,6 +72,12 @@ fun FuelType.labelRes(): Int = when (this) {
     FuelType.CNG -> R.string.fuel_type_cng
 }
 
+@StringRes
+fun FuelUnit.labelRes(): Int = when (this) {
+    FuelUnit.DIESEL -> R.string.fuel_unit_diesel
+    FuelUnit.PETROL -> R.string.fuel_unit_petrol
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleFormDialog(
@@ -86,6 +93,8 @@ fun VehicleFormDialog(
     var year by remember { mutableStateOf(vehicle?.year?.toString() ?: "") }
     var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
     var fuelTypeExpanded by remember { mutableStateOf(false) }
+    var fuelUnit by remember { mutableStateOf(vehicle?.fuelUnit ?: FuelUnit.PETROL) }
+    var fuelUnitExpanded by remember { mutableStateOf(false) }
     var selectedColor by remember { mutableStateOf(vehicle?.color ?: "#4CAF50") }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
@@ -269,6 +278,38 @@ fun VehicleFormDialog(
                         }
                     }
                 }
+                ExposedDropdownMenuBox(
+                    expanded = fuelUnitExpanded,
+                    onExpandedChange = { fuelUnitExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = stringResource(fuelUnit.labelRes()),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(stringResource(R.string.label_fuel_unit)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelUnitExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = fuelUnitExpanded,
+                        onDismissRequest = { fuelUnitExpanded = false }
+                    ) {
+                        FuelUnit.entries.forEach { unit ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(unit.labelRes())) },
+                                onClick = {
+                                    fuelUnit = unit
+                                    fuelUnitExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = purchaseOdometerStr,
                     onValueChange = { purchaseOdometerStr = it.filter { c -> c.isDigit() } },
@@ -310,6 +351,7 @@ fun VehicleFormDialog(
                             model = model.trim(),
                             year = yearInt,
                             fuelType = fuelType,
+                            fuelUnit = fuelUnit,
                             purchaseDate = purchaseDate,
                             purchaseOdometer = purchaseOdometer,
                             color = selectedColor

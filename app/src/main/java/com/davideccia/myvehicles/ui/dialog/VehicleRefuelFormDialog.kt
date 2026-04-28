@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.formatDate
@@ -75,6 +76,8 @@ fun VehicleRefuelFormDialog(
     var odometerStr by remember { mutableStateOf(refuel?.odometer?.toString() ?: "") }
 
     var submitAttempted by remember { mutableStateOf(false) }
+
+    val fuelUnitLabel = vehicles.find { it.id == selectedVehicleId }?.fuelUnit?.physicalUnit() ?: FuelUnit.PETROL.physicalUnit()
 
     LaunchedEffect(unitPriceStr, litersStr) {
         if (!userEditedTotal) {
@@ -194,7 +197,7 @@ fun VehicleRefuelFormDialog(
                 OutlinedTextField(
                     value = litersStr,
                     onValueChange = { litersStr = it },
-                    label = { Text(settings.fuelUnit) },
+                    label = { Text(fuelUnitLabel) },
                     isError = litersError,
                     supportingText = if (litersError) {
                         { Text(stringResource(R.string.error_required_field)) }

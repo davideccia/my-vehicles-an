@@ -57,7 +57,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     var localeMenuExpanded by remember { mutableStateOf(false) }
     var dateFormatMenuExpanded by remember { mutableStateOf(false) }
     var currencyMenuExpanded by remember { mutableStateOf(false) }
-    var fuelUnitMenuExpanded by remember { mutableStateOf(false) }
 
     val localeOptions = listOf(
         "" to stringResource(R.string.settings_language_system),
@@ -80,14 +79,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     )
     val selectedCurrencyName = currencyOptions.firstOrNull { it.first == settings.currency }?.second
         ?: currencyOptions.first().second
-
-    val fuelUnitOptions = listOf(
-        "L" to stringResource(R.string.settings_fuel_unit_liters),
-        "gal" to stringResource(R.string.settings_fuel_unit_gallons),
-        "kWh" to stringResource(R.string.settings_fuel_unit_kwh),
-    )
-    val selectedFuelUnitName = fuelUnitOptions.firstOrNull { it.first == settings.fuelUnit }?.second
-        ?: fuelUnitOptions.first().second
 
     Scaffold { innerPadding ->
         Column(
@@ -203,44 +194,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                             onClick = {
                                 settingsViewModel.setCurrency(code)
                                 currencyMenuExpanded = false
-                            },
-                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            Text(
-                text = stringResource(R.string.settings_fuel_unit_section),
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            ExposedDropdownMenuBox(
-                expanded = fuelUnitMenuExpanded,
-                onExpandedChange = { fuelUnitMenuExpanded = it },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedTextField(
-                    value = selectedFuelUnitName,
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelUnitMenuExpanded) },
-                    modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth()
-                )
-                ExposedDropdownMenu(
-                    expanded = fuelUnitMenuExpanded,
-                    onDismissRequest = { fuelUnitMenuExpanded = false }
-                ) {
-                    fuelUnitOptions.forEach { (unit, displayName) ->
-                        DropdownMenuItem(
-                            text = { Text(displayName) },
-                            onClick = {
-                                settingsViewModel.setFuelUnit(unit)
-                                fuelUnitMenuExpanded = false
                             },
                             contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                         )

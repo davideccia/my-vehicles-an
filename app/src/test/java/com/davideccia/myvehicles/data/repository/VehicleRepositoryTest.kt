@@ -3,6 +3,7 @@ package com.davideccia.myvehicles.data.repository
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.local.dao.VehicleDao
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,8 @@ class VehicleRepositoryTest {
         brand = "Fiat",
         model = "500",
         year = 2020,
-        fuelType = FuelType.PETROL
+        fuelType = FuelType.PETROL,
+        fuelUnit = FuelUnit.PETROL
     )
 
     @Test

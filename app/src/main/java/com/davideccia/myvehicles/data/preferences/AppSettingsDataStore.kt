@@ -19,7 +19,6 @@ class AppSettingsDataStore(private val context: Context) {
         val COLOR_SEED = intPreferencesKey("color_seed_key")
         val DATE_FORMAT = stringPreferencesKey("date_format_key")
         val CURRENCY = stringPreferencesKey("currency_key")
-        val FUEL_UNIT = stringPreferencesKey("fuel_unit_key")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -27,8 +26,7 @@ class AppSettingsDataStore(private val context: Context) {
             locale = prefs[Keys.LOCALE] ?: "",
             colorSeed = prefs[Keys.COLOR_SEED],
             dateFormat = prefs[Keys.DATE_FORMAT] ?: "d/m/Y",
-            currency = prefs[Keys.CURRENCY] ?: "EUR",
-            fuelUnit = prefs[Keys.FUEL_UNIT] ?: "L"
+            currency = prefs[Keys.CURRENCY] ?: "EUR"
         )
     }
 
@@ -49,9 +47,5 @@ class AppSettingsDataStore(private val context: Context) {
 
     suspend fun setCurrency(currency: String) {
         context.settingsDataStore.edit { it[Keys.CURRENCY] = currency }
-    }
-
-    suspend fun setFuelUnit(unit: String) {
-        context.settingsDataStore.edit { it[Keys.FUEL_UNIT] = unit }
     }
 }

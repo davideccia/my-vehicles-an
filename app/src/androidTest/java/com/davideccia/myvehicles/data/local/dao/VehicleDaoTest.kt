@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.davideccia.myvehicles.data.FuelType
+import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.local.AppDatabase
 import kotlinx.coroutines.flow.first
@@ -41,7 +42,8 @@ class VehicleDaoTest {
         brand = "Fiat",
         model = "500",
         year = 2020,
-        fuelType = FuelType.PETROL
+        fuelType = FuelType.PETROL,
+        fuelUnit = FuelUnit.PETROL
     )
 
     @Test
