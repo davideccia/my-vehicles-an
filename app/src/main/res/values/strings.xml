@@ -3,10 +3,6 @@
     <string name="nav_vehicles">Veicoli</string>
     <string name="fuel_type_petrol">Benzina</string>
     <string name="fuel_type_diesel">Diesel</string>
-    <string name="fuel_type_electric">Elettrico</string>
-    <string name="fuel_type_hybrid">Ibrido</string>
-    <string name="fuel_type_lpg">GPL</string>
-    <string name="fuel_type_cng">Metano</string>
     <string name="label_plate_number">Targa</string>
     <string name="label_brand">Marca</string>
     <string name="label_model">Modello</string>
@@ -77,8 +73,7 @@
     <string name="settings_date_format_dmy">gg/mm/aaaa (es. 27/04/2026)</string>
     <string name="settings_date_format_ymd">aaaa-mm-gg (es. 2026-04-27)</string>
     <string name="settings_currency_section">Valuta</string>
-    <string name="fuel_unit_diesel">Diesel</string>
-    <string name="fuel_unit_petrol">Benzina</string>
+    <string name="fuel_unit_liters">Litri (L)</string>
     <string name="label_fuel_unit">Unità carburante</string>
     <string name="nav_service_reminders">Promemoria</string>
     <string name="action_manage_service_reminders">Gestisci promemoria</string>

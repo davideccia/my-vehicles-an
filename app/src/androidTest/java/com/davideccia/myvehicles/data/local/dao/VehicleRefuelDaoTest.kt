@@ -40,7 +40,7 @@ class VehicleRefuelDaoTest {
     }
 
     private suspend fun insertVehicle() {
-        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.PETROL))
+        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.LITERS))
     }
 
     private fun refuel() = VehicleRefuel(

@@ -42,7 +42,7 @@ class VehicleServiceReminderDaoTest {
     }
 
     private suspend fun insertPrerequisites() {
-        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.PETROL))
+        vehicleDao.insert(Vehicle(id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500", year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.LITERS))
         serviceTypeDao.insert(VehicleServiceType(id = "st1", icon = "build", label = "Oil Change"))
     }
 

@@ -26,7 +26,7 @@ class VehicleRefuelFormDialogTest {
 
     private val vehicle = Vehicle(
         id = "v1", plateNumber = "AA000AA", brand = "Fiat", model = "500",
-        year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.PETROL
+        year = 2020, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.LITERS
     )
 
     private val existingRefuel = VehicleRefuel(

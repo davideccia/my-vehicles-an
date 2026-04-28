@@ -77,7 +77,7 @@ fun VehicleRefuelFormDialog(
 
     var submitAttempted by remember { mutableStateOf(false) }
 
-    val fuelUnitLabel = vehicles.find { it.id == selectedVehicleId }?.fuelUnit?.physicalUnit() ?: FuelUnit.PETROL.physicalUnit()
+    val fuelUnitLabel = vehicles.find { it.id == selectedVehicleId }?.fuelUnit?.physicalUnit() ?: FuelUnit.LITERS.physicalUnit()
 
     LaunchedEffect(unitPriceStr, litersStr) {
         if (!userEditedTotal) {

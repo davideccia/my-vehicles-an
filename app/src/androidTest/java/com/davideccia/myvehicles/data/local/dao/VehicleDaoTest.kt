@@ -43,7 +43,7 @@ class VehicleDaoTest {
         model = "500",
         year = 2020,
         fuelType = FuelType.PETROL,
-        fuelUnit = FuelUnit.PETROL
+        fuelUnit = FuelUnit.LITERS
     )
 
     @Test

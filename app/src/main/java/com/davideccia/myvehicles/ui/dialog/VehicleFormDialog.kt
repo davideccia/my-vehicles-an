@@ -66,16 +66,11 @@ private val predefinedVehicleColors = listOf(
 fun FuelType.labelRes(): Int = when (this) {
     FuelType.PETROL -> R.string.fuel_type_petrol
     FuelType.DIESEL -> R.string.fuel_type_diesel
-    FuelType.ELECTRIC -> R.string.fuel_type_electric
-    FuelType.HYBRID -> R.string.fuel_type_hybrid
-    FuelType.LPG -> R.string.fuel_type_lpg
-    FuelType.CNG -> R.string.fuel_type_cng
 }
 
 @StringRes
 fun FuelUnit.labelRes(): Int = when (this) {
-    FuelUnit.DIESEL -> R.string.fuel_unit_diesel
-    FuelUnit.PETROL -> R.string.fuel_unit_petrol
+    FuelUnit.LITERS -> R.string.fuel_unit_liters
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +88,7 @@ fun VehicleFormDialog(
     var year by remember { mutableStateOf(vehicle?.year?.toString() ?: "") }
     var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
     var fuelTypeExpanded by remember { mutableStateOf(false) }
-    var fuelUnit by remember { mutableStateOf(vehicle?.fuelUnit ?: FuelUnit.PETROL) }
+    var fuelUnit by remember { mutableStateOf(vehicle?.fuelUnit ?: FuelUnit.LITERS) }
     var fuelUnitExpanded by remember { mutableStateOf(false) }
     var selectedColor by remember { mutableStateOf(vehicle?.color ?: "#4CAF50") }
     var showDatePicker by remember { mutableStateOf(false) }

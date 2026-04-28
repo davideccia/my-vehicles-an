@@ -1,7 +1,7 @@
 package com.davideccia.myvehicles.data
 
 enum class FuelUnit {
-    DIESEL, PETROL;
+    LITERS;
 
     fun physicalUnit(): String = "L"
 }
