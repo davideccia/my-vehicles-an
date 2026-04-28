@@ -56,6 +56,7 @@ import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
 import com.davideccia.myvehicles.ui.dialog.labelRes
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
+import com.davideccia.myvehicles.ui.viewmodel.DeleteVehicleError
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flowOf
 
@@ -66,17 +67,26 @@ fun VehiclesScreen(
     onAddVehicle: (Vehicle) -> Unit,
     onEditVehicle: (Vehicle) -> Unit,
     onDeleteVehicle: (Vehicle) -> Unit,
-    deleteError: SharedFlow<Unit>? = null,
+    deleteError: SharedFlow<DeleteVehicleError>? = null,
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var vehicleToEdit by remember { mutableStateOf<Vehicle?>(null) }
     var vehicleToDelete by remember { mutableStateOf<Vehicle?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val deleteErrorMessage = stringResource(R.string.error_vehicle_has_refuels)
+    val errorHasRefuels = stringResource(R.string.error_vehicle_has_refuels)
+    val errorHasServices = stringResource(R.string.error_vehicle_has_services)
+    val errorHasServiceReminders = stringResource(R.string.error_vehicle_has_service_reminders)
 
     LaunchedEffect(deleteError) {
-        deleteError?.collect { snackbarHostState.showSnackbar(deleteErrorMessage) }
+        deleteError?.collect { error ->
+            val message = when (error) {
+                DeleteVehicleError.HasRefuels -> errorHasRefuels
+                DeleteVehicleError.HasServices -> errorHasServices
+                DeleteVehicleError.HasServiceReminders -> errorHasServiceReminders
+            }
+            snackbarHostState.showSnackbar(message)
+        }
     }
 
     if (showAddDialog) {

@@ -44,6 +44,8 @@
     <string name="cd_edit_refuel">Edit refuel</string>
     <string name="cd_delete_refuel">Delete refuel</string>
     <string name="error_vehicle_has_refuels">Cannot delete: the vehicle has associated refuels</string>
+    <string name="error_vehicle_has_services">Cannot delete: the vehicle has associated services</string>
+    <string name="error_vehicle_has_service_reminders">Cannot delete: the vehicle has associated reminders</string>
     <string name="nav_services">Services</string>
     <string name="nav_service_types">Service types</string>
     <string name="action_add_service_type">Add type</string>

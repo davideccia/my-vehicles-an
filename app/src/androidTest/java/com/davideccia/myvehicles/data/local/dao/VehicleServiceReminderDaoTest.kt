@@ -91,6 +91,19 @@ class VehicleServiceReminderDaoTest {
     }
 
     @Test
+    fun countByVehicleId_returnsCorrectCount() = runTest {
+        insertVehicle("v1")
+        insertVehicle("v2")
+        insertServiceType()
+        dao.insert(reminder(id = "rem1", vehicleId = "v1"))
+        dao.insert(reminder(id = "rem2", vehicleId = "v1"))
+        dao.insert(reminder(id = "rem3", vehicleId = "v2"))
+        assertEquals(2, dao.countByVehicleId("v1"))
+        assertEquals(1, dao.countByVehicleId("v2"))
+        assertEquals(0, dao.countByVehicleId("v3"))
+    }
+
+    @Test
     fun getAllPaged_withVehicleIdFilter_returnsOnlyMatchingVehicle() = runTest {
         insertVehicle("v1")
         insertVehicle("v2")

@@ -14,4 +14,5 @@ class VehicleServiceRepository(private val dao: VehicleServiceDao) {
     suspend fun insert(service: VehicleService) = dao.insert(service)
     suspend fun update(service: VehicleService) = dao.update(service)
     suspend fun delete(service: VehicleService) = dao.delete(service)
+    suspend fun countByVehicleId(vehicleId: String): Int = dao.countByVehicleId(vehicleId)
 }

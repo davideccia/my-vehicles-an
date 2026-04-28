@@ -26,6 +26,9 @@ interface VehicleServiceDao {
     @Delete
     suspend fun delete(service: VehicleService)
 
+    @Query("SELECT COUNT(*) FROM vehicle_services WHERE vehicle_id = :vehicleId")
+    suspend fun countByVehicleId(vehicleId: String): Int
+
     @Query("SELECT vehicle_id AS vehicleId, MAX(odometer) AS maxOdometer FROM vehicle_services WHERE odometer IS NOT NULL GROUP BY vehicle_id")
     fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>>
 

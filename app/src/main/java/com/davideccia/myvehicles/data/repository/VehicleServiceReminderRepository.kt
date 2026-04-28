@@ -14,4 +14,5 @@ class VehicleServiceReminderRepository(private val dao: VehicleServiceReminderDa
     suspend fun insert(reminder: VehicleServiceReminder) = dao.insert(reminder)
     suspend fun update(reminder: VehicleServiceReminder) = dao.update(reminder)
     suspend fun delete(reminder: VehicleServiceReminder) = dao.delete(reminder)
+    suspend fun countByVehicleId(vehicleId: String): Int = dao.countByVehicleId(vehicleId)
 }

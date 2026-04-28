@@ -22,4 +22,7 @@ interface VehicleServiceReminderDao {
 
     @Delete
     suspend fun delete(reminder: VehicleServiceReminder)
+
+    @Query("SELECT COUNT(*) FROM vehicle_service_reminders WHERE vehicle_id = :vehicleId")
+    suspend fun countByVehicleId(vehicleId: String): Int
 }

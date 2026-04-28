@@ -24,7 +24,10 @@ fun DeleteConfirmationDialog(
         text = { Text(stringResource(R.string.dialog_delete_message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.action_delete))
+                Text(
+                    text = stringResource(R.string.action_delete),
+                    color = Color.Red
+                )
             }
         },
         dismissButton = {
