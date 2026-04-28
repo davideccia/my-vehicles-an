@@ -14,6 +14,7 @@
     <string name="label_fuel_type">Carburante</string>
     <string name="label_purchase_date">Data acquisto</string>
     <string name="label_purchase_odometer">Chilometraggio acquisto (km)</string>
+    <string name="label_color">Colore</string>
     <string name="label_odometer">Chilometraggio (km)</string>
     <string name="action_add_vehicle">Aggiungi veicolo</string>
     <string name="action_edit_vehicle">Modifica veicolo</string>

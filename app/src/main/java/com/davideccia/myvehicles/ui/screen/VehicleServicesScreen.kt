@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -48,7 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -65,7 +66,6 @@ import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
-import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -304,12 +304,14 @@ fun VehicleServicesScreen(
                     ) {
                         items(count = services.itemCount) { index ->
                             services[index]?.let { s ->
-                                val vehicleName = vehicles.find { it.id == s.vehicleId }
-                                    ?.let { "${it.brand} ${it.model}" } ?: s.vehicleId
+                                val vehicle = vehicles.find { it.id == s.vehicleId }
+                                val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: s.vehicleId
+                                val vehicleColor = vehicle?.color ?: "#4CAF50"
                                 val serviceType = serviceTypes.find { it.id == s.vehicleServiceTypeId }
                                 ServiceItem(
                                     service = s,
                                     vehicleName = vehicleName,
+                                    vehicleColor = vehicleColor,
                                     serviceType = serviceType,
                                     settings = settings,
                                     onEdit = { serviceToEdit = s },
@@ -338,32 +340,26 @@ fun VehicleServicesScreen(
 private fun ServiceItem(
     service: VehicleService,
     vehicleName: String,
+    vehicleColor: String,
     serviceType: VehicleServiceType?,
     settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
+                    .width(6.dp)
+                    .fillMaxHeight()
+                    .background(Color(android.graphics.Color.parseColor(vehicleColor)))
+            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (serviceType != null) iconVectorForKey(serviceType.icon)
-                                  else Icons.Default.Build,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = serviceType?.label ?: vehicleName,
@@ -391,6 +387,7 @@ private fun ServiceItem(
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service))
+            }
             }
         }
     }

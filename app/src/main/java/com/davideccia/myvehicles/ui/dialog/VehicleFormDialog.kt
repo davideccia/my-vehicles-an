@@ -1,13 +1,21 @@
 package com.davideccia.myvehicles.ui.dialog
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -26,7 +34,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -37,6 +48,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+
+private val predefinedVehicleColors = listOf(
+    "#F44336", "#E91E63", "#9C27B0", "#673AB7",
+    "#3F51B5", "#2196F3", "#00BCD4", "#009688",
+    "#4CAF50", "#8BC34A", "#FFC107", "#FF9800",
+    "#FF5722", "#795548", "#9E9E9E", "#607D8B"
+)
 
 @StringRes
 fun FuelType.labelRes(): Int = when (this) {
@@ -63,6 +81,7 @@ fun VehicleFormDialog(
     var year by remember { mutableStateOf(vehicle?.year?.toString() ?: "") }
     var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
     var fuelTypeExpanded by remember { mutableStateOf(false) }
+    var selectedColor by remember { mutableStateOf(vehicle?.color ?: "#4CAF50") }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
     var purchaseOdometerStr by remember { mutableStateOf(vehicle?.purchaseOdometer?.toString() ?: "") }
@@ -213,6 +232,46 @@ fun VehicleFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    text = stringResource(R.string.label_color),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    predefinedVehicleColors.forEach { colorHex ->
+                        val isSelected = colorHex == selectedColor
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else Color.Transparent
+                                )
+                                .clickable { selectedColor = colorHex },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(if (isSelected) 30.dp else 36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(android.graphics.Color.parseColor(colorHex)))
+                            )
+                            if (isSelected) {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -231,7 +290,8 @@ fun VehicleFormDialog(
                             year = yearInt,
                             fuelType = fuelType,
                             purchaseDate = purchaseDate,
-                            purchaseOdometer = purchaseOdometer
+                            purchaseOdometer = purchaseOdometer,
+                            color = selectedColor
                         )
                     )
                 }

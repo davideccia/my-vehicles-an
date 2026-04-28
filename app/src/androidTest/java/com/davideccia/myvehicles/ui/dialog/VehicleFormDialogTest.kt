@@ -88,6 +88,31 @@ class VehicleFormDialogTest {
         assert(confirmed!!.model == "Giulia")
         assert(confirmed!!.year == 2021)
         assert(confirmed!!.purchaseOdometer == 5000L)
+        assert(confirmed!!.color == "#4CAF50")
+    }
+
+    @Test
+    fun colorPicker_isDisplayed() {
+        composeTestRule.setContent {
+            MyVehiclesTheme {
+                VehicleFormDialog(vehicle = null, onConfirm = {}, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Color").assertIsDisplayed()
+    }
+
+    @Test
+    fun editMode_preservesVehicleColor() {
+        val vehicleWithColor = existingVehicle.copy(color = "#2196F3")
+        var confirmed: Vehicle? = null
+        composeTestRule.setContent {
+            MyVehiclesTheme {
+                VehicleFormDialog(vehicle = vehicleWithColor, onConfirm = { confirmed = it }, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Save").performClick()
+        assertNotNull(confirmed)
+        assert(confirmed!!.color == "#2196F3")
     }
 
     @Test

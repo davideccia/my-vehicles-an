@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -43,7 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -204,11 +205,13 @@ fun VehicleRefuelsScreen(
                     ) {
                         items(count = refuels.itemCount) { index ->
                             refuels[index]?.let { r ->
-                                val vehicleName = vehicles.find { it.id == r.vehicleId }
-                                    ?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+                                val vehicle = vehicles.find { it.id == r.vehicleId }
+                                val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+                                val vehicleColor = vehicle?.color ?: "#4CAF50"
                                 RefuelItem(
                                     refuel = r,
                                     vehicleName = vehicleName,
+                                    vehicleColor = vehicleColor,
                                     settings = settings,
                                     onEdit = { refuelToEdit = r },
                                     onDelete = { refuelToDelete = r }
@@ -234,30 +237,25 @@ fun VehicleRefuelsScreen(
 private fun RefuelItem(
     refuel: VehicleRefuel,
     vehicleName: String,
+    vehicleColor: String,
     settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
+                    .width(6.dp)
+                    .fillMaxHeight()
+                    .background(Color(android.graphics.Color.parseColor(vehicleColor)))
+            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.LocalGasStation,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -275,6 +273,7 @@ private fun RefuelItem(
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_refuel))
+            }
             }
         }
     }

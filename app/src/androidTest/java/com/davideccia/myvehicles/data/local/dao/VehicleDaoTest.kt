@@ -83,6 +83,13 @@ class VehicleDaoTest {
     }
 
     @Test
+    fun insert_vehicle_with_custom_color_persists_correctly() = runTest {
+        dao.insert(vehicle().copy(color = "#2196F3"))
+        val result = dao.getAll().first()
+        assertEquals("#2196F3", result[0].color)
+    }
+
+    @Test
     fun getAllPaged_returnsInsertedVehicles() = runTest {
         dao.insert(vehicle(id = "v1", plate = "AA000AA"))
         dao.insert(vehicle(id = "v2", plate = "BB111BB"))
