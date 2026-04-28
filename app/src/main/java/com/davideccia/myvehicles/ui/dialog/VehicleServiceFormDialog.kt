@@ -207,7 +207,6 @@ fun VehicleServiceFormDialog(
                         }
                     }
                 }
-
                 OutlinedTextField(
                     value = settings.formatDate(selectedDate),
                     onValueChange = {},
@@ -220,7 +219,6 @@ fun VehicleServiceFormDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = amountStr,
                     onValueChange = { amountStr = it },
@@ -233,23 +231,6 @@ fun VehicleServiceFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                OutlinedTextField(
-                    value = placeStr,
-                    onValueChange = { placeStr = it },
-                    label = { Text(stringResource(R.string.label_place)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = notesStr,
-                    onValueChange = { notesStr = it },
-                    label = { Text(stringResource(R.string.label_notes)) },
-                    minLines = 3,
-                    maxLines = 6,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 OutlinedTextField(
                     value = odometerStr,
                     onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
@@ -260,6 +241,21 @@ fun VehicleServiceFormDialog(
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = placeStr,
+                    onValueChange = { placeStr = it },
+                    label = { Text(stringResource(R.string.label_place)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notesStr,
+                    onValueChange = { notesStr = it },
+                    label = { Text(stringResource(R.string.label_notes)) },
+                    minLines = 3,
+                    maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

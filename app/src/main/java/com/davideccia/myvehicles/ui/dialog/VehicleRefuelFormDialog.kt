@@ -216,7 +216,18 @@ fun VehicleRefuelFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-
+                OutlinedTextField(
+                    value = odometerStr,
+                    onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
+                    label = { Text(stringResource(R.string.label_odometer)) },
+                    isError = odometerError,
+                    supportingText = if (odometerError) {
+                        { Text(stringResource(R.string.error_required_field)) }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
                     text = "${stringResource(R.string.label_tank_status)}: ${tankStatus.toInt()}%",
                     style = MaterialTheme.typography.bodyMedium,
@@ -232,24 +243,11 @@ fun VehicleRefuelFormDialog(
                     tankStatus = tankStatus.toInt(),
                     modifier = Modifier.fillMaxWidth()
                 )
-
                 OutlinedTextField(
                     value = placeStr,
                     onValueChange = { placeStr = it },
                     label = { Text(stringResource(R.string.label_place)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = odometerStr,
-                    onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
-                    label = { Text(stringResource(R.string.label_odometer)) },
-                    isError = odometerError,
-                    supportingText = if (odometerError) {
-                        { Text(stringResource(R.string.error_required_field)) }
-                    } else null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
