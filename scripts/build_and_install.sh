@@ -10,6 +10,9 @@ echo "==> Running unit tests..."
 echo "==> Building debug APK..."
 ./gradlew assembleDebug
 
+echo "==> Running instrumented tests on device..."
+./gradlew connectedAndroidTest
+
 echo "==> Installing on connected device..."
 ./gradlew installDebug
 
