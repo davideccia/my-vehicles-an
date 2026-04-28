@@ -366,8 +366,12 @@ private fun ServiceItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
                     text = buildString {
-                        append("$vehicleName · ${settings.formatDate(service.date)} · ${settings.currencySymbol()}${"%.2f".format(service.amount)}")
+                        append("${settings.formatDate(service.date)} · ${settings.currencySymbol()}${"%.2f".format(service.amount)}")
                         service.place?.let { append(" · $it") }
                     },
                     style = MaterialTheme.typography.bodySmall,

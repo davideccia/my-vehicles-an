@@ -47,7 +47,7 @@
     <string name="error_vehicle_has_services">Impossibile eliminare: il veicolo ha manutenzioni associate</string>
     <string name="error_vehicle_has_service_reminders">Impossibile eliminare: il veicolo ha promemoria associati</string>
     <string name="nav_services">Manutenzioni</string>
-    <string name="nav_service_types">Tipologie manutenzione</string>
+    <string name="nav_service_types">Tipologie</string>
     <string name="action_add_service_type">Aggiungi tipologia</string>
     <string name="action_edit_service_type">Modifica tipologia</string>
     <string name="action_manage_service_types">Gestisci tipologie</string>
