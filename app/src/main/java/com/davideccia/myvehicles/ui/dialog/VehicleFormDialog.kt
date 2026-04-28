@@ -87,7 +87,6 @@ fun VehicleFormDialog(
     var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
     var fuelTypeExpanded by remember { mutableStateOf(false) }
     var selectedColor by remember { mutableStateOf(vehicle?.color ?: "#4CAF50") }
-    var customHexInput by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
     var purchaseOdometerStr by remember { mutableStateOf(vehicle?.purchaseOdometer?.toString() ?: "") }
@@ -173,10 +172,7 @@ fun VehicleFormDialog(
                                     if (isSelected) MaterialTheme.colorScheme.primary
                                     else Color.Transparent
                                 )
-                                .clickable {
-                                    selectedColor = colorHex
-                                    customHexInput = ""
-                                },
+                                .clickable { selectedColor = colorHex },
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
@@ -196,30 +192,6 @@ fun VehicleFormDialog(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = customHexInput,
-                    onValueChange = { input ->
-                        customHexInput = input
-                        if (input.matches(Regex("^#[0-9A-Fa-f]{6}$"))) {
-                            selectedColor = input.uppercase()
-                        }
-                    },
-                    label = { Text(stringResource(R.string.label_custom_color)) },
-                    placeholder = { Text("#RRGGBB") },
-                    leadingIcon = {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    try { Color(android.graphics.Color.parseColor(selectedColor)) }
-                                    catch (e: Exception) { MaterialTheme.colorScheme.primary }
-                                )
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 OutlinedTextField(
                     value = plateNumber,
                     onValueChange = { plateNumber = it.uppercase() },
