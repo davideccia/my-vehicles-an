@@ -209,18 +209,6 @@ fun VehicleFormDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = purchaseDate?.toString() ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.label_purchase_date)) },
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.DateRange, contentDescription = null)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
                     value = purchaseOdometerStr,
                     onValueChange = { purchaseOdometerStr = it.filter { c -> c.isDigit() } },
                     label = { Text(stringResource(R.string.label_purchase_odometer)) },
@@ -230,6 +218,18 @@ fun VehicleFormDialog(
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = purchaseDate?.toString() ?: "",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.label_purchase_date)) },
+                    trailingIcon = {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(Icons.Default.DateRange, contentDescription = null)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
