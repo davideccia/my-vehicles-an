@@ -3,6 +3,10 @@
     <string name="nav_vehicles">Veicoli</string>
     <string name="fuel_type_petrol">Benzina</string>
     <string name="fuel_type_diesel">Diesel</string>
+    <string name="fuel_type_electric">Elettrico</string>
+    <string name="fuel_type_hybrid">Ibrido</string>
+    <string name="fuel_type_lpg">GPL</string>
+    <string name="fuel_type_cng">Metano</string>
     <string name="label_plate_number">Targa</string>
     <string name="label_brand">Marca</string>
     <string name="label_model">Modello</string>
@@ -50,6 +54,9 @@
     <string name="action_manage_service_types">Gestisci tipologie</string>
     <string name="label_service_type_label">Nome</string>
     <string name="label_service_type_icon">Icona</string>
+    <string name="label_search_icons">Cerca icona</string>
+    <string name="cd_clear_icon_search">Cancella ricerca</string>
+    <string name="label_no_icons_found">Nessuna icona trovata</string>
     <string name="service_types_empty">Nessuna tipologia aggiunta</string>
     <string name="services_empty">Nessuna manutenzione aggiunta</string>
     <string name="services_loading_error">Errore nel caricamento delle manutenzioni</string>
@@ -75,6 +82,10 @@
     <string name="settings_currency_section">Valuta</string>
     <string name="fuel_unit_liters">Litri (L)</string>
     <string name="label_fuel_unit">Unità carburante</string>
+    <string name="settings_fuel_unit_section">Unità carburante</string>
+    <string name="settings_fuel_unit_liters">Litri (L)</string>
+    <string name="settings_fuel_unit_gallons">Galloni (gal)</string>
+    <string name="settings_fuel_unit_kwh">Kilowattora (kWh)</string>
     <string name="nav_service_reminders">Promemoria</string>
     <string name="action_manage_service_reminders">Gestisci promemoria</string>
     <string name="action_add_service_reminder">Aggiungi promemoria</string>

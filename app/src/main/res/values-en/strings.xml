@@ -16,6 +16,7 @@
     <string name="label_purchase_date">Purchase date</string>
     <string name="label_purchase_odometer">Purchase odometer (km)</string>
     <string name="label_color">Color</string>
+    <string name="label_custom_color">Custom color</string>
     <string name="label_odometer">Odometer (km)</string>
     <string name="action_add_vehicle">Add vehicle</string>
     <string name="action_edit_vehicle">Edit vehicle</string>
@@ -54,6 +55,9 @@
     <string name="action_manage_service_types">Manage types</string>
     <string name="label_service_type_label">Name</string>
     <string name="label_service_type_icon">Icon</string>
+    <string name="label_search_icons">Search icons</string>
+    <string name="cd_clear_icon_search">Clear search</string>
+    <string name="label_no_icons_found">No icons found</string>
     <string name="service_types_empty">No types added</string>
     <string name="action_add_service">Add service</string>
     <string name="action_edit_service">Edit service</string>
@@ -76,6 +80,8 @@
     <string name="settings_date_format_dmy">dd/mm/yyyy (e.g. 27/04/2026)</string>
     <string name="settings_date_format_ymd">yyyy-mm-dd (e.g. 2026-04-27)</string>
     <string name="settings_currency_section">Currency</string>
+    <string name="fuel_unit_liters">Liters (L)</string>
+    <string name="label_fuel_unit">Fuel unit</string>
     <string name="settings_fuel_unit_section">Fuel unit</string>
     <string name="settings_fuel_unit_liters">Liters (L)</string>
     <string name="settings_fuel_unit_gallons">Gallons (gal)</string>
@@ -103,4 +109,7 @@
     <string name="reminder_odometer_recommended">Due</string>
     <string name="dialog_delete_title">Confirm deletion</string>
     <string name="dialog_delete_message">Are you sure you want to delete this item? This action cannot be undone.</string>
+    <string name="dialog_seed_title">Demo data reset</string>
+    <string name="dialog_seed_message">This action will delete all existing data and insert preset sample data. This action cannot be undone.</string>
+    <string name="action_seed_confirm">Reset</string>
 </resources>
