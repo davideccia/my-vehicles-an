@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -334,7 +333,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                         value = backupUrlInput,
                         onValueChange = { newValue ->
                             backupUrlInput = newValue
-                            settingsViewModel.resetPingState()
+                            settingsViewModel.setBackupAgentUrl(newValue)
                         },
                         label = { Text(stringResource(R.string.settings_backup_agent_url_label)) },
                         placeholder = { Text(stringResource(R.string.settings_backup_agent_url_placeholder)) },
@@ -361,13 +360,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                             settingsViewModel.setBackupAgentUrl(backupUrlInput)
                             focusManager.clearFocus()
                         }),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { focusState ->
-                                if (!focusState.isFocused) {
-                                    settingsViewModel.setBackupAgentUrl(backupUrlInput)
-                                }
-                            },
+                        modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
 
