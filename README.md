@@ -2,7 +2,7 @@
 
 # My Vehicles AN (Android Native)
 
-An app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
+Co-engineered with AI, this is an app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
 
 > [!IMPORTANT]
 > I made this project only for personal usage and increment personal knowledge, I will not take in consideration Pull Requests etc., btw thank you
