@@ -26,4 +26,7 @@ interface VehicleDao {
 
     @Delete
     suspend fun delete(vehicle: Vehicle)
+
+    @Query("SELECT * FROM vehicles")
+    suspend fun backupData(): List<Vehicle>
 }

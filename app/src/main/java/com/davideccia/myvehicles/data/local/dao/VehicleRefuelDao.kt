@@ -30,4 +30,7 @@ interface VehicleRefuelDao {
 
     @Query("SELECT vehicle_id AS vehicleId, MAX(odometer) AS maxOdometer FROM vehicle_refuels WHERE odometer IS NOT NULL GROUP BY vehicle_id")
     fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>>
+
+    @Query("SELECT * FROM vehicle_refuels")
+    suspend fun backupData(): List<VehicleRefuel>
 }

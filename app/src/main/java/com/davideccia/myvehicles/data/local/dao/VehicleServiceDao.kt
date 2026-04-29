@@ -48,4 +48,7 @@ interface VehicleServiceDao {
         GROUP BY vs.vehicle_id, vs.vehicle_service_type_id
     """)
     fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>>
+
+    @Query("SELECT * FROM vehicle_services")
+    suspend fun backupData(): List<VehicleService>
 }

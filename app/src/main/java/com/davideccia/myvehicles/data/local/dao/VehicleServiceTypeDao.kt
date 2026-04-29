@@ -22,4 +22,7 @@ interface VehicleServiceTypeDao {
 
     @Delete
     suspend fun delete(type: VehicleServiceType)
+
+    @Query("SELECT * FROM vehicle_service_types")
+    suspend fun backupData(): List<VehicleServiceType>
 }

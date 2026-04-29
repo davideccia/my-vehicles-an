@@ -118,4 +118,7 @@
     <string name="settings_backup_test_connection">Testa connessione</string>
     <string name="settings_backup_ping_ok">OK — %s</string>
     <string name="settings_backup_ping_error">Errore: %s</string>
+    <string name="settings_backup_run">Esegui backup</string>
+    <string name="settings_backup_ok">Backup completato: %1$d record aggiornati</string>
+    <string name="settings_backup_error">Backup fallito: %1$s</string>
 </resources>

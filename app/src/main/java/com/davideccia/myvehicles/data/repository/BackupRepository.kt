@@ -1,18 +1,67 @@
 package com.davideccia.myvehicles.data.repository
 
+import com.davideccia.myvehicles.data.local.dao.VehicleDao
+import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
+import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
+import com.davideccia.myvehicles.data.local.dao.VehicleServiceReminderDao
+import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
 import com.davideccia.myvehicles.data.remote.BackupApiService
+import com.davideccia.myvehicles.data.remote.BackupResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
+import com.davideccia.myvehicles.data.remote.TableBackupRequest
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonNull
+import com.google.gson.JsonPrimitive
+import com.google.gson.JsonSerializer
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.time.LocalDate
 
-class BackupRepository {
+class BackupRepository(
+    private val vehicleDao: VehicleDao,
+    private val vehicleRefuelDao: VehicleRefuelDao,
+    private val vehicleServiceDao: VehicleServiceDao,
+    private val vehicleServiceTypeDao: VehicleServiceTypeDao,
+    private val vehicleServiceReminderDao: VehicleServiceReminderDao
+) {
     suspend fun ping(baseUrl: String): Result<PingResponse> = runCatching {
+        buildService(baseUrl).ping()
+    }
+
+    suspend fun backup(baseUrl: String): Result<BackupResponse> = runCatching {
+        val service = buildService(baseUrl)
+        val version = "1.0.0"
+        var totalUpserted = 0
+
+        totalUpserted += postTable(service.backupVehicles(TableBackupRequest(version, vehicleDao.backupData())))
+        totalUpserted += postTable(service.backupVehicleRefuels(TableBackupRequest(version, vehicleRefuelDao.backupData())))
+        totalUpserted += postTable(service.backupVehicleServices(TableBackupRequest(version, vehicleServiceDao.backupData())))
+        totalUpserted += postTable(service.backupVehicleServiceTypes(TableBackupRequest(version, vehicleServiceTypeDao.backupData())))
+        totalUpserted += postTable(service.backupVehicleServiceReminders(TableBackupRequest(version, vehicleServiceReminderDao.backupData())))
+
+        BackupResponse(upsertedCount = totalUpserted)
+    }
+
+    private fun postTable(response: Response<BackupResponse>): Int {
+        if (!response.isSuccessful) {
+            if (response.code() == 409) throw Exception("Versione payload non compatibile con il server")
+            throw Exception("Errore server: ${response.code()}")
+        }
+        return response.body()?.upsertedCount ?: 0
+    }
+
+    private fun buildService(baseUrl: String): BackupApiService {
         val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
-        Retrofit.Builder()
+        val gson = GsonBuilder()
+            .registerTypeAdapter(LocalDate::class.java, JsonSerializer<LocalDate> { src, _, _ ->
+                if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toString())
+            })
+            .create()
+        return Retrofit.Builder()
             .baseUrl(normalizedUrl)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
             .create(BackupApiService::class.java)
-            .ping()
     }
 }

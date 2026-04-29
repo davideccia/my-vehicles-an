@@ -25,4 +25,7 @@ interface VehicleServiceReminderDao {
 
     @Query("SELECT COUNT(*) FROM vehicle_service_reminders WHERE vehicle_id = :vehicleId")
     suspend fun countByVehicleId(vehicleId: String): Int
+
+    @Query("SELECT * FROM vehicle_service_reminders")
+    suspend fun backupData(): List<VehicleServiceReminder>
 }
