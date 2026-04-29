@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +59,8 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     var localeMenuExpanded by remember { mutableStateOf(false) }
     var dateFormatMenuExpanded by remember { mutableStateOf(false) }
     var currencyMenuExpanded by remember { mutableStateOf(false) }
+    var titleTapCount by remember { mutableStateOf(0) }
+    var showSeedDialog by remember { mutableStateOf(false) }
 
     val localeOptions = listOf(
         "" to stringResource(R.string.settings_language_system),
@@ -80,6 +84,27 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val selectedCurrencyName = currencyOptions.firstOrNull { it.first == settings.currency }?.second
         ?: currencyOptions.first().second
 
+    if (showSeedDialog) {
+        AlertDialog(
+            onDismissRequest = { showSeedDialog = false },
+            title = { Text(stringResource(R.string.dialog_seed_title)) },
+            text = { Text(stringResource(R.string.dialog_seed_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    settingsViewModel.seedDatabase()
+                    showSeedDialog = false
+                }) {
+                    Text(stringResource(R.string.action_seed_confirm), color = androidx.compose.ui.graphics.Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSeedDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
@@ -89,6 +114,20 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Text(
+                text = stringResource(R.string.nav_settings),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        titleTapCount++
+                        if (titleTapCount >= 5) {
+                            showSeedDialog = true
+                            titleTapCount = 0
+                        }
+                    }
+            )
+
             Text(
                 text = stringResource(R.string.settings_language_section),
                 style = MaterialTheme.typography.titleMedium

@@ -97,4 +97,7 @@
     <string name="reminder_odometer_recommended">Scadenza</string>
     <string name="dialog_delete_title">Conferma eliminazione</string>
     <string name="dialog_delete_message">Sei sicuro di voler eliminare questo elemento? L\'operazione non può essere annullata.</string>
+    <string name="dialog_seed_title">Reset dati demo</string>
+    <string name="dialog_seed_message">Questa operazione eliminerà tutti i dati presenti e inserirà dati di esempio preimpostati. L\'operazione non può essere annullata.</string>
+    <string name="action_seed_confirm">Reimposta</string>
 </resources>
