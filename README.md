@@ -1,8 +1,8 @@
 <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" align="right" width="80" alt="My Vehicles icon" />
 
-# My Vehicles
+# My Vehicles AN (Android Native)
 
-A native Android app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
+An app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
 
 > [!IMPORTANT]
 > I made this project only for personal usage and increment personal knowledge, I will not take in consideration Pull Requests etc., btw thank you
