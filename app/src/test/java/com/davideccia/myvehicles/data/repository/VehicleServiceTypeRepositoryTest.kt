@@ -65,4 +65,6 @@ private class FakeVehicleServiceTypeDao : VehicleServiceTypeDao {
     override suspend fun delete(type: VehicleServiceType) {
         items.remove(type)
     }
+
+    override suspend fun backupData(): List<VehicleServiceType> = items.toList()
 }

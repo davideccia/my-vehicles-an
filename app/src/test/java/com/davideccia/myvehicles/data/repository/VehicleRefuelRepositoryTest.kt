@@ -84,4 +84,6 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
         items.count { it.vehicleId == vehicleId }
 
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
+
+    override suspend fun backupData(): List<VehicleRefuel> = items.toList()
 }

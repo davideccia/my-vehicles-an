@@ -85,4 +85,6 @@ private class FakeVehicleServiceDao : VehicleServiceDao {
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
 
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())
+
+    override suspend fun backupData(): List<VehicleService> = items.toList()
 }
