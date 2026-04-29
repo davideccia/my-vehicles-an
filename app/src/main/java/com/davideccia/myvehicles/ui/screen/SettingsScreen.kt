@@ -18,11 +18,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -302,76 +310,132 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
 
             HorizontalDivider()
 
-            Text(
-                text = stringResource(R.string.settings_backup_section),
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            OutlinedTextField(
-                value = backupUrlInput,
-                onValueChange = { newValue ->
-                    backupUrlInput = newValue
-                    settingsViewModel.resetPingState()
-                },
-                label = { Text(stringResource(R.string.settings_backup_agent_url_label)) },
-                placeholder = { Text(stringResource(R.string.settings_backup_agent_url_placeholder)) },
-                isError = urlHasError,
-                supportingText = if (urlHasError) {
-                    { Text(stringResource(R.string.settings_backup_url_error)) }
-                } else null,
-                trailingIcon = if (backupUrlInput.isNotEmpty()) {
-                    {
-                        IconButton(onClick = {
-                            backupUrlInput = ""
-                            settingsViewModel.setBackupAgentUrl("")
-                            focusManager.clearFocus()
-                        }) {
-                            Icon(Icons.Default.Clear, contentDescription = null)
-                        }
-                    }
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = {
-                    settingsViewModel.setBackupAgentUrl(backupUrlInput)
-                    focusManager.clearFocus()
-                }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focusState ->
-                        if (!focusState.isFocused) {
-                            settingsViewModel.setBackupAgentUrl(backupUrlInput)
-                        }
-                    },
-                singleLine = true
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = { settingsViewModel.pingBackupAgent() },
-                    enabled = urlIsValid && pingState !is PingState.Loading
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(stringResource(R.string.settings_backup_test_connection))
-                }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Backup,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_backup_section),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
 
-                when (val state = pingState) {
-                    is PingState.Loading -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                    is PingState.Success -> Text(
-                        text = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
-                        color = Color(0xFF2E7D32),
-                        style = MaterialTheme.typography.bodyMedium
+                    OutlinedTextField(
+                        value = backupUrlInput,
+                        onValueChange = { newValue ->
+                            backupUrlInput = newValue
+                            settingsViewModel.resetPingState()
+                        },
+                        label = { Text(stringResource(R.string.settings_backup_agent_url_label)) },
+                        placeholder = { Text(stringResource(R.string.settings_backup_agent_url_placeholder)) },
+                        isError = urlHasError,
+                        supportingText = if (urlHasError) {
+                            { Text(stringResource(R.string.settings_backup_url_error)) }
+                        } else null,
+                        trailingIcon = if (backupUrlInput.isNotEmpty()) {
+                            {
+                                IconButton(onClick = {
+                                    backupUrlInput = ""
+                                    settingsViewModel.setBackupAgentUrl("")
+                                    focusManager.clearFocus()
+                                }) {
+                                    Icon(Icons.Default.Clear, contentDescription = null)
+                                }
+                            }
+                        } else null,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
+                            settingsViewModel.setBackupAgentUrl(backupUrlInput)
+                            focusManager.clearFocus()
+                        }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { focusState ->
+                                if (!focusState.isFocused) {
+                                    settingsViewModel.setBackupAgentUrl(backupUrlInput)
+                                }
+                            },
+                        singleLine = true
                     )
-                    is PingState.Error -> Text(
-                        text = stringResource(R.string.settings_backup_ping_error, state.message),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    is PingState.Idle -> Unit
+
+                    Button(
+                        onClick = { settingsViewModel.pingBackupAgent() },
+                        enabled = urlIsValid && pingState !is PingState.Loading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (pingState is PingState.Loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.settings_backup_test_connection))
+                    }
+
+                    when (val state = pingState) {
+                        is PingState.Success -> Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFE8F5E9),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2E7D32),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
+                                    color = Color(0xFF2E7D32),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        is PingState.Error -> Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Error,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_backup_ping_error, state.message),
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        else -> Unit
+                    }
                 }
             }
         }
