@@ -99,12 +99,11 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val urlHasError = backupUrlInput.isNotBlank() && !urlIsValid
 
     val localeOptions = listOf(
-        "" to stringResource(R.string.settings_language_system),
         "it" to "Italiano",
         "en" to "English",
     )
     val selectedLocaleName = localeOptions.firstOrNull { it.first == settings.locale }?.second
-        ?: stringResource(R.string.settings_language_system)
+        ?: localeOptions.first().second
 
     val dateFormatOptions = listOf(
         "d/m/Y" to stringResource(R.string.settings_date_format_dmy),

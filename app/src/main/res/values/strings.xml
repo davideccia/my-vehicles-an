@@ -73,7 +73,6 @@
     <string name="cd_back">Indietro</string>
     <string name="nav_settings">Impostazioni</string>
     <string name="settings_language_section">Lingua</string>
-    <string name="settings_language_system">Predefinita di sistema</string>
     <string name="settings_color_section">Colore interfaccia</string>
     <string name="settings_color_device">Tema del dispositivo</string>
     <string name="settings_date_format_section">Formato data</string>

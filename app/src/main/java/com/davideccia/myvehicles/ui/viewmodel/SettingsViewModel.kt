@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,6 +46,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     val settings: StateFlow<AppSettings> = dataStore.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    init {
+        viewModelScope.launch {
+            val saved = dataStore.settings.first()
+            if (saved.locale.isEmpty()) {
+                val lang = java.util.Locale.getDefault().language
+                dataStore.setLocale(if (lang == "it") "it" else "en")
+            }
+        }
+    }
 
     private val _pingState = MutableStateFlow<PingState>(PingState.Idle)
     val pingState: StateFlow<PingState> = _pingState.asStateFlow()
