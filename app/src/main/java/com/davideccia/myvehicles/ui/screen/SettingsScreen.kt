@@ -1,5 +1,6 @@
 package com.davideccia.myvehicles.ui.screen
 
+import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,22 +12,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,32 +47,45 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_INT_LIST
+import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 
-val PREDEFINED_SEED_COLORS: List<Int> = listOf(
-    0xFFE53935.toInt(),
-    0xFFFB8C00.toInt(),
-    0xFF43A047.toInt(),
-    0xFF1E88E5.toInt(),
-    0xFF8E24AA.toInt(),
-    0xFF00897B.toInt(),
-    0xFFD81B60.toInt(),
-)
+private fun isValidUrl(url: String): Boolean {
+    if (url.isBlank()) return false
+    if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+    return Patterns.WEB_URL.matcher(url).matches()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val settings by settingsViewModel.settings.collectAsState()
+    val pingState by settingsViewModel.pingState.collectAsState()
+    val focusManager = LocalFocusManager.current
+
     var localeMenuExpanded by remember { mutableStateOf(false) }
     var dateFormatMenuExpanded by remember { mutableStateOf(false) }
     var currencyMenuExpanded by remember { mutableStateOf(false) }
     var titleTapCount by remember { mutableStateOf(0) }
     var showSeedDialog by remember { mutableStateOf(false) }
+    var backupUrlInput by remember { mutableStateOf("") }
+
+    LaunchedEffect(settings.backupAgentUrl) {
+        backupUrlInput = settings.backupAgentUrl
+    }
+
+    val urlIsValid = isValidUrl(backupUrlInput)
+    val urlHasError = backupUrlInput.isNotBlank() && !urlIsValid
 
     val localeOptions = listOf(
         "" to stringResource(R.string.settings_language_system),
@@ -144,7 +169,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                     readOnly = true,
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = localeMenuExpanded) },
                     modifier = Modifier
-                        .menuAnchor()
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
                         .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
@@ -182,7 +207,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                     readOnly = true,
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dateFormatMenuExpanded) },
                     modifier = Modifier
-                        .menuAnchor()
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
                         .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
@@ -220,7 +245,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                     readOnly = true,
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyMenuExpanded) },
                     modifier = Modifier
-                        .menuAnchor()
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
                         .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
@@ -254,27 +279,99 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PREDEFINED_SEED_COLORS.chunked(4).forEach { rowSeeds ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        rowSeeds.forEach { seed ->
-                            val isSelected = settings.colorSeed == seed
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(seed))
-                                    .then(
-                                        if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                    )
-                                    .clickable { settingsViewModel.setColorSeed(seed) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
+                PREDEFINED_COLOR_INT_LIST.forEach { seed ->
+                    val isSelected = settings.colorSeed == seed
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(seed))
+                            .then(
+                                if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
+                            .clickable { settingsViewModel.setColorSeed(seed) }
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_backup_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            OutlinedTextField(
+                value = backupUrlInput,
+                onValueChange = { newValue ->
+                    backupUrlInput = newValue
+                    settingsViewModel.resetPingState()
+                },
+                label = { Text(stringResource(R.string.settings_backup_agent_url_label)) },
+                placeholder = { Text(stringResource(R.string.settings_backup_agent_url_placeholder)) },
+                isError = urlHasError,
+                supportingText = if (urlHasError) {
+                    { Text(stringResource(R.string.settings_backup_url_error)) }
+                } else null,
+                trailingIcon = if (backupUrlInput.isNotEmpty()) {
+                    {
+                        IconButton(onClick = {
+                            backupUrlInput = ""
+                            settingsViewModel.setBackupAgentUrl("")
+                            focusManager.clearFocus()
+                        }) {
+                            Icon(Icons.Default.Clear, contentDescription = null)
                         }
                     }
+                } else null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = {
+                    settingsViewModel.setBackupAgentUrl(backupUrlInput)
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focusState ->
+                        if (!focusState.isFocused) {
+                            settingsViewModel.setBackupAgentUrl(backupUrlInput)
+                        }
+                    },
+                singleLine = true
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = { settingsViewModel.pingBackupAgent() },
+                    enabled = urlIsValid && pingState !is PingState.Loading
+                ) {
+                    Text(stringResource(R.string.settings_backup_test_connection))
+                }
+
+                when (val state = pingState) {
+                    is PingState.Loading -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    is PingState.Success -> Text(
+                        text = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
+                        color = Color(0xFF2E7D32),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    is PingState.Error -> Text(
+                        text = stringResource(R.string.settings_backup_ping_error, state.message),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    is PingState.Idle -> Unit
                 }
             }
         }

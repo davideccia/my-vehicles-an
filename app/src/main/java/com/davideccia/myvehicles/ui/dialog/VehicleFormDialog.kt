@@ -4,10 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,17 +50,11 @@ import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_HEX_LIST
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
-
-private val predefinedVehicleColors = listOf(
-    "#F44336", "#E91E63", "#9C27B0", "#673AB7",
-    "#3F51B5", "#2196F3", "#00BCD4", "#009688",
-    "#4CAF50", "#8BC34A", "#FFC107", "#FF9800",
-    "#FF5722", "#795548", "#9E9E9E", "#607D8B"
-)
 
 @StringRes
 fun FuelType.labelRes(): Int = when (this) {
@@ -90,7 +84,7 @@ fun VehicleFormDialog(
     var fuelTypeExpanded by remember { mutableStateOf(false) }
     var fuelUnit by remember { mutableStateOf(vehicle?.fuelUnit ?: FuelUnit.LITERS) }
     var fuelUnitExpanded by remember { mutableStateOf(false) }
-    var selectedColor by remember { mutableStateOf(vehicle?.color ?: "#4CAF50") }
+    var selectedColor by remember { mutableStateOf(vehicle?.color ?: PREDEFINED_COLOR_HEX_LIST.first()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
     var purchaseOdometerStr by remember { mutableStateOf(vehicle?.purchaseOdometer?.toString() ?: "") }
@@ -161,12 +155,12 @@ fun VehicleFormDialog(
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     )
                 }
-                FlowRow(
+                Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    predefinedVehicleColors.forEach { colorHex ->
+                    PREDEFINED_COLOR_HEX_LIST.forEach { colorHex ->
                         val isSelected = colorHex == selectedColor
                         Box(
                             modifier = Modifier

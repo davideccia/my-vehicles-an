@@ -1,6 +1,7 @@
 package com.davideccia.myvehicles.data
 
 import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_HEX_LIST
 import java.time.LocalDate
 import java.util.UUID
 
@@ -23,7 +24,7 @@ suspend fun seedDatabase(db: AppDatabase) {
             fuelType = FuelType.DIESEL,
             fuelUnit = FuelUnit.LITERS,
             purchaseDate = LocalDate.of(2019, 6, 1),
-            color = "#E53935"
+            color = PREDEFINED_COLOR_HEX_LIST.random()
         )
     )
     db.vehicleServiceReminderDao().insert(
@@ -83,7 +84,7 @@ suspend fun seedDatabase(db: AppDatabase) {
             fuelType = FuelType.PETROL,
             fuelUnit = FuelUnit.LITERS,
             purchaseDate = LocalDate.of(2021, 3, 15),
-            color = "#1E88E5"
+            color = PREDEFINED_COLOR_HEX_LIST.random()
         )
     )
     db.vehicleServiceReminderDao().insert(
