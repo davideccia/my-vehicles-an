@@ -29,4 +29,10 @@ interface VehicleDao {
 
     @Query("SELECT * FROM vehicles")
     suspend fun backupData(): List<Vehicle>
+
+    @Query("DELETE FROM vehicles")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<Vehicle>)
 }

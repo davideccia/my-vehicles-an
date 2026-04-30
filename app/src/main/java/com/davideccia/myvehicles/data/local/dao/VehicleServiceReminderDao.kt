@@ -28,4 +28,10 @@ interface VehicleServiceReminderDao {
 
     @Query("SELECT * FROM vehicle_service_reminders")
     suspend fun backupData(): List<VehicleServiceReminder>
+
+    @Query("DELETE FROM vehicle_service_reminders")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<VehicleServiceReminder>)
 }

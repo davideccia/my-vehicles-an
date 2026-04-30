@@ -25,4 +25,10 @@ interface VehicleServiceTypeDao {
 
     @Query("SELECT * FROM vehicle_service_types")
     suspend fun backupData(): List<VehicleServiceType>
+
+    @Query("DELETE FROM vehicle_service_types")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<VehicleServiceType>)
 }

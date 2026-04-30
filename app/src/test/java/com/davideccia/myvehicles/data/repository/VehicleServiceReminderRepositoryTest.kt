@@ -76,4 +76,6 @@ private class FakeVehicleServiceReminderDao : VehicleServiceReminderDao {
         items.count { it.vehicleId == vehicleId }
 
     override suspend fun backupData(): List<VehicleServiceReminder> = items.toList()
+    override suspend fun deleteAll() { items.clear() }
+    override suspend fun insertAll(items: List<VehicleServiceReminder>) { this.items.addAll(items) }
 }

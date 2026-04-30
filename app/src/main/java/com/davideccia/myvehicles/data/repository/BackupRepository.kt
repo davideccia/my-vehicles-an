@@ -6,20 +6,25 @@ import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceReminderDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
 import com.davideccia.myvehicles.BuildConfig
+import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.remote.BackupApiService
 import com.davideccia.myvehicles.data.remote.BackupResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
+import com.davideccia.myvehicles.data.remote.RestoreTableResponse
 import com.davideccia.myvehicles.data.remote.TableBackupRequest
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializer
 import com.google.gson.JsonNull
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonSerializer
+import androidx.room.withTransaction
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.time.LocalDate
 
 class BackupRepository(
+    private val db: AppDatabase,
     private val vehicleDao: VehicleDao,
     private val vehicleRefuelDao: VehicleRefuelDao,
     private val vehicleServiceDao: VehicleServiceDao,
@@ -44,6 +49,33 @@ class BackupRepository(
         BackupResponse(upsertedCount = totalUpserted)
     }
 
+    suspend fun restore(baseUrl: String): Result<Int> = runCatching {
+        val service = buildService(baseUrl)
+        val version = BuildConfig.VERSION_NAME
+
+        val vehicles  = getTable(service.restoreVehicles(version))
+        val refuels   = getTable(service.restoreVehicleRefuels(version))
+        val services  = getTable(service.restoreVehicleServices(version))
+        val types     = getTable(service.restoreVehicleServiceTypes(version))
+        val reminders = getTable(service.restoreVehicleServiceReminders(version))
+
+        db.withTransaction {
+            vehicleServiceReminderDao.deleteAll()
+            vehicleServiceDao.deleteAll()
+            vehicleRefuelDao.deleteAll()
+            vehicleDao.deleteAll()
+            vehicleServiceTypeDao.deleteAll()
+
+            vehicleServiceTypeDao.insertAll(types)
+            vehicleDao.insertAll(vehicles)
+            vehicleRefuelDao.insertAll(refuels)
+            vehicleServiceDao.insertAll(services)
+            vehicleServiceReminderDao.insertAll(reminders)
+        }
+
+        vehicles.size + refuels.size + services.size + types.size + reminders.size
+    }
+
     private fun postTable(response: Response<BackupResponse>): Int {
         if (!response.isSuccessful) {
             if (response.code() == 409) throw Exception("Versione payload non compatibile con il server")
@@ -52,11 +84,22 @@ class BackupRepository(
         return response.body()?.upsertedCount ?: 0
     }
 
+    private fun <T> getTable(response: Response<RestoreTableResponse<T>>): List<T> {
+        if (!response.isSuccessful) {
+            if (response.code() == 409) throw Exception("Versione payload non compatibile con il server")
+            throw Exception("Errore server: ${response.code()}")
+        }
+        return response.body()?.data ?: emptyList()
+    }
+
     private fun buildService(baseUrl: String): BackupApiService {
         val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
         val gson = GsonBuilder()
             .registerTypeAdapter(LocalDate::class.java, JsonSerializer<LocalDate> { src, _, _ ->
                 if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toString())
+            })
+            .registerTypeAdapter(LocalDate::class.java, JsonDeserializer<LocalDate> { json, _, _ ->
+                if (json.isJsonNull) null else LocalDate.parse(json.asString)
             })
             .create()
         return Retrofit.Builder()

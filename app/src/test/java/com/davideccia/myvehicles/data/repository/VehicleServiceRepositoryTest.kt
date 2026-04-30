@@ -87,4 +87,6 @@ private class FakeVehicleServiceDao : VehicleServiceDao {
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())
 
     override suspend fun backupData(): List<VehicleService> = items.toList()
+    override suspend fun deleteAll() { items.clear() }
+    override suspend fun insertAll(items: List<VehicleService>) { this.items.addAll(items) }
 }

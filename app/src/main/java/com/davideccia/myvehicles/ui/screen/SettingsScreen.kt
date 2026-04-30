@@ -72,6 +72,9 @@ import com.davideccia.myvehicles.ui.viewmodel.BackupStep
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepStatus
 import com.davideccia.myvehicles.ui.viewmodel.PingState
+import com.davideccia.myvehicles.ui.viewmodel.RestoreState
+import com.davideccia.myvehicles.ui.viewmodel.RestoreStep
+import com.davideccia.myvehicles.ui.viewmodel.RestoreStepKey
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 
 private fun isValidUrl(url: String): Boolean {
@@ -158,12 +161,91 @@ private fun BackupProgressDialog(
     )
 }
 
+@Composable
+private fun RestoreStepRow(step: RestoreStep) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            when (step.status) {
+                is BackupStepStatus.Running -> CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                is BackupStepStatus.Success -> Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = Color(0xFF2E7D32),
+                    modifier = Modifier.size(20.dp)
+                )
+                is BackupStepStatus.Error -> Icon(
+                    Icons.Default.Error,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = when (step.key) {
+                    RestoreStepKey.PING -> stringResource(R.string.settings_restore_step_ping)
+                    RestoreStepKey.IMPORT -> stringResource(R.string.settings_restore_step_import)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (step.detail.isNotEmpty()) {
+                Text(
+                    text = when (step.key) {
+                        RestoreStepKey.IMPORT -> stringResource(R.string.settings_restore_step_import_ok, step.detail.toIntOrNull() ?: 0)
+                        else -> step.detail
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (step.status is BackupStepStatus.Error) {
+                Text(
+                    text = step.status.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestoreProgressDialog(
+    state: RestoreState.Progress,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text(stringResource(R.string.settings_restore_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                state.steps.forEach { step -> RestoreStepRow(step) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, enabled = state.isFinished) {
+                Text(stringResource(R.string.action_ok))
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val settings by settingsViewModel.settings.collectAsState()
     val pingState by settingsViewModel.pingState.collectAsState()
     val backupState by settingsViewModel.backupState.collectAsState()
+    val restoreState by settingsViewModel.restoreState.collectAsState()
     val focusManager = LocalFocusManager.current
 
     var localeMenuExpanded by remember { mutableStateOf(false) }
@@ -171,6 +253,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     var currencyMenuExpanded by remember { mutableStateOf(false) }
     var titleTapCount by remember { mutableStateOf(0) }
     var showSeedDialog by remember { mutableStateOf(false) }
+    var showRestoreConfirmDialog by remember { mutableStateOf(false) }
     var backupUrlInput by remember { mutableStateOf("") }
 
     LaunchedEffect(settings.backupAgentUrl) {
@@ -222,10 +305,38 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
         )
     }
 
+    if (showRestoreConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreConfirmDialog = false },
+            title = { Text(stringResource(R.string.settings_restore_dialog_title)) },
+            text = { Text(stringResource(R.string.settings_restore_confirm_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    settingsViewModel.performRestore()
+                    showRestoreConfirmDialog = false
+                }) {
+                    Text(stringResource(R.string.settings_restore_run), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreConfirmDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     if (backupState is BackupState.Progress) {
         BackupProgressDialog(
             state = backupState as BackupState.Progress,
             onDismiss = { settingsViewModel.resetBackupState() }
+        )
+    }
+
+    if (restoreState is RestoreState.Progress) {
+        RestoreProgressDialog(
+            state = restoreState as RestoreState.Progress,
+            onDismiss = { settingsViewModel.resetRestoreState() }
         )
     }
 
@@ -530,6 +641,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.settings_backup_run))
+                    }
+
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { showRestoreConfirmDialog = true },
+                        enabled = urlIsValid && restoreState !is RestoreState.Progress,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.settings_restore_run))
                     }
                 }
             }

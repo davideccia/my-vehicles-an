@@ -10,3 +10,7 @@ data class TableBackupRequest(
 data class BackupResponse(
     @SerializedName("upsertedCount") val upsertedCount: Int
 )
+
+data class RestoreTableResponse<T>(
+    val data: List<T>
+)

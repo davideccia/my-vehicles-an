@@ -124,5 +124,11 @@
     <string name="settings_backup_step_ping">Verifica connessione al server</string>
     <string name="settings_backup_step_upload">Caricamento dati</string>
     <string name="settings_backup_step_upload_ok">%1$d record aggiornati</string>
+    <string name="settings_restore_run">Ripristina dati</string>
+    <string name="settings_restore_dialog_title">Ripristina dati</string>
+    <string name="settings_restore_confirm_message">Attenzione: questa operazione eliminerà tutti i dati locali e li sostituirà con quelli presenti sul server. L\'operazione non è reversibile. Continuare?</string>
+    <string name="settings_restore_step_ping">Verifica connessione al server</string>
+    <string name="settings_restore_step_import">Download e importazione dati</string>
+    <string name="settings_restore_step_import_ok">%1$d record importati</string>
     <string name="settings_version">Versione %s</string>
 </resources>

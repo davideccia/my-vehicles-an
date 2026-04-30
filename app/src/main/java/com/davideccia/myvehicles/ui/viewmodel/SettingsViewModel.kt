@@ -25,6 +25,7 @@ sealed interface PingState {
 }
 
 enum class BackupStepKey { PING, UPLOAD }
+enum class RestoreStepKey { PING, IMPORT }
 
 sealed interface BackupStepStatus {
     object Running : BackupStepStatus
@@ -46,10 +47,25 @@ sealed interface BackupState {
     ) : BackupState
 }
 
+data class RestoreStep(
+    val key: RestoreStepKey,
+    val status: BackupStepStatus,
+    val detail: String = ""
+)
+
+sealed interface RestoreState {
+    object Idle : RestoreState
+    data class Progress(
+        val steps: List<RestoreStep>,
+        val isFinished: Boolean
+    ) : RestoreState
+}
+
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppSettingsDataStore(application)
     private val db = AppDatabase.getInstance(application)
     private val backupRepository = BackupRepository(
+        db = db,
         vehicleDao = db.vehicleDao(),
         vehicleRefuelDao = db.vehicleRefuelDao(),
         vehicleServiceDao = db.vehicleServiceDao(),
@@ -76,6 +92,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _backupState = MutableStateFlow<BackupState>(BackupState.Idle)
     val backupState: StateFlow<BackupState> = _backupState.asStateFlow()
 
+    private val _restoreState = MutableStateFlow<RestoreState>(RestoreState.Idle)
+    val restoreState: StateFlow<RestoreState> = _restoreState.asStateFlow()
+
     fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
     fun setColorSeed(seed: Int?) { viewModelScope.launch { dataStore.setColorSeed(seed) } }
     fun setDateFormat(format: String) { viewModelScope.launch { dataStore.setDateFormat(format) } }
@@ -93,6 +112,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun resetBackupState() {
         _backupState.value = BackupState.Idle
+    }
+
+    fun resetRestoreState() {
+        _restoreState.value = RestoreState.Idle
     }
 
     fun pingBackupAgent() {
@@ -149,6 +172,56 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     _backupState.value = BackupState.Progress(
                         steps = listOf(
                             BackupStep(BackupStepKey.PING, BackupStepStatus.Error(err.message ?: "Server non raggiungibile"))
+                        ),
+                        isFinished = true
+                    )
+                }
+            )
+        }
+    }
+
+    fun performRestore() {
+        val url = settings.value.backupAgentUrl
+        if (url.isBlank()) return
+        _restoreState.value = RestoreState.Progress(
+            steps = listOf(RestoreStep(RestoreStepKey.PING, BackupStepStatus.Running)),
+            isFinished = false
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            backupRepository.ping(url).fold(
+                onSuccess = {
+                    _restoreState.value = RestoreState.Progress(
+                        steps = listOf(
+                            RestoreStep(RestoreStepKey.PING, BackupStepStatus.Success),
+                            RestoreStep(RestoreStepKey.IMPORT, BackupStepStatus.Running)
+                        ),
+                        isFinished = false
+                    )
+                    backupRepository.restore(url).fold(
+                        onSuccess = { count ->
+                            _restoreState.value = RestoreState.Progress(
+                                steps = listOf(
+                                    RestoreStep(RestoreStepKey.PING, BackupStepStatus.Success),
+                                    RestoreStep(RestoreStepKey.IMPORT, BackupStepStatus.Success, count.toString())
+                                ),
+                                isFinished = true
+                            )
+                        },
+                        onFailure = { err ->
+                            _restoreState.value = RestoreState.Progress(
+                                steps = listOf(
+                                    RestoreStep(RestoreStepKey.PING, BackupStepStatus.Success),
+                                    RestoreStep(RestoreStepKey.IMPORT, BackupStepStatus.Error(err.message ?: "Errore sconosciuto"))
+                                ),
+                                isFinished = true
+                            )
+                        }
+                    )
+                },
+                onFailure = { err ->
+                    _restoreState.value = RestoreState.Progress(
+                        steps = listOf(
+                            RestoreStep(RestoreStepKey.PING, BackupStepStatus.Error(err.message ?: "Server non raggiungibile"))
                         ),
                         isFinished = true
                     )
