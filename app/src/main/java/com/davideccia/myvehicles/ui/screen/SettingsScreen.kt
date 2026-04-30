@@ -31,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Surface
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,6 +66,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_INT_LIST
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
+import com.davideccia.myvehicles.ui.viewmodel.BackupStep
+import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
+import com.davideccia.myvehicles.ui.viewmodel.BackupStepStatus
 import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 
@@ -74,6 +76,84 @@ private fun isValidUrl(url: String): Boolean {
     if (url.isBlank()) return false
     if (!url.startsWith("http://") && !url.startsWith("https://")) return false
     return Patterns.WEB_URL.matcher(url).matches()
+}
+
+@Composable
+private fun BackupStepRow(step: BackupStep) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            when (step.status) {
+                is BackupStepStatus.Running -> CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                is BackupStepStatus.Success -> Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = Color(0xFF2E7D32),
+                    modifier = Modifier.size(20.dp)
+                )
+                is BackupStepStatus.Error -> Icon(
+                    Icons.Default.Error,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = when (step.key) {
+                    BackupStepKey.PING -> stringResource(R.string.settings_backup_step_ping)
+                    BackupStepKey.UPLOAD -> stringResource(R.string.settings_backup_step_upload)
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (step.detail.isNotEmpty()) {
+                Text(
+                    text = when (step.key) {
+                        BackupStepKey.UPLOAD -> stringResource(R.string.settings_backup_step_upload_ok, step.detail.toIntOrNull() ?: 0)
+                        else -> step.detail
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (step.status is BackupStepStatus.Error) {
+                Text(
+                    text = step.status.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupProgressDialog(
+    state: BackupState.Progress,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text(stringResource(R.string.settings_backup_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                state.steps.forEach { step -> BackupStepRow(step) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, enabled = state.isFinished) {
+                Text(stringResource(R.string.action_ok))
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,7 +209,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                     settingsViewModel.seedDatabase()
                     showSeedDialog = false
                 }) {
-                    Text(stringResource(R.string.action_seed_confirm), color = androidx.compose.ui.graphics.Color.Red)
+                    Text(stringResource(R.string.action_seed_confirm), color = Color.Red)
                 }
             },
             dismissButton = {
@@ -140,24 +220,11 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
         )
     }
 
-    if (backupState is BackupState.Loading) {
-        Dialog(
-            onDismissRequest = {},
-            properties = DialogProperties(
-                dismissOnBackPress = false,
-                dismissOnClickOutside = false,
-                usePlatformDefaultWidth = false
-            )
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color.White)
-            }
-        }
+    if (backupState is BackupState.Progress) {
+        BackupProgressDialog(
+            state = backupState as BackupState.Progress,
+            onDismiss = { settingsViewModel.resetBackupState() }
+        )
     }
 
     Scaffold { innerPadding ->
@@ -457,60 +524,10 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
 
                     Button(
                         onClick = { settingsViewModel.performBackup() },
-                        enabled = urlIsValid && backupState !is BackupState.Loading,
+                        enabled = urlIsValid && backupState !is BackupState.Progress,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.settings_backup_run))
-                    }
-
-                    when (val state = backupState) {
-                        is BackupState.Success -> Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFE8F5E9),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = Color(0xFF2E7D32),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_backup_ok, state.upsertedCount),
-                                    color = Color(0xFF2E7D32),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                        is BackupState.Error -> Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Error,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_backup_error, state.message),
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                        else -> Unit
                     }
                 }
             }

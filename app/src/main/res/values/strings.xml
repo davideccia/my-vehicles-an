@@ -120,4 +120,8 @@
     <string name="settings_backup_run">Esegui backup</string>
     <string name="settings_backup_ok">Backup completato: %1$d record aggiornati</string>
     <string name="settings_backup_error">Backup fallito: %1$s</string>
+    <string name="settings_backup_dialog_title">Backup</string>
+    <string name="settings_backup_step_ping">Verifica connessione al server</string>
+    <string name="settings_backup_step_upload">Caricamento dati</string>
+    <string name="settings_backup_step_upload_ok">%1$d record aggiornati</string>
 </resources>

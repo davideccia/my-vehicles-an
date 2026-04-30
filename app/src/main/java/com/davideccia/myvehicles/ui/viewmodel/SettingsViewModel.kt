@@ -1,7 +1,6 @@
 package com.davideccia.myvehicles.ui.viewmodel
 
 import android.app.Application
-import android.icu.util.TimeUnit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.data.AppSettings
@@ -10,7 +9,6 @@ import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.repository.BackupRepository
 import com.davideccia.myvehicles.data.seedDatabase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,11 +24,26 @@ sealed interface PingState {
     data class Error(val message: String) : PingState
 }
 
+enum class BackupStepKey { PING, UPLOAD }
+
+sealed interface BackupStepStatus {
+    object Running : BackupStepStatus
+    object Success : BackupStepStatus
+    data class Error(val message: String) : BackupStepStatus
+}
+
+data class BackupStep(
+    val key: BackupStepKey,
+    val status: BackupStepStatus,
+    val detail: String = ""
+)
+
 sealed interface BackupState {
     object Idle : BackupState
-    object Loading : BackupState
-    data class Success(val upsertedCount: Int) : BackupState
-    data class Error(val message: String) : BackupState
+    data class Progress(
+        val steps: List<BackupStep>,
+        val isFinished: Boolean
+    ) : BackupState
 }
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -78,6 +91,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _pingState.value = PingState.Idle
     }
 
+    fun resetBackupState() {
+        _backupState.value = BackupState.Idle
+    }
+
     fun pingBackupAgent() {
         val url = settings.value.backupAgentUrl
         if (url.isBlank()) return
@@ -93,17 +110,49 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun performBackup() {
         val url = settings.value.backupAgentUrl
         if (url.isBlank()) return
-        _backupState.value = BackupState.Loading
+        _backupState.value = BackupState.Progress(
+            steps = listOf(BackupStep(BackupStepKey.PING, BackupStepStatus.Running)),
+            isFinished = false
+        )
         viewModelScope.launch(Dispatchers.IO) {
             backupRepository.ping(url).fold(
                 onSuccess = {
-                    delay(java.util.concurrent.TimeUnit.MINUTES.toMillis(2))
-                    _backupState.value = backupRepository.backup(url).fold(
-                        onSuccess = { BackupState.Success(it.upsertedCount) },
-                        onFailure = { BackupState.Error(it.message ?: "Errore sconosciuto") }
+                    _backupState.value = BackupState.Progress(
+                        steps = listOf(
+                            BackupStep(BackupStepKey.PING, BackupStepStatus.Success),
+                            BackupStep(BackupStepKey.UPLOAD, BackupStepStatus.Running)
+                        ),
+                        isFinished = false
+                    )
+                    backupRepository.backup(url).fold(
+                        onSuccess = { result ->
+                            _backupState.value = BackupState.Progress(
+                                steps = listOf(
+                                    BackupStep(BackupStepKey.PING, BackupStepStatus.Success),
+                                    BackupStep(BackupStepKey.UPLOAD, BackupStepStatus.Success, result.upsertedCount.toString())
+                                ),
+                                isFinished = true
+                            )
+                        },
+                        onFailure = { err ->
+                            _backupState.value = BackupState.Progress(
+                                steps = listOf(
+                                    BackupStep(BackupStepKey.PING, BackupStepStatus.Success),
+                                    BackupStep(BackupStepKey.UPLOAD, BackupStepStatus.Error(err.message ?: "Errore sconosciuto"))
+                                ),
+                                isFinished = true
+                            )
+                        }
                     )
                 },
-                onFailure = { _backupState.value = BackupState.Error(it.message ?: "Server non raggiungibile") }
+                onFailure = { err ->
+                    _backupState.value = BackupState.Progress(
+                        steps = listOf(
+                            BackupStep(BackupStepKey.PING, BackupStepStatus.Error(err.message ?: "Server non raggiungibile"))
+                        ),
+                        isFinished = true
+                    )
+                }
             )
         }
     }
