@@ -125,4 +125,5 @@
     <string name="settings_backup_step_ping">Check server connection</string>
     <string name="settings_backup_step_upload">Uploading data</string>
     <string name="settings_backup_step_upload_ok">%1$d records updated</string>
+    <string name="settings_version">Version %s</string>
 </resources>

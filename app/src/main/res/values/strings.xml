@@ -124,4 +124,5 @@
     <string name="settings_backup_step_ping">Verifica connessione al server</string>
     <string name="settings_backup_step_upload">Caricamento dati</string>
     <string name="settings_backup_step_upload_ok">%1$d record aggiornati</string>
+    <string name="settings_version">Versione %s</string>
 </resources>

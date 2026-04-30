@@ -61,7 +61,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.BuildConfig
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_INT_LIST
@@ -531,6 +533,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                     }
                 }
             }
+
+            Text(
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

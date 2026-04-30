@@ -5,6 +5,7 @@ import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceReminderDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
+import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.data.remote.BackupApiService
 import com.davideccia.myvehicles.data.remote.BackupResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
@@ -31,7 +32,7 @@ class BackupRepository(
 
     suspend fun backup(baseUrl: String): Result<BackupResponse> = runCatching {
         val service = buildService(baseUrl)
-        val version = "1.0.0"
+        val version = BuildConfig.VERSION_NAME
         var totalUpserted = 0
 
         totalUpserted += postTable(service.backupVehicles(TableBackupRequest(version, vehicleDao.backupData())))
