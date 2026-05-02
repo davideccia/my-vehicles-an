@@ -117,19 +117,15 @@ bump_version() {
     fi
 }
 
-# ─── Output artefatti ─────────────────────────────────────────────────────────
+# ─── Flags ────────────────────────────────────────────────────────────────────
 SKIP_TESTS=false
-BUILD_AAB=true
-BUILD_APK=false
 GIT_TAG=true
 
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --skip-tests)  SKIP_TESTS=true ;;
-            --apk-only)    BUILD_AAB=false; BUILD_APK=true ;;
-            --apk)         BUILD_APK=true ;;
-            --no-tag)      GIT_TAG=false ;;
+            --skip-tests) SKIP_TESTS=true ;;
+            --no-tag)     GIT_TAG=false ;;
             *) warn "Opzione sconosciuta: $1" ;;
         esac
         shift
@@ -170,18 +166,10 @@ main() {
         warn "Unit test saltati (--skip-tests)."
     fi
 
-    # 5. Build
-    if [[ "$BUILD_AAB" == true ]]; then
-        info "Build Release AAB (Play Store)..."
-        ./gradlew bundleRelease
-        success "AAB generato."
-    fi
-
-    if [[ "$BUILD_APK" == true ]]; then
-        info "Build Release APK..."
-        ./gradlew assembleRelease
-        success "APK generato."
-    fi
+    # 5. Build APK firmato
+    info "Build Release APK..."
+    ./gradlew assembleRelease
+    success "APK generato."
 
     # 6. Git tag
     local version_name; version_name=$(get_version_name)
@@ -200,18 +188,12 @@ main() {
         fi
     fi
 
-    # 7. Riepilogo output
+    # 7. Riepilogo
+    local apk_path="app/build/outputs/apk/release/app-release.apk"
     echo ""
     echo -e "${GREEN}┌─── Release completata ─────────────────────────────┐${NC}"
     echo -e "${GREEN}│${NC} Versione: ${YELLOW}${version_name}${NC}"
-    if [[ "$BUILD_AAB" == true ]]; then
-        local aab_path="app/build/outputs/bundle/release/app-release.aab"
-        [[ -f "$aab_path" ]] && echo -e "${GREEN}│${NC} AAB: ${aab_path}"
-    fi
-    if [[ "$BUILD_APK" == true ]]; then
-        local apk_path="app/build/outputs/apk/release/app-release.apk"
-        [[ -f "$apk_path" ]] && echo -e "${GREEN}│${NC} APK: ${apk_path}"
-    fi
+    [[ -f "$apk_path" ]] && echo -e "${GREEN}│${NC} APK:      ${apk_path}"
     echo -e "${GREEN}└────────────────────────────────────────────────────┘${NC}"
     echo ""
 }
