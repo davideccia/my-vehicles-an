@@ -2,6 +2,7 @@ package com.davideccia.myvehicles.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,7 +74,8 @@ fun VehicleRefuelFormDialog(
     var totalPriceStr by remember { mutableStateOf(refuel?.totalPrice?.let { "%.2f".format(it) } ?: "") }
     var userEditedTotal by remember { mutableStateOf(false) }
 
-    var tankStatus by remember { mutableStateOf(refuel?.tankStatus?.toFloat() ?: 0f) }
+    var tankStatusEnabled by remember { mutableStateOf(refuel?.tankStatus != null) }
+    var tankStatusValue by remember { mutableStateOf(refuel?.tankStatus?.toFloat() ?: 50f) }
     var placeStr by remember { mutableStateOf(refuel?.place ?: "") }
     var odometerStr by remember { mutableStateOf(refuel?.odometer?.toString() ?: "") }
 
@@ -231,21 +235,37 @@ fun VehicleRefuelFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(
-                    text = "${stringResource(R.string.label_tank_status)}: ${tankStatus.toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                Slider(
-                    value = tankStatus,
-                    onValueChange = { tankStatus = it },
-                    valueRange = 0f..100f,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TankStatusBar(
-                    tankStatus = tankStatus.toInt(),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_tank_status),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = tankStatusEnabled,
+                        onCheckedChange = { tankStatusEnabled = it }
+                    )
+                }
+                if (tankStatusEnabled) {
+                    Text(
+                        text = "${stringResource(R.string.label_tank_status)}: ${tankStatusValue.toInt()}%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                    Slider(
+                        value = tankStatusValue,
+                        onValueChange = { tankStatusValue = it },
+                        valueRange = 0f..100f,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TankStatusBar(
+                        tankStatus = tankStatusValue.toInt(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
                     value = placeStr,
                     onValueChange = { placeStr = it },
@@ -272,7 +292,7 @@ fun VehicleRefuelFormDialog(
                             unitPrice = up,
                             liters = lt,
                             totalPrice = tp,
-                            tankStatus = tankStatus.toInt(),
+                            tankStatus = if (tankStatusEnabled) tankStatusValue.toInt() else null,
                             place = placeStr.trim().ifBlank { null },
                             odometer = odometer
                         )

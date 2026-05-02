@@ -13,11 +13,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.davideccia.myvehicles"
+        applicationId = "com.davideccia.myvehicles_an"
         minSdk = 35
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 100
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

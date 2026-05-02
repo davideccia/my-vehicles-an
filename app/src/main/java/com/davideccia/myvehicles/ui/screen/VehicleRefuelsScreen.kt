@@ -266,10 +266,12 @@ private fun RefuelItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TankStatusBar(
-                    tankStatus = refuel.tankStatus,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                )
+                refuel.tankStatus?.let { ts ->
+                    TankStatusBar(
+                        tankStatus = ts,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
+                }
             }
             IconButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_refuel))

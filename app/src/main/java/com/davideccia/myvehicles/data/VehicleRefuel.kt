@@ -14,7 +14,7 @@ data class VehicleRefuel(
     @ColumnInfo(name = "unit_price") val unitPrice: Double,
     val liters: Double,
     @ColumnInfo(name = "total_price") val totalPrice: Double,
-    @ColumnInfo(name = "tank_status") val tankStatus: Int,
+    @ColumnInfo(name = "tank_status") val tankStatus: Int? = null,
     val place: String? = null,
     val odometer: Long? = null
 )
