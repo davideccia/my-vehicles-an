@@ -157,13 +157,30 @@ main() {
     # 3. Versione
     bump_version
 
-    # 4. Tests
+    # 4. Unit test
     if [[ "$SKIP_TESTS" == false ]]; then
         info "Esecuzione unit test..."
         ./gradlew test || error "Unit test falliti. Usa --skip-tests per saltarli."
         success "Unit test superati."
     else
         warn "Unit test saltati (--skip-tests)."
+    fi
+
+    # 5. Test su dispositivo fisico
+    if [[ "$SKIP_TESTS" == false ]]; then
+        local devices
+        devices=$(adb devices 2>/dev/null | grep -v "List of" | grep "device$" | wc -l | tr -d ' ')
+        if [[ "$devices" -eq 0 ]]; then
+            warn "Nessun dispositivo connesso, test strumentali saltati."
+            warn "Collega il telefono via USB e riprova, oppure usa --skip-tests."
+            echo ""
+            read -rp "Continuare senza test su dispositivo? [s/N]: " SKIP_DEVICE
+            [[ "$SKIP_DEVICE" =~ ^[sS]$ ]] || exit 0
+        else
+            info "Dispositivo trovato. Esecuzione test strumentali..."
+            ./gradlew connectedAndroidTest || error "Test strumentali falliti. Usa --skip-tests per saltarli."
+            success "Test strumentali superati."
+        fi
     fi
 
     # 5. Build APK firmato
