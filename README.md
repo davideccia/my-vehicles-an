@@ -5,7 +5,7 @@
 Co-engineered with AI, this is an app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
 
 > [!IMPORTANT]
-> I made this project only for personal usage and increment personal knowledge, I will not take in consideration Pull Requests etc., btw thank you
+> I made this project only for personal usage and to grow personal knowledge. Pull Requests will not be considered — but thanks for looking!
 
 ## Features
 
@@ -22,15 +22,19 @@ Co-engineered with AI, this is an app for tracking your vehicles, fuel costs, an
 **Service & Maintenance**
 - Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and notes
 - Define custom service types with labels and icons
-- Set odometer-based reminders (e.g., "remind every 10,000 km")
+- Set odometer-based reminders (e.g., "remind every 10,000 km") with overdue alerts
 
 **Settings**
 - Language: System default, Italian, or English
 - Theme: Material You dynamic color or one of 7 predefined seed colors
+- Date format: `dd/mm/yyyy` or `yyyy-mm-dd`
+- Currency: EUR or USD
+- Fuel units: Liters, Gallons, or kWh
+- Backup / Restore: export and import all data via a configurable remote agent
 
 **Performance**
 - Lazy-loaded lists with pagination (20 items per page)
-- Room database with typed migrations — no destructive resets
+- Room database v5 with typed migrations — no destructive resets
 
 ## Screenshots
 
@@ -49,6 +53,7 @@ _Coming soon_
 | Pagination | Paging 3 | 3.3.4 |
 | Preferences | DataStore Preferences | 1.1.1 |
 | Dynamic theming | Material Kolor | 2.0.0 |
+| HTTP client | Retrofit | 2.11.0 |
 | Build tooling | Gradle / AGP / KSP | 9.2.0 / 2.3.2 |
 
 ## Architecture
@@ -62,8 +67,10 @@ Repositories
         ↕
 DAOs  (Room)          AppSettingsDataStore (DataStore)
         ↕
-AppDatabase  (SQLite, v8)
+AppDatabase  (SQLite, v5)
 ```
+
+Navigation adapts automatically: bottom bar on phones, side rail on tablets, via `NavigationSuiteScaffold`.
 
 ## Requirements
 
