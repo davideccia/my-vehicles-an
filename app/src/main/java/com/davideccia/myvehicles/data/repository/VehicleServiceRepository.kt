@@ -15,4 +15,5 @@ class VehicleServiceRepository(private val dao: VehicleServiceDao) {
     suspend fun update(service: VehicleService) = dao.update(service)
     suspend fun delete(service: VehicleService) = dao.delete(service)
     suspend fun countByVehicleId(vehicleId: String): Int = dao.countByVehicleId(vehicleId)
+    suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = dao.getMaxOdometerForVehicle(vehicleId)
 }

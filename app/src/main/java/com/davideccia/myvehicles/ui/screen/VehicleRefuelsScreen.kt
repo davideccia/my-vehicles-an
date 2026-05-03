@@ -37,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,8 @@ import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
+import kotlinx.coroutines.flow.SharedFlow
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
@@ -67,23 +70,46 @@ fun VehicleRefuelsScreen(
     settings: AppSettings,
     vehicleFilter: String?,
     onVehicleFilterChange: (String?) -> Unit,
+    addRefuelResult: SharedFlow<SaveRecordResult>,
     onAddRefuel: (VehicleRefuel) -> Unit,
     onEditRefuel: (VehicleRefuel) -> Unit,
     onDeleteRefuel: (VehicleRefuel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var addOdometerError by remember { mutableStateOf<Long?>(null) }
     var refuelToEdit by remember { mutableStateOf<VehicleRefuel?>(null) }
     var refuelToDelete by remember { mutableStateOf<VehicleRefuel?>(null) }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(addRefuelResult) {
+        addRefuelResult.collect { result ->
+            when (result) {
+                is SaveRecordResult.Success -> {
+                    showAddDialog = false
+                    addOdometerError = null
+                }
+                is SaveRecordResult.OdometerTooLow -> {
+                    addOdometerError = result.maxOdometer
+                }
+            }
+        }
+    }
 
     if (showAddDialog) {
         VehicleRefuelFormDialog(
             refuel = null,
             vehicles = vehicles,
             settings = settings,
-            onConfirm = { r -> onAddRefuel(r); showAddDialog = false },
-            onDismiss = { showAddDialog = false }
+            odometerTooLowError = addOdometerError,
+            onConfirm = { r ->
+                addOdometerError = null
+                onAddRefuel(r)
+            },
+            onDismiss = {
+                showAddDialog = false
+                addOdometerError = null
+            }
         )
     }
 

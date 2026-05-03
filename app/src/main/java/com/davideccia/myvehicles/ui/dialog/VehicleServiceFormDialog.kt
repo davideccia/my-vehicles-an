@@ -49,6 +49,7 @@ fun VehicleServiceFormDialog(
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
     settings: AppSettings,
+    odometerTooLowError: Long? = null,
     onConfirm: (VehicleService) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -84,6 +85,7 @@ fun VehicleServiceFormDialog(
     val serviceTypeIdError = submitAttempted && selectedServiceTypeId.isBlank()
     val amountError = submitAttempted && amountStr.toDoubleOrNull() == null
     val odometerError = submitAttempted && odometerStr.toLongOrNull() == null
+    val odometerTooLow = odometerTooLowError != null
 
     if (showDatePicker) {
         DatePickerDialog(
@@ -235,10 +237,12 @@ fun VehicleServiceFormDialog(
                     value = odometerStr,
                     onValueChange = { odometerStr = it.filter { c -> c.isDigit() } },
                     label = { Text(stringResource(R.string.label_odometer)) },
-                    isError = odometerError,
-                    supportingText = if (odometerError) {
-                        { Text(stringResource(R.string.error_required_field)) }
-                    } else null,
+                    isError = odometerError || odometerTooLow,
+                    supportingText = when {
+                        odometerError -> { { Text(stringResource(R.string.error_required_field)) } }
+                        odometerTooLow -> { { Text(stringResource(R.string.error_odometer_too_low, odometerTooLowError!!)) } }
+                        else -> null
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()

@@ -13,6 +13,7 @@ class VehicleRepository(private val dao: VehicleDao) {
 
     fun getAll(): Flow<List<Vehicle>> = dao.getAll()
 
+    suspend fun getById(id: String): Vehicle? = dao.getById(id)
     suspend fun insert(vehicle: Vehicle) = dao.insert(vehicle)
     suspend fun update(vehicle: Vehicle) = dao.update(vehicle)
     suspend fun delete(vehicle: Vehicle) = dao.delete(vehicle)

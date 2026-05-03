@@ -12,6 +12,7 @@ import com.davideccia.myvehicles.data.local.AppDatabase
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,5 +92,28 @@ class VehicleRefuelDaoTest {
         dao.insert(r)
         dao.delete(r)
         assertEquals(0, loadPage().data.size)
+    }
+
+    @Test
+    fun getMaxOdometerForVehicle_returnsMaxAcrossMultipleRefuels() = runTest {
+        insertVehicle()
+        dao.insert(refuel().copy(id = "r1", odometer = 10000L))
+        dao.insert(refuel().copy(id = "r2", odometer = 15000L))
+        dao.insert(refuel().copy(id = "r3", odometer = 12000L))
+        assertEquals(15000L, dao.getMaxOdometerForVehicle("v1"))
+    }
+
+    @Test
+    fun getMaxOdometerForVehicle_ignoresOtherVehicles() = runTest {
+        insertVehicle()
+        vehicleDao.insert(Vehicle(id = "v2", plateNumber = "BB111BB", brand = "Fiat", model = "500", year = 2021, fuelType = FuelType.PETROL, fuelUnit = FuelUnit.LITERS))
+        dao.insert(refuel().copy(id = "r1", vehicleId = "v1", odometer = 10000L))
+        dao.insert(refuel().copy(id = "r2", vehicleId = "v2", odometer = 99000L))
+        assertEquals(10000L, dao.getMaxOdometerForVehicle("v1"))
+    }
+
+    @Test
+    fun getMaxOdometerForVehicle_returnsNullWhenNoData() = runTest {
+        assertNull(dao.getMaxOdometerForVehicle("v1"))
     }
 }

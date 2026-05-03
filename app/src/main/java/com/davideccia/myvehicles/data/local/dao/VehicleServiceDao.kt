@@ -49,6 +49,9 @@ interface VehicleServiceDao {
     """)
     fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>>
 
+    @Query("SELECT MAX(odometer) FROM vehicle_services WHERE vehicle_id = :vehicleId AND odometer IS NOT NULL")
+    suspend fun getMaxOdometerForVehicle(vehicleId: String): Long?
+
     @Query("SELECT * FROM vehicle_services")
     suspend fun backupData(): List<VehicleService>
 

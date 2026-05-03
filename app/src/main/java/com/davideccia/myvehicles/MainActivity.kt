@@ -122,6 +122,7 @@ fun MyVehiclesApp(
                     settings = settings,
                     vehicleFilter = refuelVehicleFilter,
                     onVehicleFilterChange = refuelViewModel::setVehicleFilter,
+                    addRefuelResult = refuelViewModel.addRefuelResult,
                     onAddRefuel = refuelViewModel::addRefuel,
                     onEditRefuel = refuelViewModel::editRefuel,
                     onDeleteRefuel = refuelViewModel::deleteRefuel
@@ -131,6 +132,7 @@ fun MyVehiclesApp(
                     vehicles = allVehicles,
                     serviceTypes = serviceTypes,
                     settings = settings,
+                    addServiceResult = serviceViewModel.addServiceResult,
                     onAddService = serviceViewModel::addService,
                     onEditService = serviceViewModel::editService,
                     onDeleteService = serviceViewModel::deleteService,

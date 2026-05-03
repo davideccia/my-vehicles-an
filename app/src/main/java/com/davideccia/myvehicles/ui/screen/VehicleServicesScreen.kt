@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
+import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
+import kotlinx.coroutines.flow.SharedFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +77,7 @@ fun VehicleServicesScreen(
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
     settings: AppSettings,
+    addServiceResult: SharedFlow<SaveRecordResult>,
     onAddService: (VehicleService) -> Unit,
     onEditService: (VehicleService) -> Unit,
     onDeleteService: (VehicleService) -> Unit,
@@ -96,9 +100,24 @@ fun VehicleServicesScreen(
     var showServiceTypes by rememberSaveable { mutableStateOf(false) }
     var showReminders by rememberSaveable { mutableStateOf(false) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var addOdometerError by remember { mutableStateOf<Long?>(null) }
     var serviceToEdit by remember { mutableStateOf<VehicleService?>(null) }
     var serviceToDelete by remember { mutableStateOf<VehicleService?>(null) }
     var serviceVehicleDropdownExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(addServiceResult) {
+        addServiceResult.collect { result ->
+            when (result) {
+                is SaveRecordResult.Success -> {
+                    showAddDialog = false
+                    addOdometerError = null
+                }
+                is SaveRecordResult.OdometerTooLow -> {
+                    addOdometerError = result.maxOdometer
+                }
+            }
+        }
+    }
 
     BackHandler(enabled = showServiceTypes || showReminders) {
         showServiceTypes = false
@@ -143,8 +162,15 @@ fun VehicleServicesScreen(
             vehicles = vehicles,
             serviceTypes = serviceTypes,
             settings = settings,
-            onConfirm = { s -> onAddService(s); showAddDialog = false },
-            onDismiss = { showAddDialog = false }
+            odometerTooLowError = addOdometerError,
+            onConfirm = { s ->
+                addOdometerError = null
+                onAddService(s)
+            },
+            onDismiss = {
+                showAddDialog = false
+                addOdometerError = null
+            }
         )
     }
 

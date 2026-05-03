@@ -55,10 +55,22 @@ class VehicleRefuelRepositoryTest {
         repo.delete(r)
         assertTrue(fakeDao.items.isEmpty())
     }
+
+    @Test
+    fun getMaxOdometerForVehicle_delegatesToDao() = runTest {
+        fakeDao.maxOdometerResult = 12000L
+        assertEquals(12000L, repo.getMaxOdometerForVehicle("v1"))
+    }
+
+    @Test
+    fun getMaxOdometerForVehicle_returnsNullWhenNoneSet() = runTest {
+        assertEquals(null, repo.getMaxOdometerForVehicle("v1"))
+    }
 }
 
 private class FakeVehicleRefuelDao : VehicleRefuelDao {
     val items = mutableListOf<VehicleRefuel>()
+    var maxOdometerResult: Long? = null
 
     override fun getAllPaged(vehicleId: String?): PagingSource<Int, VehicleRefuel> =
         object : PagingSource<Int, VehicleRefuel>() {
@@ -84,6 +96,7 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
         items.count { it.vehicleId == vehicleId }
 
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
+    override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = maxOdometerResult
 
     override suspend fun backupData(): List<VehicleRefuel> = items.toList()
     override suspend fun deleteAll() { items.clear() }
