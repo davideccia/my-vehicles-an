@@ -48,10 +48,10 @@ Track your vehicles, fuel costs, and maintenance history — all in one place.
     <td align="center"><img src="screenshots/vehicle_service_types_index.jpg" width="200" alt="Service types list" /><br /><sub>Service Types</sub></td>
   </tr>
   <tr>
+    <td></td>
     <td align="center"><img src="screenshots/vehicle_refuel_filtered_index.jpg" width="200" alt="Refuels filtered by vehicle" /><br /><sub>Refuels — filtered</sub></td>
     <td align="center"><img src="screenshots/vehicle_services_filtered_index.jpg" width="200" alt="Services filtered by vehicle" /><br /><sub>Services — filtered</sub></td>
     <td align="center"><img src="screenshots/vehicle_service_reminders_filtered_index.jpg" width="200" alt="Service reminders filtered by vehicle" /><br /><sub>Reminders — filtered</sub></td>
-    <td></td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/vehicle_form.jpg" width="200" alt="Vehicle form" /><br /><sub>Vehicle form</sub></td>
