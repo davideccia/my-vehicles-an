@@ -99,9 +99,10 @@ URL in **Settings → Backup**. The app will:
 3. On restore, clear local data and re-import in dependency order
 
 > [!NOTE]
-> The backup agent is not included in this repository. The app expects a REST API compatible with
-> the `BackupApiService` Retrofit interface. Version negotiation uses the app's `VERSION_NAME`; the
-> server returns HTTP 409 on a version mismatch.
+> The reference backup agent implementation is available at
+> [codeberg.org/davideccia/my-vehicles-an-backup-agent](https://codeberg.org/davideccia/my-vehicles-an-backup-agent).
+> The app expects a REST API compatible with the `BackupApiService` Retrofit interface. Version
+> negotiation uses the app's `VERSION_NAME`; the server returns HTTP 409 on a version mismatch.
 
 ## Tech Stack
 
