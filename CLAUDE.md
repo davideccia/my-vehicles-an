@@ -20,6 +20,9 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 # Run a single test class
 ./gradlew test --tests "com.davideccia.myvehicles.ExampleUnitTest"
 
+# Build, test, and install on connected device in one step
+./scripts/build_and_install.sh
+
 # Clean
 ./gradlew clean
 
