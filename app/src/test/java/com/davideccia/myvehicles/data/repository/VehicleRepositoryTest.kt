@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,6 +60,18 @@ class VehicleRepositoryTest {
         repo.delete(v)
         assertTrue(repo.getAll().first().isEmpty())
     }
+
+    @Test
+    fun getById_returnsVehicleWhenExists() = runTest {
+        repo.insert(vehicle())
+        assertNotNull(repo.getById("v1"))
+        assertEquals("v1", repo.getById("v1")?.id)
+    }
+
+    @Test
+    fun getById_returnsNullWhenNotFound() = runTest {
+        assertNull(repo.getById("unknown"))
+    }
 }
 
 private class FakeVehicleDao : VehicleDao {
@@ -85,6 +99,7 @@ private class FakeVehicleDao : VehicleDao {
         items.remove(vehicle)
     }
 
+    override suspend fun getById(id: String): Vehicle? = items.find { it.id == id }
     override suspend fun backupData(): List<Vehicle> = items.toList()
     override suspend fun deleteAll() { items.clear() }
     override suspend fun insertAll(items: List<Vehicle>) { this.items.addAll(items) }

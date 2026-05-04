@@ -18,54 +18,20 @@ import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceReminderDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
 
-val MIGRATION_7_8 = object : Migration(7, 8) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `fuel_unit` TEXT NOT NULL DEFAULT 'DIESEL'")
-    }
-}
-
-val MIGRATION_6_7 = object : Migration(6, 7) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `color` TEXT NOT NULL DEFAULT '#4CAF50'")
-    }
-}
-
-val MIGRATION_5_6 = object : Migration(5, 6) {
+val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
-            CREATE TABLE IF NOT EXISTS `vehicle_service_reminders` (
+            CREATE TABLE IF NOT EXISTS `vehicle_refuels` (
                 `id` TEXT NOT NULL,
                 `vehicle_id` TEXT NOT NULL,
-                `vehicle_service_type_id` TEXT NOT NULL,
-                `every` INTEGER NOT NULL,
-                PRIMARY KEY(`id`)
-            )
-            """.trimIndent()
-        )
-    }
-}
-
-val MIGRATION_4_5 = object : Migration(4, 5) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE `vehicle_refuels` ADD COLUMN `odometer` INTEGER")
-        db.execSQL("ALTER TABLE `vehicle_services` ADD COLUMN `odometer` INTEGER")
-        db.execSQL("ALTER TABLE `vehicles` ADD COLUMN `purchase_odometer` INTEGER")
-    }
-}
-
-val MIGRATION_3_4 = object : Migration(3, 4) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS `vehicle_services` (
-                `id` TEXT NOT NULL,
-                `vehicle_id` TEXT NOT NULL,
-                `vehicle_service_type_id` TEXT NOT NULL,
                 `date` INTEGER NOT NULL,
-                `amount` REAL NOT NULL,
+                `unit_price` REAL NOT NULL,
+                `liters` REAL NOT NULL,
+                `total_price` REAL NOT NULL,
+                `tank_status` INTEGER,
                 `place` TEXT,
-                `notes` TEXT,
+                `odometer` INTEGER,
                 PRIMARY KEY(`id`)
             )
             """.trimIndent()
@@ -88,19 +54,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-val MIGRATION_1_2 = object : Migration(1, 2) {
+val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             """
-            CREATE TABLE IF NOT EXISTS `vehicle_refuels` (
+            CREATE TABLE IF NOT EXISTS `vehicle_services` (
                 `id` TEXT NOT NULL,
                 `vehicle_id` TEXT NOT NULL,
+                `vehicle_service_type_id` TEXT NOT NULL,
                 `date` INTEGER NOT NULL,
-                `unit_price` REAL NOT NULL,
-                `liters` REAL NOT NULL,
-                `total_price` REAL NOT NULL,
-                `tank_status` INTEGER NOT NULL,
+                `amount` REAL NOT NULL,
                 `place` TEXT,
+                `notes` TEXT,
+                `odometer` INTEGER,
                 PRIMARY KEY(`id`)
             )
             """.trimIndent()
@@ -108,7 +74,23 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class, VehicleServiceReminder::class], version = 8, exportSchema = false)
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `vehicle_service_reminders` (
+                `id` TEXT NOT NULL,
+                `vehicle_id` TEXT NOT NULL,
+                `vehicle_service_type_id` TEXT NOT NULL,
+                `every` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
+@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class, VehicleServiceReminder::class], version = 5, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
@@ -127,7 +109,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "myvehicles.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

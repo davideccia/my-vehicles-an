@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -75,5 +77,18 @@ class VehicleDaoTest {
         dao.insert(v)
         dao.delete(v)
         assertTrue(dao.getAll().first().isEmpty())
+    }
+
+    @Test
+    fun getById_returnsVehicleWhenExists() = runTest {
+        dao.insert(vehicle())
+        val result = dao.getById("v1")
+        assertNotNull(result)
+        assertEquals("v1", result?.id)
+    }
+
+    @Test
+    fun getById_returnsNullWhenNotFound() = runTest {
+        assertNull(dao.getById("unknown"))
     }
 }

@@ -24,6 +24,7 @@ class DeleteConfirmationDialogTest {
         InstrumentationRegistry.getInstrumentation().targetContext
             .getSystemService(LocaleManager::class.java)
             .applicationLocales = LocaleList.forLanguageTags("en")
+        composeTestRule.waitForIdle()
     }
 
     @Test
