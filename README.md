@@ -1,69 +1,42 @@
 <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" align="right" width="80" alt="My Vehicles icon" />
 
-# My Vehicles AN (Android Native)
+# My Vehicles
 
-Co-engineered with AI, this is an app for tracking your vehicles, fuel costs, and maintenance history — all in one place.
+Track your vehicles, fuel costs, and maintenance history — all in one place.
 
 > [!IMPORTANT]
-> I made this project only for personal usage and increment personal knowledge, I will not take in consideration Pull Requests etc., btw thank you
+> This project is built for personal use and learning purposes. Pull requests are not accepted.
 
 ## Features
 
 **Vehicles**
-- Add, edit, and delete vehicles with full details: brand, model, plate number, year, fuel type, purchase date, initial odometer, and custom color
+
+- Add, edit, and delete vehicles with full details: brand, model, plate number, year, fuel type,
+  purchase date, initial odometer, and custom color
 - Unique plate number enforcement — no duplicate registrations
-- Safe deletion: vehicles linked to refuels, services, or reminders cannot be deleted
+- Safe deletion: a vehicle linked to refuels, services, or reminders cannot be removed until those
+  records are cleared first
 
 **Refueling**
-- Log every fuel stop with date, liters, unit price, and location
-- Total cost is computed automatically from unit price × liters (overridable)
+
+- Log every fuel stop with date, quantity, unit price, and location
+- Total cost computed automatically from unit price × quantity (overridable)
 - Visual 4-segment tank status bar shows fill level per entry
 
 **Service & Maintenance**
-- Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and notes
-- Define custom service types with labels and icons
-- Set odometer-based reminders (e.g., "remind every 10,000 km")
+
+- Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and
+  notes
+- Define custom service types with labels and emoji icons
+- Set odometer-based reminders (e.g. "remind every 10,000 km") — overdue reminders surface a warning
+  banner
 
 **Settings**
-- Language: System default, Italian, or English
-- Theme: Material You dynamic color or one of 7 predefined seed colors
 
-**Performance**
-- Lazy-loaded lists with pagination (20 items per page)
-- Room database with typed migrations — no destructive resets
-
-## Screenshots
-
-_Coming soon_
-
-## Tech Stack
-
-| Layer | Technology | Version |
-|---|---|---|
-| Language | Kotlin | 2.2.10 |
-| UI | Jetpack Compose | BOM 2025.12.00 |
-| Design system | Material Design 3 + Adaptive Navigation Suite | — |
-| Architecture | MVVM + Repository | — |
-| Database | Room (SQLite) | 2.7.1 |
-| Async | Kotlin Coroutines + Flow | 1.9.0 |
-| Pagination | Paging 3 | 3.3.4 |
-| Preferences | DataStore Preferences | 1.1.1 |
-| Dynamic theming | Material Kolor | 2.0.0 |
-| Build tooling | Gradle / AGP / KSP | 9.2.0 / 2.3.2 |
-
-## Architecture
-
-```
-UI (Compose screens & dialogs)
-        ↕  StateFlow / PagingData
-ViewModels  (AndroidViewModel + viewModelScope)
-        ↕  suspend functions / Flow
-Repositories
-        ↕
-DAOs  (Room)          AppSettingsDataStore (DataStore)
-        ↕
-AppDatabase  (SQLite, v8)
-```
+- Language: system default, Italian, or English — applied at runtime without a restart
+- Theme: Material You dynamic color seeded from the device wallpaper, or one of 7 predefined colors
+- Date format and currency symbol configurable per user
+- Backup and restore data via a self-hosted agent over HTTP(S)
 
 ## Requirements
 
@@ -72,9 +45,10 @@ AppDatabase  (SQLite, v8)
 - JDK **11**
 
 > [!NOTE]
-> The minimum SDK is API 35, so this app targets modern devices only. Adaptive locale switching requires API 33+, which is satisfied by the minimum.
+> The minimum SDK is API 35, so this app targets modern devices only. Adaptive locale switching
+> requires API 33+, satisfied by the minimum.
 
-## Build
+## Build & Install
 
 ```bash
 # Debug APK
@@ -86,16 +60,64 @@ AppDatabase  (SQLite, v8)
 # Unit tests
 ./gradlew test
 
-# Instrumented tests  (requires a connected emulator or device)
+# Instrumented tests (requires a connected emulator or device)
 ./gradlew connectedAndroidTest
 
-# Clean
-./gradlew clean
+# Build, test, and install on connected device in one step
+./scripts/build_and_install.sh
 ```
 
-## Localization
+## Architecture
 
-The app ships in **Italian** (default) and **English**. Language selection is persisted in DataStore and applied at runtime via `LocaleManager` without requiring a restart.
+Single-module MVVM + Repository app. No DI framework — dependencies are wired manually via database
+singletons and ViewModel factories.
+
+```
+Compose Screens & Dialogs
+         ↕  StateFlow / PagingData<T>
+    ViewModels  (AndroidViewModel + viewModelScope)
+         ↕  suspend functions / Flow
+    Repositories
+         ↕                              ↕
+  Room DAOs                   BackupApiService (Retrofit)
+         ↕
+  AppDatabase (SQLite v8)     AppSettingsDataStore (DataStore)
+```
+
+Lists are paginated with Paging 3 (page size 20). Filter state (e.g. active vehicle) is held in a
+`StateFlow` and composed with `flatMapLatest` to re-emit a fresh `PagingData` stream on every
+change. Multi-step async flows (backup, restore) are modeled with sealed classes (`BackupState`,
+`RestoreState`) so the UI reacts to each step individually.
+
+## Backup Agent
+
+The app supports backing up and restoring all data to a self-hosted HTTP server. Configure the agent
+URL in **Settings → Backup**. The app will:
+
+1. Ping the server to verify connectivity
+2. POST each table's data to the agent
+3. On restore, clear local data and re-import in dependency order
+
+> [!NOTE]
+> The backup agent is not included in this repository. The app expects a REST API compatible with
+> the `BackupApiService` Retrofit interface. Version negotiation uses the app's `VERSION_NAME`; the
+> server returns HTTP 409 on a version mismatch.
+
+## Tech Stack
+
+| Layer           | Technology                                    | Version        |
+|-----------------|-----------------------------------------------|----------------|
+| Language        | Kotlin                                        | 2.2.10         |
+| UI              | Jetpack Compose                               | BOM 2025.12.00 |
+| Design system   | Material Design 3 + Adaptive Navigation Suite | —              |
+| Architecture    | MVVM + Repository                             | —              |
+| Database        | Room (SQLite)                                 | 2.7.1          |
+| Async           | Kotlin Coroutines + Flow                      | 1.9.0          |
+| Pagination      | Paging 3                                      | 3.3.4          |
+| Preferences     | DataStore Preferences                         | 1.1.1          |
+| Remote backup   | Retrofit + Gson                               | 2.11.0         |
+| Dynamic theming | Material Kolor                                | 2.0.0          |
+| Build tooling   | Gradle / AGP / KSP                            | 9.2.0 / 2.3.2  |
 
 ## License
 

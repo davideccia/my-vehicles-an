@@ -1,38 +1,93 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 ## Project Overview
-- **Type**: Android Kotlin app with Jetpack Compose
-- **Module**: Single-module (`app/`)
-- **Min SDK**: 35 | **Target SDK**: 36
+Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Compose.
+- **Min SDK**: 35 | **Target/Compile SDK**: 36
+- **Package**: `com.davideccia.myvehicles`
 
 ## Commands
 ```bash
-# Build debug APK
+# Build
 ./gradlew assembleDebug
-
-# Build release APK
 ./gradlew assembleRelease
 
-# Run tests
-./gradlew test
+# Tests
+./gradlew test                    # unit tests
+./gradlew connectedAndroidTest    # instrumented (requires device/emulator)
 
-# Run instrumented tests (requires emulator/device)
-./gradlew connectedAndroidTest
+# Run a single test class
+./gradlew test --tests "com.davideccia.myvehicles.ExampleUnitTest"
 
-# Clean build
+# Clean
 ./gradlew clean
 
-# Dependency updates
+# Check for dependency updates
 ./gradlew dependencyUpdates
 ```
 
+## Architecture
+
+**MVVM + Repository**, no DI framework — dependencies are wired manually.
+
+```
+app/src/main/java/com/davideccia/myvehicles/
+├── data/
+│   ├── local/
+│   │   ├── AppDatabase.kt          # Room DB (v8), singleton, all migrations inline
+│   │   ├── dao/                    # One DAO per entity
+│   │   └── entity/                 # Room entities (Vehicle, VehicleRefuel, VehicleService, ...)
+│   ├── remote/
+│   │   └── BackupApiService.kt     # Retrofit interface for backup/restore
+│   ├── repository/                 # One repository per domain; wraps DAOs + Retrofit
+│   └── settings/
+│       └── AppSettingsDataStore.kt # DataStore-based settings (locale, color seed, backup URL, ...)
+└── ui/
+    ├── screen/                     # Top-level Compose screens
+    ├── dialog/                     # Add/edit/delete modal dialogs
+    ├── component/                  # Reusable Composables (TankStatusBar, ...)
+    ├── viewmodel/                  # AndroidViewModels; instantiated at app level in MainActivity
+    └── theme/                      # Material 3 theme, PredefinedColors, material-kolor dynamic theming
+```
+
+### Navigation
+`MainActivity.kt` owns all navigation. `AppDestinations` enum drives a `NavigationSuiteScaffold` (adaptive bottom/rail nav) with four tabs: VEHICLES, REFUELS, SERVICES, SETTINGS. All ViewModels are created once at the Activity level and passed down as parameters.
+
+### Data Layer
+- **Room** database with 5 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`.
+- Paginated queries return `PagingSource<Int, T>`; repositories wrap them with `Pager(PagingConfig(pageSize = 20))`.
+- Filtering (e.g. refuels by vehicle) is done via `flatMapLatest` on a `StateFlow<String?>` filter in the ViewModel.
+- `VehicleTypeConverters.kt` handles `FuelType`, `FuelUnit`, and `LocalDate` ↔ epoch-day Long conversions.
+- Database is currently at **schema version 8**; add new migrations in `AppDatabase.kt` alongside the existing seven.
+
+### Backup / Restore
+`SettingsViewModel` orchestrates a multi-step backup and restore flow:
+1. Ping the configured remote URL (`BackupApiService.ping()`).
+2. For backup: POST each table's data. For restore: GET each table then clear-and-reimport in dependency order (types → vehicles → refuels → services → reminders).
+- `BackupRepository` builds a Retrofit instance dynamically from the URL stored in DataStore.
+- Version negotiation uses `BuildConfig.VERSION_NAME`; HTTP 409 signals a version mismatch.
+- Custom Gson adapter handles `LocalDate` serialization over the wire.
+
+### State Management Patterns
+- `StateFlow` for screen state (settings, filter selection, derived data).
+- `SharedFlow` for one-shot events (e.g. `deleteError` in `VehicleViewModel`).
+- Sealed classes (`DeleteVehicleError`, `PingState`, `BackupState`, `RestoreState`) for typed multi-step states.
+- Screens receive callbacks (`onAdd`, `onEdit`, `onDelete`) rather than calling ViewModels directly.
+
+### Settings
+`AppSettingsDataStore` persists: locale, `colorSeed` (Material 3 dynamic color), date format, currency symbol, and `backupAgentUrl`. Locale switching uses `LocaleManager` (API 34+).
+
 ## Key Files
-- `app/build.gradle.kts` - App module config
-- `gradle/libs.versions.toml` - Version catalog (dependencies)
-- `gradle.properties` - JVM args (2GB heap), Kotlin code style
+- `app/build.gradle.kts` — module config; BuildConfig is enabled (used for `VERSION_NAME` in backup).
+- `gradle/libs.versions.toml` — version catalog; add new dependencies here.
+- `data/local/AppDatabase.kt` — Room DB setup, all migrations, entity list.
+- `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
 
 ## Tech Stack
-- Kotlin 2.2.10 with Compose compiler plugin
-- Jetpack Compose BOM 2025.12.00
-- Material 3 with adaptive navigation suite
-- AndroidX lifecycle-runtime-ktx 2.6.1
+- Kotlin 2.2.10, KSP for Room annotation processing
+- Jetpack Compose BOM 2025.12.00, Material 3, `NavigationSuiteScaffold`
+- Room 2.7.1, Paging 3, DataStore Preferences 1.1.1
+- Retrofit 2.11.0 + Gson for remote backup API
+- material-kolor 2.0.0 for seed-based dynamic theming
+- Coroutines 1.9.0
