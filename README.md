@@ -38,6 +38,29 @@ Track your vehicles, fuel costs, and maintenance history — all in one place.
 - Date format and currency symbol configurable per user
 - Backup and restore data via a self-hosted agent over HTTP(S)
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/vehicles_index.jpg" width="200" alt="Vehicles list" /><br /><sub>Vehicles</sub></td>
+    <td align="center"><img src="screenshots/vehicle_refuel_index.jpg" width="200" alt="Refuels list" /><br /><sub>Refuels</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_reminders_index.jpg" width="200" alt="Service reminders list" /><br /><sub>Service Reminders</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_types_index.jpg" width="200" alt="Service types list" /><br /><sub>Service Types</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/vehicle_refuel_filtered_index.jpg" width="200" alt="Refuels filtered by vehicle" /><br /><sub>Refuels — filtered</sub></td>
+    <td align="center"><img src="screenshots/vehicle_services_filtered_index.jpg" width="200" alt="Services filtered by vehicle" /><br /><sub>Services — filtered</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_reminders_filtered_index.jpg" width="200" alt="Service reminders filtered by vehicle" /><br /><sub>Reminders — filtered</sub></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/vehicle_form.jpg" width="200" alt="Vehicle form" /><br /><sub>Vehicle form</sub></td>
+    <td align="center"><img src="screenshots/vehicle_refuel_form.jpg" width="200" alt="Refuel form" /><br /><sub>Refuel form</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_form.jpg" width="200" alt="Service form" /><br /><sub>Service form</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_type_form.jpg" width="200" alt="Service type form" /><br /><sub>Service type form</sub></td>
+  </tr>
+</table>
+
 ## Requirements
 
 - Android **API 35** or higher (Android 15+)
