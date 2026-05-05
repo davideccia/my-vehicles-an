@@ -101,7 +101,7 @@ fun MyVehiclesApp(
                                 contentDescription = stringResource(dest.label)
                             )
                         },
-                        label = { Text(stringResource(dest.label)) },
+                        label = null, //{ Text(stringResource(dest.label)) },
                         selected = dest == currentDestination,
                         onClick = { currentDestination = dest }
                     )
