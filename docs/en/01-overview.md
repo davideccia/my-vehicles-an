@@ -24,7 +24,8 @@ It allows you to:
 | Package namespace          | `com.davideccia.myvehicles`          |
 | `minSdk`                   | 35                                   |
 | `targetSdk` / `compileSdk` | 36                                   |
-| `versionName`              | `1.0.0` (`-debug` suffix in debug)   |
+| `versionCode`              | 110                                  |
+| `versionName`              | `1.1.0` (`-debug` suffix in debug)   |
 | Java target                | 11                                   |
 | Kotlin                     | 2.2.10                               |
 
@@ -82,6 +83,9 @@ manually — no Dependency Injection framework is used (no Hilt, no Koin).
 6. **Room TypeConverters** for `LocalDate` (epoch day), `FuelType`, `FuelUnit`.
 7. **Incremental Room migrations** defined in `AppDatabase.kt`.
 8. **Composable preview** with `@PreviewScreenSizes` to validate layout.
+9. **Splash screen** via `androidx-core-splashscreen`: `installSplashScreen()` is called at the start
+   of `MainActivity.onCreate`; the activity uses `Theme.MyVehicles.SplashScreen` (parent
+   `Theme.SplashScreen`) with animated icon and `postSplashScreenTheme = @style/Theme.MyVehicles`.
 
 ## Tech Stack (Summary)
 
@@ -97,5 +101,6 @@ manually — no Dependency Injection framework is used (no Hilt, no Koin).
 | Coroutines            | `kotlinx-coroutines-test` (test only)                                         | 1.9.0      |
 | Annotation processing | KSP                                                                           | 2.3.2      |
 | Language              | Kotlin                                                                        | 2.2.10     |
+| Splash screen         | `androidx-core-splashscreen`                                                  | 1.0.1      |
 
 See full details in [08 — Dependencies](08-dependencies.md).

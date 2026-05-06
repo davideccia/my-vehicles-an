@@ -245,7 +245,7 @@ two demo vehicles:
 - **Fiat Punto** (`AA123BB`, diesel, purchased 2019-06-01) with 8 refuels and 1 service.
 - **Alfa Romeo Giulia** (`CC456DD`, petrol, purchased 2021-03-15) with 8 refuels and 1 service.
 
-Plus one service type "Oil Change" (`mdi-car-wrench`) and a 10,000 km reminder for each.
+Plus one service type `"Tagliando"` (`mdi-car-wrench`) and a 10,000 km reminder for each vehicle.
 
 The color of each vehicle is chosen from `PREDEFINED_COLOR_HEX_LIST.random()`. The `id`s are
 `UUID.randomUUID().toString()`.

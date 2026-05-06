@@ -1,11 +1,12 @@
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" align="right" width="80" alt="My Vehicles icon" />
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" style="float: right" width="80" alt="My Vehicles icon">
 
-# My Vehicles
+# My Vehicles AN (Android Native)
 
-Track your vehicles, fuel costs, and maintenance history — all in one place.
+Co-engineered with AI, this app let you track your vehicles, fuel costs, and maintenance history —
+all in one place.
 
 > [!IMPORTANT]
-> This project is built for personal use and learning purposes. Pull requests are not accepted.
+> This project is built for personal use and learning purposes
 
 ## Features
 
@@ -42,22 +43,16 @@ Track your vehicles, fuel costs, and maintenance history — all in one place.
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/vehicles_index.jpg" width="200" alt="Vehicles list" /><br /><sub>Vehicles</sub></td>
-    <td align="center"><img src="screenshots/vehicle_refuel_index.jpg" width="200" alt="Refuels list" /><br /><sub>Refuels</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_reminders_index.jpg" width="200" alt="Service reminders list" /><br /><sub>Service Reminders</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_types_index.jpg" width="200" alt="Service types list" /><br /><sub>Service Types</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicles_index.jpg" width="200" alt="Vehicles list"><br><sub>Vehicles</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_refuel_index.jpg" width="200" alt="Refuels list"><br><sub>Refuels</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_service_reminders_index.jpg" width="200" alt="Service reminders list"><br><sub>Service Reminders</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_service_types_index.jpg" width="200" alt="Service types list"><br><sub>Service Types</sub></td>
   </tr>
   <tr>
-    <td></td>
-    <td align="center"><img src="screenshots/vehicle_refuel_filtered_index.jpg" width="200" alt="Refuels filtered by vehicle" /><br /><sub>Refuels — filtered</sub></td>
-    <td align="center"><img src="screenshots/vehicle_services_filtered_index.jpg" width="200" alt="Services filtered by vehicle" /><br /><sub>Services — filtered</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_reminders_filtered_index.jpg" width="200" alt="Service reminders filtered by vehicle" /><br /><sub>Reminders — filtered</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/vehicle_form.jpg" width="200" alt="Vehicle form" /><br /><sub>Vehicle form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_refuel_form.jpg" width="200" alt="Refuel form" /><br /><sub>Refuel form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_form.jpg" width="200" alt="Service form" /><br /><sub>Service form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_type_form.jpg" width="200" alt="Service type form" /><br /><sub>Service type form</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_form.jpg" width="200" alt="Vehicle form"><br><sub>Vehicle form</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_refuel_form.jpg" width="200" alt="Refuel form"><br><sub>Refuel form</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_service_form.jpg" width="200" alt="Service form"><br><sub>Service form</sub></td>
+    <td style="text-align: center"><img src="screenshots/vehicle_service_type_form.jpg" width="200" alt="Service type form"><br><sub>Service type form</sub></td>
   </tr>
 </table>
 
@@ -126,6 +121,23 @@ URL in **Settings → Backup**. The app will:
 > [codeberg.org/davideccia/my-vehicles-an-backup-agent](https://codeberg.org/davideccia/my-vehicles-an-backup-agent).
 > The app expects a REST API compatible with the `BackupApiService` Retrofit interface. Version
 > negotiation uses the app's `VERSION_NAME`; the server returns HTTP 409 on a version mismatch.
+
+## Documentation
+
+In-depth technical documentation is available in two languages:
+
+| Chapter                    | English                                                            | Italiano                                                           |
+|----------------------------|--------------------------------------------------------------------|--------------------------------------------------------------------|
+| Index                      | [docs/en/](docs/en/00-index.md)                                    | [docs/it/](docs/it/00-indice.md)                                   |
+| Project Overview           | [01-overview.md](docs/en/01-overview.md)                           | [01-panoramica.md](docs/it/01-panoramica.md)                       |
+| Module & Package Structure | [02-module-structure.md](docs/en/02-module-structure.md)           | [02-struttura-moduli.md](docs/it/02-struttura-moduli.md)           |
+| Data Flow                  | [03-data-flow.md](docs/en/03-data-flow.md)                         | [03-flusso-dati.md](docs/it/03-flusso-dati.md)                     |
+| UI & Navigation            | [04-ui-navigation.md](docs/en/04-ui-navigation.md)                 | [04-ui-navigation.md](docs/it/04-ui-navigation.md)                 |
+| ViewModels                 | [05-viewmodels.md](docs/en/05-viewmodels.md)                       | [05-viewmodels.md](docs/it/05-viewmodels.md)                       |
+| Repository & Datasource    | [06-repository-datasource.md](docs/en/06-repository-datasource.md) | [06-repository-datasource.md](docs/it/06-repository-datasource.md) |
+| Domain Models              | [07-domain-models.md](docs/en/07-domain-models.md)                 | [07-modelli-dominio.md](docs/it/07-modelli-dominio.md)             |
+| Dependencies & Build       | [08-dependencies.md](docs/en/08-dependencies.md)                   | [08-dipendenze.md](docs/it/08-dipendenze.md)                       |
+| Notable Patterns           | [09-notable-patterns.md](docs/en/09-notable-patterns.md)           | [09-pattern-notevoli.md](docs/it/09-pattern-notevoli.md)           |
 
 ## Tech Stack
 

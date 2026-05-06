@@ -33,6 +33,7 @@ Le dipendenze sono cablate manualmente nei costruttori dei ViewModel — vedi [0
 | `materialKolor`                    | 2.0.0      |
 | `retrofit`                         | 2.11.0     |
 | `coroutines`                       | 1.9.0      |
+| `coreSplashscreen`                 | 1.0.1      |
 | `junit`                            | 4.13.2     |
 | `junitVersion` (androidx.test.ext) | 1.1.5      |
 | `espressoCore`                     | 3.5.1      |
@@ -69,8 +70,8 @@ defaultConfig {
     applicationId = "com.davideccia.myvehicles_an"
     minSdk = 35
     targetSdk = 36
-    versionCode = 100
-    versionName = "1.0.0"
+    versionCode = 110
+    versionName = "1.1.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 }
 buildFeatures { compose = true; buildConfig = true }
@@ -120,6 +121,7 @@ manca, la release non firmata viene comunque generata.
 | Theming             | `material-kolor`                                               | com.materialkolor:material-kolor                               | Generazione schema Material 3 da seme cromatico              |
 | Networking          | `retrofit`                                                     | com.squareup.retrofit2:retrofit                                | Client HTTP per backup/restore                               |
 | Networking          | `retrofit-gson`                                                | com.squareup.retrofit2:converter-gson                          | (De)serializzazione JSON                                     |
+| Splash screen       | `androidx-core-splashscreen`                                   | androidx.core:core-splashscreen                                | AndroidX SplashScreen API — `installSplashScreen()` in `MainActivity` |
 
 ### Test
 

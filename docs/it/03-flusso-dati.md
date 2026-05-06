@@ -211,6 +211,10 @@ vedi [06 — Repository](06-repository-datasource.md)).
 Il payload include `BuildConfig.VERSION_NAME`; in caso di HTTP 409 (versione incompatibile) il
 `BackupRepository` solleva eccezione che diventa `BackupStepStatus.Error(...)`.
 
+> I messaggi di errore in `BackupRepository` e `SettingsViewModel` sono in italiano:
+> `"Versione payload non compatibile con il server"`, `"Errore server: <code>"`,
+> `"Server non raggiungibile"`, `"Errore sconosciuto"`.
+
 ## Conversioni di tipo
 
 Lungo il percorso DB ↔ Kotlin ↔ JSON intervengono tre punti di conversione:

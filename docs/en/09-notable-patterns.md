@@ -49,7 +49,7 @@ In `MainActivity.kt`, the root Composable receives all ViewModels as default par
 Every `Screen*` receives **data + callbacks** and never calls ViewModels directly (exception:
 `SettingsScreen`, due to the complexity of the backup/restore flow).
 
-Canonical example: `MainActivity.kt:112-118`:
+Canonical example: `MainActivity.kt:114-120`:
 
 ```kotlin
 AppDestinations.VEHICLES -> VehiclesScreen(
@@ -183,8 +183,9 @@ respects logical references (a *reminder* depends on *vehicle* + *service_type*,
 
 ## 16. Payload Versioning via `BuildConfig.VERSION_NAME`
 
-The client sends `version = BuildConfig.VERSION_NAME` (`"1.0.0"`). If the server responds with 409,
-`BackupRepository` translates the error into `Exception("Payload version incompatible with server")`
+The client sends `version = BuildConfig.VERSION_NAME` (`"1.1.0"`). If the server responds with 409,
+`BackupRepository` translates the error into
+`Exception("Versione payload non compatibile con il server")` (the string is in Italian in the code)
 which the UI shows as an error step. The mechanism allows the backend to reject clients that are too
 old/new without ambiguity.
 
@@ -195,12 +196,12 @@ old/new without ambiguity.
 - if `colorSeed != null`, uses `material-kolor` `dynamicColorScheme(seedColor, isDark, isAmoled = false)` — consistent cross-API and fully Material You-compliant;
 - otherwise uses `dynamicLight/DarkColorScheme(context)` (system Material You, available on API ≥ 31).
 
-## 18. Language Switching via `LocaleManager` (API ≥ 33)
+## 18. Language Switching via `LocaleManager`
 
-`MainActivity.kt:70-77` launches a `LaunchedEffect(settings.locale)` that sets
-`LocaleManager.applicationLocales` directly. This requires `minSdk = 35`, perfectly compatible with
-the project's target. No AppCompat-delegate, no `locales_config` file needed (though it may still
-be present in the manifest/resources).
+`MainActivity.kt:72-79` launches a `LaunchedEffect(settings.locale)` that sets
+`LocaleManager.applicationLocales` directly. With `minSdk = 35` this API is always available —
+no AppCompat-delegate, no `locales_config` file needed (though it may still be present in the
+manifest/resources).
 
 ## 19. `IconRegistry` as a "Stable Key → ImageVector" Catalog
 
@@ -242,6 +243,24 @@ Each form (`VehicleFormDialog`, `VehicleRefuelFormDialog`, `VehicleServiceFormDi
 **nullable entity** (`null` ⇒ creation, non-null ⇒ editing). Form state management is internal to
 the Composable (`rememberSaveable`) — the caller receives an `onSubmit(updatedEntity)` and an
 `onDismiss()`.
+
+## 25. Splash Screen via AndroidX `Theme.SplashScreen`
+
+The app uses the AndroidX SplashScreen API (`androidx-core-splashscreen 1.0.1`) rather than a
+custom `Activity` or `Drawable` launch screen:
+
+```kotlin
+// MainActivity.onCreate (before super)
+installSplashScreen()
+```
+
+The activity theme (`AndroidManifest.xml`) is set to `Theme.MyVehicles.SplashScreen`, which:
+
+1. inherits `Theme.SplashScreen` (provides the splash window attributes);
+2. sets `windowSplashScreenAnimatedIcon` (the foreground icon), `windowSplashScreenIconBackgroundColor`;
+3. declares `postSplashScreenTheme = @style/Theme.MyVehicles`, which is applied when `installSplashScreen()` removes the splash window.
+
+This pattern keeps startup logic inside `MainActivity` and avoids a separate `SplashActivity`.
 
 ## 24. `BuildConfig` Deliberately Enabled
 

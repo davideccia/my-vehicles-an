@@ -25,6 +25,7 @@ ComponentActivity (MainActivity)
 
 Responsibilities:
 
+- call `installSplashScreen()` before `super.onCreate` (AndroidX SplashScreen API);
 - extend `ComponentActivity`;
 - enable `enableEdgeToEdge()`;
 - instantiate with `viewModel()` **all** ViewModels at the Activity level (passed as parameters to `MyVehiclesApp`);
@@ -32,6 +33,18 @@ Responsibilities:
 - wire up `MyVehiclesTheme(colorSeed = settings.colorSeed)`;
 - host the `NavigationSuiteScaffold` and route each `AppDestinations` entry to the corresponding screen;
 - pre-collect all relevant `Flow`s (`collectAsState`, `collectAsLazyPagingItems`) and pass them as parameters to Screens as part of the UDF pattern.
+
+### Splash Screen
+
+The activity is declared in `AndroidManifest.xml` with `android:theme="@style/Theme.MyVehicles.SplashScreen"`.
+`Theme.MyVehicles.SplashScreen` (defined in `res/values/themes.xml`) is a child of `Theme.SplashScreen` with:
+
+- `windowSplashScreenBackground = @color/black`
+- `windowSplashScreenAnimatedIcon = @mipmap/ic_launcher_foreground`
+- `windowSplashScreenIconBackgroundColor = @color/splash_icon_bg` (defined in `res/values/colors.xml`)
+- `postSplashScreenTheme = @style/Theme.MyVehicles`
+
+`installSplashScreen()` finalises the transition to the app theme before `setContent { … }` runs.
 
 ### `enum AppDestinations`
 
@@ -43,6 +56,10 @@ enum class AppDestinations(@StringRes val label: Int, @DrawableRes val icon: Int
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 ```
+
+The `label` parameter is declared in the enum but is currently **disabled** in the navigation item
+(`label = null` in `MainActivity.kt:106`): only the icon and `contentDescription` are shown in
+the bottom bar / navigation rail.
 
 The current destination state is stored with `rememberSaveable` to survive rotations:
 
@@ -113,7 +130,7 @@ The most feature-rich screen. Sections:
 4. **Currency**: `EUR` (€) or `USD` ($).
 5. **Backup agent URL**: input with `Patterns.WEB_URL` validation, ping button that calls `pingBackupAgent()`.
 6. **Backup / Restore**: launches `performBackup()` and `performRestore()`. Shows `BackupProgressDialog` / `RestoreProgressDialog` by observing `BackupState`/`RestoreState`.
-7. **Seed database** (debug only): button that invokes `seedDatabase()`.
+7. **Seed database**: button that invokes `seedDatabase()` (no `BuildConfig.DEBUG` guard in the ViewModel; the UI always shows this section).
 
 Also shows `BuildConfig.VERSION_NAME` as version info.
 

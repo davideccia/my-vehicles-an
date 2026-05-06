@@ -25,6 +25,7 @@ ComponentActivity (MainActivity)
 
 Responsabilità:
 
+- chiamare `installSplashScreen()` prima di `super.onCreate` (AndroidX SplashScreen API);
 - estendere `ComponentActivity`;
 - abilitare `enableEdgeToEdge()`;
 - istanziare con `viewModel()` **tutti** i ViewModel a livello di Activity (vengono passati come parametro a `MyVehiclesApp`);
@@ -32,6 +33,18 @@ Responsabilità:
 - collegare `MyVehiclesTheme(colorSeed = settings.colorSeed)`;
 - ospitare il `NavigationSuiteScaffold` e instradare ogni voce di `AppDestinations` allo schermo corrispondente;
 - pre-collezionare tutti i `Flow` rilevanti (`collectAsState`, `collectAsLazyPagingItems`) e passarli come parametri agli Screen come parte del pattern UDF.
+
+### Splash screen
+
+L'activity è dichiarata in `AndroidManifest.xml` con `android:theme="@style/Theme.MyVehicles.SplashScreen"`.
+`Theme.MyVehicles.SplashScreen` (definito in `res/values/themes.xml`) è figlio di `Theme.SplashScreen` con:
+
+- `windowSplashScreenBackground = @color/black`
+- `windowSplashScreenAnimatedIcon = @mipmap/ic_launcher_foreground`
+- `windowSplashScreenIconBackgroundColor = @color/splash_icon_bg` (definito in `res/values/colors.xml`)
+- `postSplashScreenTheme = @style/Theme.MyVehicles`
+
+`installSplashScreen()` finalizza la transizione al tema applicativo prima che `setContent { … }` venga eseguito.
 
 ### `enum AppDestinations`
 
@@ -43,6 +56,10 @@ enum class AppDestinations(@StringRes val label: Int, @DrawableRes val icon: Int
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 ```
+
+Il parametro `label` è dichiarato nell'enum ma è attualmente **disabilitato** nell'item di navigazione
+(`label = null` in `MainActivity.kt:106`): nella bottom bar / navigation rail sono visibili solo l'icona
+e la `contentDescription`.
 
 Lo stato della destinazione corrente è memorizzato con `rememberSaveable` per sopravvivere alle rotazioni:
 
@@ -113,7 +130,7 @@ La schermata più ricca. Sezioni:
 4. **Valuta**: `EUR` (€) o `USD` ($).
 5. **Backup agent URL**: input con validazione `Patterns.WEB_URL`, pulsante ping che chiama `pingBackupAgent()`.
 6. **Backup / Restore**: lanciano `performBackup()` e `performRestore()`. Mostrano `BackupProgressDialog` / `RestoreProgressDialog` osservando `BackupState`/`RestoreState`.
-7. **Seed database** (debug only): bottone che invoca `seedDatabase()`.
+7. **Seed database**: bottone che invoca `seedDatabase()` (il ViewModel non ha guardia `BuildConfig.DEBUG`; la sezione viene mostrata in ogni build).
 
 Mostra anche `BuildConfig.VERSION_NAME` come informativa di versione.
 

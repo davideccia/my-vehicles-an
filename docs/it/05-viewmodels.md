@@ -187,7 +187,7 @@ enum class RestoreStepKey { PING, IMPORT }
 sealed interface BackupStepStatus { Running; Success; Error(message) }
 
 data class BackupStep(key: BackupStepKey, status, detail)
-data class RestoreStep(key: RestoreStepKey, status, detail)
+data class RestoreStep(key: RestoreStepKey, status, detail)  // status riusa BackupStepStatus
 
 sealed interface BackupState { Idle; Progress(steps, isFinished) }
 sealed interface RestoreState { Idle; Progress(steps, isFinished) }

@@ -44,7 +44,7 @@ In `MainActivity.kt`, il Composable radice riceve tutti i ViewModel come paramet
 
 Ogni `Screen*` riceve **dati + callback** e non chiama mai i ViewModel direttamente (eccezione: `SettingsScreen`, per la complessità del flusso backup/restore).
 
-Esempio canonico: `MainActivity.kt:112-118`:
+Esempio canonico: `MainActivity.kt:114-120`:
 
 ```kotlin
 AppDestinations.VEHICLES -> VehiclesScreen(
@@ -157,7 +157,7 @@ Atomicità garantita: o tutto viene rimpiazzato o nulla cambia. L'ordine di canc
 
 ## 16. Versioning del payload via `BuildConfig.VERSION_NAME`
 
-Il client invia `version = BuildConfig.VERSION_NAME` (`"1.0.0"`). Se il server risponde 409, il `BackupRepository` traduce l'errore in `Exception("Versione payload non compatibile con il server")` che la UI mostra come step in errore. Il meccanismo permette al backend di rifiutare client troppo vecchi/nuovi senza ambiguità.
+Il client invia `version = BuildConfig.VERSION_NAME` (`"1.1.0"`). Se il server risponde 409, il `BackupRepository` traduce l'errore in `Exception("Versione payload non compatibile con il server")` che la UI mostra come step in errore. Il meccanismo permette al backend di rifiutare client troppo vecchi/nuovi senza ambiguità.
 
 ## 17. Theming dinamico opzionale
 
@@ -166,9 +166,9 @@ Il client invia `version = BuildConfig.VERSION_NAME` (`"1.0.0"`). Se il server r
 - se `colorSeed != null`, usa `material-kolor` `dynamicColorScheme(seedColor, isDark, isAmoled = false)` — coerente cross-API e perfettamente Material You-compliant;
 - altrimenti adotta `dynamicLight/DarkColorScheme(context)` (Material You del sistema, disponibile su API ≥ 31).
 
-## 18. Cambio lingua via `LocaleManager` (API ≥ 33)
+## 18. Cambio lingua via `LocaleManager`
 
-`MainActivity.kt:70-77` lancia un `LaunchedEffect(settings.locale)` che imposta `LocaleManager.applicationLocales` direttamente. Questo richiede `minSdk = 35`, perfettamente compatibile con il target del progetto. Niente AppCompat-delegate, niente file `locales_config` (anche se può comunque essere presente nel manifest/risorse).
+`MainActivity.kt:72-79` lancia un `LaunchedEffect(settings.locale)` che imposta `LocaleManager.applicationLocales` direttamente. Con `minSdk = 35` questa API è sempre disponibile — niente AppCompat-delegate, niente file `locales_config` (anche se può comunque essere presente nel manifest/risorse).
 
 ## 19. `IconRegistry` come catalogo "stable key → ImageVector"
 
@@ -203,6 +203,24 @@ I tipi di servizio salvano `icon: String` come chiave indipendente dalla classe 
 ## 23. Dialog autonomi e riusabili
 
 Ogni form (`VehicleFormDialog`, `VehicleRefuelFormDialog`, `VehicleServiceFormDialog`, …) accetta un'**entity nullable** (`null` ⇒ creazione, non-null ⇒ modifica). La gestione dello stato del form è interna al Composable (`rememberSaveable`) — il chiamante riceve un `onSubmit(updatedEntity)` e un `onDismiss()`.
+
+## 25. Splash screen via AndroidX `Theme.SplashScreen`
+
+L'app usa l'AndroidX SplashScreen API (`androidx-core-splashscreen 1.0.1`) invece di una `Activity`
+personalizzata o di una launch screen con `Drawable`:
+
+```kotlin
+// MainActivity.onCreate (prima di super)
+installSplashScreen()
+```
+
+Il tema dell'activity (`AndroidManifest.xml`) è impostato a `Theme.MyVehicles.SplashScreen`, che:
+
+1. eredita `Theme.SplashScreen` (fornisce gli attributi della finestra di splash);
+2. imposta `windowSplashScreenAnimatedIcon` (icona in primo piano) e `windowSplashScreenIconBackgroundColor`;
+3. dichiara `postSplashScreenTheme = @style/Theme.MyVehicles`, applicato quando `installSplashScreen()` rimuove la finestra di splash.
+
+Questo pattern mantiene la logica di avvio dentro `MainActivity` ed evita una `SplashActivity` separata.
 
 ## 24. `BuildConfig` abilitato volutamente
 
