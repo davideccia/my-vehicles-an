@@ -1,5 +1,3 @@
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" style="align: right" width="80" alt="My Vehicles icon">
-
 # My Vehicles AN (Android Native)
 
 Co-engineered with AI, this app let you track your vehicles, fuel costs, and maintenance history —
