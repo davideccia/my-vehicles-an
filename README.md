@@ -1,4 +1,4 @@
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" style="float: right" width="80" alt="My Vehicles icon">
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" align="right" width="80" alt="My Vehicles icon">
 
 # My Vehicles AN (Android Native)
 
@@ -26,11 +26,9 @@ all in one place.
 
 **Service & Maintenance**
 
-- Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and
-  notes
+- Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and notes
 - Define custom service types with labels and emoji icons
-- Set odometer-based reminders (e.g. "remind every 10,000 km") — overdue reminders surface a warning
-  banner
+- Set odometer-based reminders (e.g. "remind every 10,000 km") — overdue reminders surface a warning banner
 
 **Settings**
 
@@ -126,18 +124,18 @@ URL in **Settings → Backup**. The app will:
 
 In-depth technical documentation is available in two languages:
 
-| Chapter                    | English                                                            | Italiano                                                           |
-|----------------------------|--------------------------------------------------------------------|--------------------------------------------------------------------|
-| Index                      | [docs/en/](docs/en/00-index.md)                                    | [docs/it/](docs/it/00-indice.md)                                   |
-| Project Overview           | [01-overview.md](docs/en/01-overview.md)                           | [01-panoramica.md](docs/it/01-panoramica.md)                       |
-| Module & Package Structure | [02-module-structure.md](docs/en/02-module-structure.md)           | [02-struttura-moduli.md](docs/it/02-struttura-moduli.md)           |
-| Data Flow                  | [03-data-flow.md](docs/en/03-data-flow.md)                         | [03-flusso-dati.md](docs/it/03-flusso-dati.md)                     |
-| UI & Navigation            | [04-ui-navigation.md](docs/en/04-ui-navigation.md)                 | [04-ui-navigation.md](docs/it/04-ui-navigation.md)                 |
-| ViewModels                 | [05-viewmodels.md](docs/en/05-viewmodels.md)                       | [05-viewmodels.md](docs/it/05-viewmodels.md)                       |
-| Repository & Datasource    | [06-repository-datasource.md](docs/en/06-repository-datasource.md) | [06-repository-datasource.md](docs/it/06-repository-datasource.md) |
-| Domain Models              | [07-domain-models.md](docs/en/07-domain-models.md)                 | [07-modelli-dominio.md](docs/it/07-modelli-dominio.md)             |
-| Dependencies & Build       | [08-dependencies.md](docs/en/08-dependencies.md)                   | [08-dipendenze.md](docs/it/08-dipendenze.md)                       |
-| Notable Patterns           | [09-notable-patterns.md](docs/en/09-notable-patterns.md)           | [09-pattern-notevoli.md](docs/it/09-pattern-notevoli.md)           |
+| Chapter | English | Italiano |
+|---------|---------|----------|
+| Index | [docs/en/](docs/en/00-index.md) | [docs/it/](docs/it/00-indice.md) |
+| Project Overview | [01-overview.md](docs/en/01-overview.md) | [01-panoramica.md](docs/it/01-panoramica.md) |
+| Module & Package Structure | [02-module-structure.md](docs/en/02-module-structure.md) | [02-struttura-moduli.md](docs/it/02-struttura-moduli.md) |
+| Data Flow | [03-data-flow.md](docs/en/03-data-flow.md) | [03-flusso-dati.md](docs/it/03-flusso-dati.md) |
+| UI & Navigation | [04-ui-navigation.md](docs/en/04-ui-navigation.md) | [04-ui-navigation.md](docs/it/04-ui-navigation.md) |
+| ViewModels | [05-viewmodels.md](docs/en/05-viewmodels.md) | [05-viewmodels.md](docs/it/05-viewmodels.md) |
+| Repository & Datasource | [06-repository-datasource.md](docs/en/06-repository-datasource.md) | [06-repository-datasource.md](docs/it/06-repository-datasource.md) |
+| Domain Models | [07-domain-models.md](docs/en/07-domain-models.md) | [07-modelli-dominio.md](docs/it/07-modelli-dominio.md) |
+| Dependencies & Build | [08-dependencies.md](docs/en/08-dependencies.md) | [08-dipendenze.md](docs/it/08-dipendenze.md) |
+| Notable Patterns | [09-notable-patterns.md](docs/en/09-notable-patterns.md) | [09-pattern-notevoli.md](docs/it/09-pattern-notevoli.md) |
 
 ## Tech Stack
 
