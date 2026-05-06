@@ -188,8 +188,14 @@ main() {
     ./gradlew assembleRelease
     success "APK generato."
 
-    # 6. Git tag
+    # 6. Rinomina APK
     local version_name; version_name=$(get_version_name)
+    local apk_src="app/build/outputs/apk/release/app-release.apk"
+    local apk_name="my-vehicles_$(echo "$version_name" | tr '.' '-').apk"
+    local apk_path="app/build/outputs/apk/release/${apk_name}"
+    [[ -f "$apk_src" ]] && mv "$apk_src" "$apk_path"
+
+    # 7. Git tag
     local tag="v${version_name}"
 
     if [[ "$GIT_TAG" == true ]]; then
@@ -205,8 +211,7 @@ main() {
         fi
     fi
 
-    # 7. Riepilogo
-    local apk_path="app/build/outputs/apk/release/app-release.apk"
+    # 8. Riepilogo
     echo ""
     echo -e "${GREEN}┌─── Release completata ─────────────────────────────┐${NC}"
     echo -e "${GREEN}│${NC} Versione: ${YELLOW}${version_name}${NC}"
