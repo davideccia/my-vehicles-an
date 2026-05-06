@@ -106,7 +106,7 @@ bump_version() {
             ;;
     esac
 
-    NEW_CODE=$((current_code + 1))
+    NEW_CODE=$(echo "$NEW_NAME" | tr -d '.')
 
     if [[ "$NEW_NAME" != "$current_name" || "$NEW_CODE" != "$current_code" ]]; then
         sed -i '' "s/versionCode = $current_code/versionCode = $NEW_CODE/" "$BUILD_GRADLE"
