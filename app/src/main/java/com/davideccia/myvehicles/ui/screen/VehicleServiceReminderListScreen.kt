@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -67,6 +68,7 @@ import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
+import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -372,26 +374,35 @@ private fun ReminderItem(
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 10.dp)
             ) {
-            // Header: type/vehicle + actions
+            // Header: icon + label + actions
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = serviceType?.label ?: vehicleName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = onCardColor
-                    )
-                    val vehicleLabel = buildString {
-                        append(vehicleName)
-                        plate?.let { append(" ($it)") }
-                        append(" · ")
-                        append(stringResource(R.string.reminder_every_km, reminder.every))
+                serviceType?.let {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+                                else MaterialTheme.colorScheme.primaryContainer
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = iconVectorForKey(it.icon),
+                            contentDescription = null,
+                            tint = if (isOverdue) MaterialTheme.colorScheme.error
+                                   else MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    Text(
-                        text = vehicleLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onCardVariant
-                    )
+                    Spacer(modifier = Modifier.width(10.dp))
                 }
+                Text(
+                    text = serviceType?.label ?: vehicleName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = onCardColor,
+                    modifier = Modifier.weight(1f)
+                )
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Default.Edit,
@@ -408,9 +419,23 @@ private fun ReminderItem(
                 }
             }
 
+            // Vehicle + every info
+            Spacer(modifier = Modifier.height(2.dp))
+            val vehicleLabel = buildString {
+                append(vehicleName)
+                plate?.let { append(" ($it)") }
+                append(" · ")
+                append(stringResource(R.string.reminder_every_km, reminder.every))
+            }
+            Text(
+                text = vehicleLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = onCardVariant
+            )
+
             // Last service info
             if (lastService?.lastDate != null) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 val lastInfo = buildString {
                     append(stringResource(R.string.reminder_last_service_prefix))
                     append(" ")
