@@ -1,6 +1,7 @@
 package com.davideccia.myvehicles.data.reports
 
 import androidx.room.ColumnInfo
+import com.davideccia.myvehicles.data.FuelUnit
 import java.time.LocalDate
 
 
@@ -35,6 +36,11 @@ data class ConsumptionRow(
     val totalKm: Long,
     val totalLiters: Double,
     val litersPer100Km: Double,
+)
+
+data class AveragePriceByFuelUnitRow(
+    @ColumnInfo(name = "fuelUnit") val fuelUnit: FuelUnit,
+    @ColumnInfo(name = "avgPrice") val avgPrice: Double,
 )
 
 data class AverageIntervalRow(

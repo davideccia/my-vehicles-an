@@ -2,6 +2,7 @@ package com.davideccia.myvehicles.data.repository
 
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
+import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
 import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
@@ -60,9 +61,9 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
             .sortedByDescending { it.litersPer100Km }
     }
 
-    suspend fun averagePricePerLiter(filters: ReportFilters): Double? {
+    suspend fun averagePriceByFuelUnit(filters: ReportFilters): List<AveragePriceByFuelUnitRow> {
         val range = toEpochDayRange(filters.year, filters.month)
-        return dao.getAveragePricePerLiter(
+        return dao.getAveragePriceByFuelUnit(
             vehicleId = filters.vehicleId,
             fromEpochDay = range?.first,
             toEpochDay = range?.second,

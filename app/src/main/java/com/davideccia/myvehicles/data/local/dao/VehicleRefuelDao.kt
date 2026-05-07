@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
 import com.davideccia.myvehicles.data.reports.RefuelDateRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
@@ -57,13 +58,17 @@ interface VehicleRefuelDao {
     suspend fun getRefuelsWithOdometer(vehicleId: String?): List<VehicleRefuel>
 
     @Query("""
-        SELECT CAST(SUM(total_price) AS REAL) * 1.0 / NULLIF(CAST(SUM(liters) AS REAL), 0)
-        FROM vehicle_refuels
-        WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
-          AND (:fromEpochDay IS NULL OR date >= :fromEpochDay)
-          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
+        SELECT v.fuel_unit AS fuelUnit,
+               CAST(SUM(r.total_price) AS REAL) * 1.0 / NULLIF(CAST(SUM(r.liters) AS REAL), 0) AS avgPrice
+        FROM vehicle_refuels r
+        INNER JOIN vehicles v ON v.id = r.vehicle_id
+        WHERE (:vehicleId IS NULL OR r.vehicle_id = :vehicleId)
+          AND (:fromEpochDay IS NULL OR r.date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR r.date <= :toEpochDay)
+        GROUP BY v.fuel_unit
+        HAVING SUM(r.liters) > 0
     """)
-    suspend fun getAveragePricePerLiter(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): Double?
+    suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<AveragePriceByFuelUnitRow>
 
     @Query("""
         SELECT vehicle_id AS vehicleId, SUM(total_price) AS total

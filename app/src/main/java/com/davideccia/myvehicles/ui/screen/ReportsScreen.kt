@@ -41,6 +41,7 @@ import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
+import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
 import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
@@ -97,7 +98,31 @@ fun ReportsScreen(
                 )
             }
 
-            // 1. Cost per km
+            // 1. Average price per fuel unit
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_avg_price),
+                    section = state.avgPriceByFuelUnit,
+                ) { rows ->
+                    AvgPriceByFuelUnitContent(rows = rows, settings = settings)
+                }
+            }
+
+            item { HorizontalDivider() }
+
+            // 2. Total spend per vehicle
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_total_spend),
+                    section = state.totalSpend,
+                ) { rows ->
+                    TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            item { HorizontalDivider() }
+
+            // 3. Cost per km
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_cost_per_km),
@@ -107,36 +132,13 @@ fun ReportsScreen(
                 }
             }
 
-            // 2. Average consumption
+            // 4. Average consumption
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_consumption),
                     section = state.avgConsumption,
                 ) { rows ->
                     ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
-                }
-            }
-
-            // 3. Average price per liter
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_avg_price),
-                    section = state.avgPricePerLiter,
-                ) { value ->
-                    Text(
-                        text = "${settings.currencySymbol()}${"%.3f".format(value)} / L",
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-            }
-
-            // 4. Total spend per vehicle
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_total_spend),
-                    section = state.totalSpend,
-                ) { rows ->
-                    TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
                 }
             }
 
@@ -295,6 +297,32 @@ private fun VehicleColorDot(color: String, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(Color(android.graphics.Color.parseColor(color))),
     )
+}
+
+@Composable
+private fun AvgPriceByFuelUnitContent(
+    rows: List<AveragePriceByFuelUnitRow>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = row.fuelUnit.physicalUnit(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${settings.currencySymbol()}${"%.3f".format(row.avgPrice)} / ${row.fuelUnit.physicalUnit()}",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            }
+        }
+    }
 }
 
 @Composable

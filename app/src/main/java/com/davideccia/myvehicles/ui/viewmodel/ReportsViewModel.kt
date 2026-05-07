@@ -7,6 +7,7 @@ import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
+import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
 import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
@@ -35,7 +36,7 @@ data class ReportsUiState(
     val filters: ReportFilters = ReportFilters(),
     val costPerKm: ReportSection<List<CostPerKmRow>> = ReportSection.Idle,
     val avgConsumption: ReportSection<List<ConsumptionRow>> = ReportSection.Idle,
-    val avgPricePerLiter: ReportSection<Double> = ReportSection.Idle,
+    val avgPriceByFuelUnit: ReportSection<List<AveragePriceByFuelUnitRow>> = ReportSection.Idle,
     val totalSpend: ReportSection<List<VehicleSpendRow>> = ReportSection.Idle,
     val mostExpensive: ReportSection<MostExpensiveRefuelRow> = ReportSection.Idle,
     val avgInterval: ReportSection<List<AverageIntervalRow>> = ReportSection.Idle,
@@ -82,7 +83,7 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     costPerKm = ReportSection.Loading,
                     avgConsumption = ReportSection.Loading,
-                    avgPricePerLiter = ReportSection.Loading,
+                    avgPriceByFuelUnit = ReportSection.Loading,
                     totalSpend = ReportSection.Loading,
                     mostExpensive = ReportSection.Loading,
                     avgInterval = ReportSection.Loading,
@@ -96,8 +97,8 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             val avgConsumption = runCatching { repo.averageConsumption(f) }
             _state.update { it.copy(avgConsumption = avgConsumption.toListSection()) }
 
-            val avgPricePerLiter = runCatching { repo.averagePricePerLiter(f) }
-            _state.update { it.copy(avgPricePerLiter = avgPricePerLiter.toNullableSection()) }
+            val avgPrice = runCatching { repo.averagePriceByFuelUnit(f) }
+            _state.update { it.copy(avgPriceByFuelUnit = avgPrice.toListSection()) }
 
             val totalSpend = runCatching { repo.totalSpendByVehicle(f.year, f.month) }
             _state.update { it.copy(totalSpend = totalSpend.toListSection()) }
