@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,13 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
+
+private const val DEFAULT_VEHICLE_COLOR = "#4CAF50"
+
+private fun Vehicle?.displayName(fallback: String): String =
+    this?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: fallback
+
+private fun Vehicle?.colorOrDefault(): String = this?.color ?: DEFAULT_VEHICLE_COLOR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,6 +176,8 @@ private fun LazyListScope.refuelsClusterItems(
         }
     }
 
+    item { HorizontalDivider() }
+
     item {
         ReportCard(
             title = stringResource(R.string.reports_refuels_consumption),
@@ -176,6 +186,8 @@ private fun LazyListScope.refuelsClusterItems(
             ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
         }
     }
+
+    item { HorizontalDivider() }
 
     item {
         ReportCard(
@@ -221,7 +233,6 @@ private fun FiltersRow(
     onMonthSelected: (Int?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Vehicle filter
         var vehicleExpanded by remember { mutableStateOf(false) }
         ExposedDropdownMenuBox(
             expanded = vehicleExpanded,
@@ -258,9 +269,7 @@ private fun FiltersRow(
             }
         }
 
-        // Year + Month filters
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Year dropdown
             var yearExpanded by remember { mutableStateOf(false) }
             ExposedDropdownMenuBox(
                 expanded = yearExpanded,
@@ -294,7 +303,6 @@ private fun FiltersRow(
                 }
             }
 
-            // Month dropdown
             var monthExpanded by remember { mutableStateOf(false) }
             ExposedDropdownMenuBox(
                 expanded = monthExpanded,
@@ -345,6 +353,27 @@ private fun VehicleColorDot(color: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun VehicleRow(
+    vehicleColor: String,
+    vehicleName: String,
+    trailing: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        VehicleColorDot(color = vehicleColor)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = vehicleName,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        trailing()
+    }
+}
+
+@Composable
 private fun AvgPriceByFuelUnitContent(
     rows: List<AveragePriceByFuelUnitRow>,
     settings: AppSettings,
@@ -380,19 +409,10 @@ private fun CostPerKmContent(
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
-            val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
             ) {
-                VehicleColorDot(color = vehicleColor)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = vehicleName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${"%.3f".format(row.costPerKm)} ${settings.currencySymbol()}/km",
@@ -422,20 +442,11 @@ private fun ConsumptionContent(
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
-            val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
             val fuelUnit = fuelUnitByVehicle[row.vehicleId] ?: "L"
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
             ) {
-                VehicleColorDot(color = vehicleColor)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = vehicleName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${"%.1f".format(row.litersPer100Km)} $fuelUnit/100km",
@@ -462,19 +473,10 @@ private fun TotalSpendContent(
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
-            val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
             ) {
-                VehicleColorDot(color = vehicleColor)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = vehicleName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
                 Text(
                     text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -491,17 +493,15 @@ private fun MostExpensiveContent(
     settings: AppSettings,
 ) {
     val vehicle = vehicleById[row.vehicleId]
-    val vehicleColor = vehicle?.color ?: "#4CAF50"
-    val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
     val fuelUnit = vehicle?.fuelUnit?.physicalUnit() ?: "L"
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        VehicleColorDot(color = vehicleColor)
+        VehicleColorDot(color = vehicle.colorOrDefault())
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
+            Text(text = vehicle.displayName(row.vehicleId), style = MaterialTheme.typography.bodyMedium)
             row.date?.let {
                 Text(
                     text = settings.formatDate(it),
@@ -533,26 +533,17 @@ private fun AvgIntervalContent(
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
-            val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
             ) {
-                VehicleColorDot(color = vehicleColor)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = vehicleName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${"%.1f".format(row.avgDays)} gg",
+                        text = stringResource(R.string.reports_avg_interval_days, "%.1f".format(row.avgDays)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = "(${row.sampleSize} rif.)",
+                        text = stringResource(R.string.reports_avg_interval_sample, row.sampleSize),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

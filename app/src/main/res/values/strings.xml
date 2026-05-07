@@ -145,5 +145,7 @@
     <string name="reports_refuels_most_expensive">Rifornimento più costoso</string>
     <string name="reports_refuels_avg_interval">Intervallo medio tra rifornimenti</string>
     <string name="reports_km_in_range">%1$s km nel periodo</string>
+    <string name="reports_avg_interval_days">%1$s gg</string>
+    <string name="reports_avg_interval_sample">(%1$d rif.)</string>
     <string name="reports_cluster_refuels">Rifornimenti</string>
 </resources>

@@ -145,5 +145,7 @@
     <string name="reports_refuels_most_expensive">Most expensive refuel</string>
     <string name="reports_refuels_avg_interval">Average interval between refuels</string>
     <string name="reports_km_in_range">%1$s km in range</string>
+    <string name="reports_avg_interval_days">%1$s days</string>
+    <string name="reports_avg_interval_sample">(%1$d refuels)</string>
     <string name="reports_cluster_refuels">Refuels</string>
 </resources>
