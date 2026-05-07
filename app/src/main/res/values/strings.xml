@@ -132,4 +132,18 @@
     <string name="settings_restore_step_import">Download e importazione dati</string>
     <string name="settings_restore_step_import_ok">%1$d record importati</string>
     <string name="settings_version">Versione %s</string>
+    <string name="nav_reports">Report</string>
+    <string name="reports_filter_all">Tutti</string>
+    <string name="reports_filter_year">Anno</string>
+    <string name="reports_filter_month">Mese</string>
+    <string name="reports_section_empty">Nessun dato disponibile</string>
+    <string name="reports_section_error">Errore nel caricamento</string>
+    <string name="reports_refuels_cost_per_km">Costo per km</string>
+    <string name="reports_refuels_consumption">Consumo medio (L/100km)</string>
+    <string name="reports_refuels_avg_price">Prezzo medio per litro</string>
+    <string name="reports_refuels_total_spend">Spesa totale carburante</string>
+    <string name="reports_refuels_most_expensive">Rifornimento più costoso</string>
+    <string name="reports_refuels_avg_interval">Intervallo medio tra rifornimenti</string>
+    <string name="reports_km_in_range">%1$s km nel periodo</string>
+    <string name="reports_cluster_refuels">Rifornimenti</string>
 </resources>

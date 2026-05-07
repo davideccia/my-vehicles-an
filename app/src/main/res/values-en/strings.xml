@@ -132,4 +132,18 @@
     <string name="settings_restore_step_import">Download and import data</string>
     <string name="settings_restore_step_import_ok">%1$d records imported</string>
     <string name="settings_version">Version %s</string>
+    <string name="nav_reports">Reports</string>
+    <string name="reports_filter_all">All</string>
+    <string name="reports_filter_year">Year</string>
+    <string name="reports_filter_month">Month</string>
+    <string name="reports_section_empty">No data available</string>
+    <string name="reports_section_error">Error loading data</string>
+    <string name="reports_refuels_cost_per_km">Cost per km</string>
+    <string name="reports_refuels_consumption">Average consumption (L/100km)</string>
+    <string name="reports_refuels_avg_price">Average price per liter</string>
+    <string name="reports_refuels_total_spend">Total fuel spend</string>
+    <string name="reports_refuels_most_expensive">Most expensive refuel</string>
+    <string name="reports_refuels_avg_interval">Average interval between refuels</string>
+    <string name="reports_km_in_range">%1$s km in range</string>
+    <string name="reports_cluster_refuels">Refuels</string>
 </resources>
