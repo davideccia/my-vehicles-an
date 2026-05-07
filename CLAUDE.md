@@ -23,6 +23,12 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 # Build, test, and install on connected device in one step
 ./scripts/build_and_install.sh
 
+# Build and install without running tests
+./scripts/no_test_build_and_install.sh
+
+# Release (bump version, tag, build release APK)
+./scripts/release.sh
+
 # Clean
 ./gradlew clean
 
@@ -58,11 +64,12 @@ app/src/main/java/com/davideccia/myvehicles/
 `MainActivity.kt` owns all navigation. `AppDestinations` enum drives a `NavigationSuiteScaffold` (adaptive bottom/rail nav) with four tabs: VEHICLES, REFUELS, SERVICES, SETTINGS. All ViewModels are created once at the Activity level and passed down as parameters.
 
 ### Data Layer
-- **Room** database with 5 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`.
+- **Room** database with 5 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`. Full schema in `DB.md`.
 - Paginated queries return `PagingSource<Int, T>`; repositories wrap them with `Pager(PagingConfig(pageSize = 20))`.
 - Filtering (e.g. refuels by vehicle) is done via `flatMapLatest` on a `StateFlow<String?>` filter in the ViewModel.
 - `VehicleTypeConverters.kt` handles `FuelType`, `FuelUnit`, and `LocalDate` ↔ epoch-day Long conversions.
 - Database is currently at **schema version 8**; add new migrations in `AppDatabase.kt` alongside the existing seven.
+- **No CASCADE DELETE** and no FK constraints at DB level — deletion safety is enforced in the app (a vehicle cannot be deleted while it has linked refuels, services, or reminders).
 
 ### Backup / Restore
 `SettingsViewModel` orchestrates a multi-step backup and restore flow:
@@ -86,6 +93,8 @@ app/src/main/java/com/davideccia/myvehicles/
 - `gradle/libs.versions.toml` — version catalog; add new dependencies here.
 - `data/local/AppDatabase.kt` — Room DB setup, all migrations, entity list.
 - `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
+- `DB.md` — full DB schema reference (entities, relationships, query projections, constraints).
+- `docs/en/` — in-depth technical documentation (data flow, UI/navigation, ViewModels, patterns).
 
 ## Tech Stack
 - Kotlin 2.2.10, KSP for Room annotation processing
