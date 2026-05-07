@@ -103,7 +103,7 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             val totalSpend = runCatching { repo.totalSpendByVehicle(f.year, f.month) }
             _state.update { it.copy(totalSpend = totalSpend.toListSection()) }
 
-            val mostExpensive = runCatching { repo.mostExpensiveRefuel(f.vehicleId) }
+            val mostExpensive = runCatching { repo.mostExpensiveRefuel(null) }
             _state.update { it.copy(mostExpensive = mostExpensive.toNullableSection()) }
 
             val avgInterval = runCatching { repo.averageRefuelInterval(f.vehicleId) }

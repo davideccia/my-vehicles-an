@@ -98,7 +98,19 @@ fun ReportsScreen(
                 )
             }
 
-            // 1. Average price per fuel unit
+            // 1. Most expensive refuel (not filtered by vehicle)
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_most_expensive),
+                    section = state.mostExpensive,
+                ) { row ->
+                    MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            item { HorizontalDivider() }
+
+            // 2. Average price per fuel unit
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_avg_price),
@@ -110,7 +122,7 @@ fun ReportsScreen(
 
             item { HorizontalDivider() }
 
-            // 2. Total spend per vehicle
+            // 3. Total spend per vehicle
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_total_spend),
@@ -122,7 +134,7 @@ fun ReportsScreen(
 
             item { HorizontalDivider() }
 
-            // 3. Cost per km
+            // 4. Cost per km
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_cost_per_km),
@@ -132,23 +144,13 @@ fun ReportsScreen(
                 }
             }
 
-            // 4. Average consumption
+            // 5. Average consumption
             item {
                 ReportCard(
                     title = stringResource(R.string.reports_refuels_consumption),
                     section = state.avgConsumption,
                 ) { rows ->
                     ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
-                }
-            }
-
-            // 5. Most expensive refuel
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_most_expensive),
-                    section = state.mostExpensive,
-                ) { row ->
-                    MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
                 }
             }
 
