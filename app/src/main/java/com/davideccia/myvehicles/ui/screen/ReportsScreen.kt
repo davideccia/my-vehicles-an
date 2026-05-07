@@ -1,6 +1,8 @@
 package com.davideccia.myvehicles.ui.screen
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +26,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -33,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,6 +55,7 @@ import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import com.davideccia.myvehicles.ui.component.ReportCard
+import com.davideccia.myvehicles.ui.viewmodel.ReportCluster
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
 import com.davideccia.myvehicles.data.currencySymbol
 import java.time.LocalDate
@@ -64,6 +72,7 @@ fun ReportsScreen(
     onVehicleSelected: (String?) -> Unit,
     onYearSelected: (Int?) -> Unit,
     onMonthSelected: (Int?) -> Unit,
+    onToggleCluster: (ReportCluster) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
@@ -86,7 +95,6 @@ fun ReportsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(innerPadding),
         ) {
-            // Filters
             item {
                 FiltersRow(
                     filters = state.filters,
@@ -98,72 +106,107 @@ fun ReportsScreen(
                 )
             }
 
-            // 1. Most expensive refuel (not filtered by vehicle)
             item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_most_expensive),
-                    section = state.mostExpensive,
-                ) { row ->
-                    MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
-                }
+                ClusterHeader(
+                    title = stringResource(R.string.reports_cluster_refuels),
+                    expanded = ReportCluster.REFUELS in state.expandedClusters,
+                    onClick = { onToggleCluster(ReportCluster.REFUELS) },
+                )
             }
 
-            item { HorizontalDivider() }
-
-            // 2. Average price per fuel unit
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_avg_price),
-                    section = state.avgPriceByFuelUnit,
-                ) { rows ->
-                    AvgPriceByFuelUnitContent(rows = rows, settings = settings)
-                }
-            }
-
-            item { HorizontalDivider() }
-
-            // 3. Total spend per vehicle
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_total_spend),
-                    section = state.totalSpend,
-                ) { rows ->
-                    TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
-                }
-            }
-
-            item { HorizontalDivider() }
-
-            // 4. Cost per km
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_cost_per_km),
-                    section = state.costPerKm,
-                ) { rows ->
-                    CostPerKmContent(rows = rows, vehicleById = vehicleById, settings = settings)
-                }
-            }
-
-            // 5. Average consumption
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_consumption),
-                    section = state.avgConsumption,
-                ) { rows ->
-                    ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
-                }
-            }
-
-            // 6. Average interval between refuels
-            item {
-                ReportCard(
-                    title = stringResource(R.string.reports_refuels_avg_interval),
-                    section = state.avgInterval,
-                ) { rows ->
-                    AvgIntervalContent(rows = rows, vehicleById = vehicleById)
-                }
+            if (ReportCluster.REFUELS in state.expandedClusters) {
+                refuelsClusterItems(state = state, vehicleById = vehicleById, settings = settings)
             }
         }
+    }
+}
+
+private fun LazyListScope.refuelsClusterItems(
+    state: ReportsUiState,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_most_expensive),
+            section = state.mostExpensive,
+        ) { row ->
+            MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_avg_price),
+            section = state.avgPriceByFuelUnit,
+        ) { rows ->
+            AvgPriceByFuelUnitContent(rows = rows, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_total_spend),
+            section = state.totalSpend,
+        ) { rows ->
+            TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_cost_per_km),
+            section = state.costPerKm,
+        ) { rows ->
+            CostPerKmContent(rows = rows, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_consumption),
+            section = state.avgConsumption,
+        ) { rows ->
+            ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_refuels_avg_interval),
+            section = state.avgInterval,
+        ) { rows ->
+            AvgIntervalContent(rows = rows, vehicleById = vehicleById)
+        }
+    }
+}
+
+@Composable
+private fun ClusterHeader(title: String, expanded: Boolean, onClick: () -> Unit) {
+    val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "chevron")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.Default.ExpandMore,
+            contentDescription = null,
+            modifier = Modifier.rotate(rotation),
+        )
     }
 }
 

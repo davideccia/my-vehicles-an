@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class ReportCluster { REFUELS }
+
 sealed interface ReportSection<out T> {
     data object Idle : ReportSection<Nothing>
     data object Loading : ReportSection<Nothing>
@@ -34,6 +36,8 @@ sealed interface ReportSection<out T> {
 
 data class ReportsUiState(
     val filters: ReportFilters = ReportFilters(),
+    val expandedClusters: Set<ReportCluster> = emptySet(),
+    val loadedFiltersByCluster: Map<ReportCluster, ReportFilters> = emptyMap(),
     val costPerKm: ReportSection<List<CostPerKmRow>> = ReportSection.Idle,
     val avgConsumption: ReportSection<List<ConsumptionRow>> = ReportSection.Idle,
     val avgPriceByFuelUnit: ReportSection<List<AveragePriceByFuelUnitRow>> = ReportSection.Idle,
@@ -52,61 +56,78 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(ReportsUiState())
     val state: StateFlow<ReportsUiState> = _state.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val loadJobs: MutableMap<ReportCluster, Job> = mutableMapOf()
 
-    init { reload() }
+    fun toggleCluster(cluster: ReportCluster) {
+        val current = _state.value
+        val isExpanded = cluster in current.expandedClusters
+        val newExpanded = if (isExpanded) current.expandedClusters - cluster else current.expandedClusters + cluster
+        _state.update { it.copy(expandedClusters = newExpanded) }
+        if (!isExpanded && current.loadedFiltersByCluster[cluster] != current.filters) {
+            loadCluster(cluster, current.filters)
+        }
+    }
 
     fun setVehicleFilter(id: String?) {
         _state.update { it.copy(filters = it.filters.copy(vehicleId = id)) }
-        reload()
+        reloadExpandedClusters()
     }
 
     fun setYearFilter(year: Int?) {
         _state.update { it.copy(filters = it.filters.copy(year = year)) }
-        reload()
+        reloadExpandedClusters()
     }
 
     fun setMonthFilter(month: Int?) {
         _state.update { it.copy(filters = it.filters.copy(month = month)) }
-        reload()
+        reloadExpandedClusters()
     }
 
-    fun refresh() = reload()
+    fun refresh() {
+        reloadExpandedClusters()
+    }
 
-    private fun reload() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            val f = _state.value.filters
+    private fun reloadExpandedClusters() {
+        val current = _state.value
+        current.expandedClusters.forEach { cluster -> loadCluster(cluster, current.filters) }
+    }
 
-            // Mark all sections as loading upfront so the UI shows skeletons immediately
-            _state.update {
-                it.copy(
-                    costPerKm = ReportSection.Loading,
-                    avgConsumption = ReportSection.Loading,
-                    avgPriceByFuelUnit = ReportSection.Loading,
-                    totalSpend = ReportSection.Loading,
-                    mostExpensive = ReportSection.Loading,
-                    avgInterval = ReportSection.Loading,
-                )
-            }
+    private fun loadCluster(cluster: ReportCluster, filters: ReportFilters) {
+        when (cluster) {
+            ReportCluster.REFUELS -> loadRefuelsCluster(filters)
+        }
+    }
 
-            // Each query runs serially — await completes before the next begins
-            val costPerKm = runCatching { repo.costPerKm(f) }
+    private fun loadRefuelsCluster(filters: ReportFilters) {
+        loadJobs[ReportCluster.REFUELS]?.cancel()
+        _state.update {
+            it.copy(
+                loadedFiltersByCluster = it.loadedFiltersByCluster + (ReportCluster.REFUELS to filters),
+                costPerKm = ReportSection.Loading,
+                avgConsumption = ReportSection.Loading,
+                avgPriceByFuelUnit = ReportSection.Loading,
+                totalSpend = ReportSection.Loading,
+                mostExpensive = ReportSection.Loading,
+                avgInterval = ReportSection.Loading,
+            )
+        }
+        loadJobs[ReportCluster.REFUELS] = viewModelScope.launch {
+            val costPerKm = runCatching { repo.costPerKm(filters) }
             _state.update { it.copy(costPerKm = costPerKm.toListSection()) }
 
-            val avgConsumption = runCatching { repo.averageConsumption(f) }
+            val avgConsumption = runCatching { repo.averageConsumption(filters) }
             _state.update { it.copy(avgConsumption = avgConsumption.toListSection()) }
 
-            val avgPrice = runCatching { repo.averagePriceByFuelUnit(f) }
+            val avgPrice = runCatching { repo.averagePriceByFuelUnit(filters) }
             _state.update { it.copy(avgPriceByFuelUnit = avgPrice.toListSection()) }
 
-            val totalSpend = runCatching { repo.totalSpendByVehicle(f.year, f.month) }
+            val totalSpend = runCatching { repo.totalSpendByVehicle(filters.year, filters.month) }
             _state.update { it.copy(totalSpend = totalSpend.toListSection()) }
 
             val mostExpensive = runCatching { repo.mostExpensiveRefuel(null) }
             _state.update { it.copy(mostExpensive = mostExpensive.toNullableSection()) }
 
-            val avgInterval = runCatching { repo.averageRefuelInterval(f.vehicleId) }
+            val avgInterval = runCatching { repo.averageRefuelInterval(filters.vehicleId) }
             _state.update { it.copy(avgInterval = avgInterval.toListSection()) }
         }
     }
