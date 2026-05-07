@@ -23,8 +23,8 @@ android {
         applicationId = "com.davideccia.myvehicles_an"
         minSdk = 35
         targetSdk = 36
-        versionCode = 120
-        versionName = "1.2.0"
+        versionCode = 121
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
