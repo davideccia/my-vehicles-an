@@ -1,63 +1,70 @@
-## DB SCHEMA — myvehicles.db (Room, v8)
+// myvehicles.db — Room v8
+// Syntax: DBML (https://github.com/holistics/dbml)
+// No FK constraints at DB level — all refs are app-enforced
 
-### ENTITIES
+Table vehicles {
+  id            varchar     [pk, not null]          // UUID
+  plate_number  varchar     [not null, unique]
+  brand         varchar     [not null]
+  model         varchar     [not null]
+  year          int         [not null]
+  fuel_type     varchar     [not null, note: 'PETROL | DIESEL']
+  fuel_unit     varchar     [not null, note: 'LITERS']
+  purchase_date bigint                              // LocalDate stored as epoch-day Long
+  purchase_odometer bigint
+  color         varchar     [not null, default: '#4CAF50']
+}
 
-vehicles [PK: id:String(UUID)]
-  plateNumber:String UNIQUE
-  brand:String
-  model:String
-  year:Int
-  fuelType:Enum(PETROL|DIESEL)
-  fuelUnit:Enum(LITERS)
-  purchaseDate:LocalDate?
-  purchaseOdometer:Long?
-  color:String DEFAULT='#4CAF50'
+Table vehicle_refuels {
+  id            varchar     [pk, not null]          // UUID
+  vehicle_id    varchar     [not null]
+  date          bigint      [not null]              // LocalDate as epoch-day Long
+  unit_price    double      [not null]
+  liters        double      [not null]
+  total_price   double      [not null]
+  tank_status   int                                 // 0-100%, nullable
+  place         varchar
+  odometer      bigint
+}
 
-vehicle_refuels [PK: id:String(UUID)]
-  vehicleId:String → vehicles.id
-  date:LocalDate
-  unitPrice:Double
-  liters:Double
-  totalPrice:Double
-  tankStatus:Int (0-100%)
-  place:String?
-  odometer:Long?
+Table vehicle_service_types {
+  id            varchar     [pk, not null]          // UUID
+  icon          varchar     [not null]
+  label         varchar     [not null]
+}
 
-vehicle_service_types [PK: id:String(UUID)]
-  icon:String
-  label:String
+Table vehicle_services {
+  id                      varchar   [pk, not null]  // UUID
+  vehicle_id              varchar   [not null]
+  vehicle_service_type_id varchar   [not null]
+  date                    bigint    [not null]      // LocalDate as epoch-day Long
+  amount                  double    [not null]
+  place                   varchar
+  notes                   varchar
+  odometer                bigint
+}
 
-vehicle_services [PK: id:String(UUID)]
-  vehicleId:String → vehicles.id
-  vehicleServiceTypeId:String → vehicle_service_types.id
-  date:LocalDate
-  amount:Double
-  place:String?
-  notes:String?
-  odometer:Long?
+Table vehicle_service_reminders {
+  id                      varchar   [pk, not null]  // UUID
+  vehicle_id              varchar   [not null]
+  vehicle_service_type_id varchar   [not null]
+  every                   int       [not null]      // interval in km or days
+}
 
-vehicle_service_reminders [PK: id:String(UUID)]
-  vehicleId:String → vehicles.id
-  vehicleServiceTypeId:String → vehicle_service_types.id
-  every:Int (interval km/days)
+// Logical references (app-enforced, no DB-level FK)
+Ref: vehicle_refuels.vehicle_id > vehicles.id
+Ref: vehicle_services.vehicle_id > vehicles.id
+Ref: vehicle_services.vehicle_service_type_id > vehicle_service_types.id
+Ref: vehicle_service_reminders.vehicle_id > vehicles.id
+Ref: vehicle_service_reminders.vehicle_service_type_id > vehicle_service_types.id
 
-### RELATIONSHIPS
-
-vehicles 1──N vehicle_refuels
-vehicles 1──N vehicle_services
-vehicles 1──N vehicle_service_reminders
-vehicle_service_types 1──N vehicle_services
-vehicle_service_types 1──N vehicle_service_reminders
-
-### QUERY PROJECTIONS (non-entity)
-
-VehicleMaxOdometer: vehicleId, maxOdometer:Long
-ServiceTypeLastOdometer: vehicleId, vehicleServiceTypeId, lastOdometer:Long
-ServiceTypeLastService: vehicleId, vehicleServiceTypeId, lastOdometer:Long, lastDate:LocalDate?, lastAmount:Double?
-
-### NOTES
-- No CASCADE DELETE (enforced app-side)
-- No FK constraints at DB level
-- Type converters: FuelType, FuelUnit (String), LocalDate (Long)
-- Pagination: pageSize=20 in all DAOs
-- OnConflictStrategy.ABORT default
+// DAO read-only projections (not persisted tables):
+//   VehicleMaxOdometer         — vehicleId, maxOdometer: bigint
+//   ServiceTypeLastOdometer    — vehicleId, vehicleServiceTypeId, lastOdometer: bigint
+//   ServiceTypeLastService     — vehicleId, vehicleServiceTypeId, lastOdometer: bigint, lastDate: bigint?, lastAmount: double?
+//
+// Notes:
+//   - Type converters: FuelType/FuelUnit ↔ TEXT, LocalDate ↔ INTEGER (epoch-day)
+//   - OnConflictStrategy.ABORT is the default across all DAOs
+//   - All paginated queries use pageSize = 20
+//   - No CASCADE DELETE — deletions are sequenced app-side
