@@ -308,28 +308,25 @@ private fun CostPerKmContent(
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
             val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: row.vehicleId
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 VehicleColorDot(color = vehicleColor)
                 Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        text = settings.formatDate(row.date),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${"%.3f".format(row.costPerKm)} ${settings.currencySymbol()}/km",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = "(Δ${row.kmDelta} km)",
+                        text = stringResource(R.string.reports_km_in_range, row.totalKm),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -353,7 +350,7 @@ private fun ConsumptionContent(
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
             val vehicleColor = vehicle?.color ?: "#4CAF50"
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: row.vehicleId
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
             val fuelUnit = fuelUnitByVehicle[row.vehicleId] ?: "L"
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -361,18 +358,22 @@ private fun ConsumptionContent(
             ) {
                 VehicleColorDot(color = vehicleColor)
                 Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = settings.formatDate(row.date),
+                        text = "${"%.1f".format(row.litersPer100Km)} $fuelUnit/100km",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.reports_km_in_range, row.totalKm),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = "${"%.1f".format(row.litersPer100Km)} $fuelUnit/100km",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
         }
     }

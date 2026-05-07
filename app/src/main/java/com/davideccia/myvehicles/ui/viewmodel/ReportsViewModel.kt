@@ -90,10 +90,10 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             // Each query runs serially — await completes before the next begins
-            val costPerKm = runCatching { repo.costPerKm(f.vehicleId) }
+            val costPerKm = runCatching { repo.costPerKm(f) }
             _state.update { it.copy(costPerKm = costPerKm.toListSection()) }
 
-            val avgConsumption = runCatching { repo.averageConsumption(f.vehicleId) }
+            val avgConsumption = runCatching { repo.averageConsumption(f) }
             _state.update { it.copy(avgConsumption = avgConsumption.toListSection()) }
 
             val avgPricePerLiter = runCatching { repo.averagePricePerLiter(f) }

@@ -3,6 +3,7 @@ package com.davideccia.myvehicles.data.reports
 import androidx.room.ColumnInfo
 import java.time.LocalDate
 
+
 // DAO projection rows
 data class VehicleSpendRow(
     @ColumnInfo(name = "vehicleId") val vehicleId: String,
@@ -23,20 +24,16 @@ data class RefuelDateRow(
 
 // Derived domain models (computed in repository)
 data class CostPerKmRow(
-    val refuelId: String,
     val vehicleId: String,
-    val date: LocalDate,
-    val kmDelta: Long,
-    val totalPrice: Double,
+    val totalKm: Long,
+    val totalCost: Double,
     val costPerKm: Double,
 )
 
 data class ConsumptionRow(
-    val refuelId: String,
     val vehicleId: String,
-    val date: LocalDate,
-    val kmDelta: Long,
-    val liters: Double,
+    val totalKm: Long,
+    val totalLiters: Double,
     val litersPer100Km: Double,
 )
 

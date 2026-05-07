@@ -144,4 +144,5 @@
     <string name="reports_refuels_total_spend">Spesa totale carburante</string>
     <string name="reports_refuels_most_expensive">Rifornimento più costoso</string>
     <string name="reports_refuels_avg_interval">Intervallo medio tra rifornimenti</string>
+    <string name="reports_km_in_range">%1$s km nel periodo</string>
 </resources>

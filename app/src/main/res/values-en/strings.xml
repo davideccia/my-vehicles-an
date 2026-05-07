@@ -144,4 +144,5 @@
     <string name="reports_refuels_total_spend">Total fuel spend</string>
     <string name="reports_refuels_most_expensive">Most expensive refuel</string>
     <string name="reports_refuels_avg_interval">Average interval between refuels</string>
+    <string name="reports_km_in_range">%1$s km in range</string>
 </resources>

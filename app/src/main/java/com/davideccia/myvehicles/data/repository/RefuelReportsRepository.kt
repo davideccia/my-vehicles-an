@@ -12,44 +12,52 @@ import java.time.temporal.ChronoUnit
 
 class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
 
-    suspend fun costPerKm(vehicleId: String?): List<CostPerKmRow> {
-        return dao.getRefuelsWithOdometer(vehicleId)
+    suspend fun costPerKm(filters: ReportFilters): List<CostPerKmRow> {
+        return dao.getRefuelsWithOdometer(filters.vehicleId)
             .groupBy { it.vehicleId }
-            .flatMap { (_, refuels) ->
+            .mapNotNull { (vId, refuels) ->
+                var totalKm = 0L
+                var totalCost = 0.0
                 refuels.zipWithNext { prev, curr ->
                     val kmDelta = curr.odometer!! - prev.odometer!!
-                    if (kmDelta <= 0) null
-                    else CostPerKmRow(
-                        refuelId = curr.id,
-                        vehicleId = curr.vehicleId,
-                        date = curr.date,
-                        kmDelta = kmDelta,
-                        totalPrice = curr.totalPrice,
-                        costPerKm = curr.totalPrice / kmDelta,
-                    )
-                }.filterNotNull()
+                    if (kmDelta > 0 && curr.date.inRange(filters.year, filters.month)) {
+                        totalKm += kmDelta
+                        totalCost += curr.totalPrice
+                    }
+                }
+                if (totalKm == 0L) null
+                else CostPerKmRow(
+                    vehicleId = vId,
+                    totalKm = totalKm,
+                    totalCost = totalCost,
+                    costPerKm = totalCost / totalKm,
+                )
             }
-            .sortedByDescending { it.date }
+            .sortedByDescending { it.costPerKm }
     }
 
-    suspend fun averageConsumption(vehicleId: String?): List<ConsumptionRow> {
-        return dao.getRefuelsWithOdometer(vehicleId)
+    suspend fun averageConsumption(filters: ReportFilters): List<ConsumptionRow> {
+        return dao.getRefuelsWithOdometer(filters.vehicleId)
             .groupBy { it.vehicleId }
-            .flatMap { (_, refuels) ->
+            .mapNotNull { (vId, refuels) ->
+                var totalKm = 0L
+                var totalLiters = 0.0
                 refuels.zipWithNext { prev, curr ->
                     val kmDelta = curr.odometer!! - prev.odometer!!
-                    if (kmDelta <= 0) null
-                    else ConsumptionRow(
-                        refuelId = curr.id,
-                        vehicleId = curr.vehicleId,
-                        date = curr.date,
-                        kmDelta = kmDelta,
-                        liters = curr.liters,
-                        litersPer100Km = curr.liters / kmDelta * 100,
-                    )
-                }.filterNotNull()
+                    if (kmDelta > 0 && curr.date.inRange(filters.year, filters.month)) {
+                        totalKm += kmDelta
+                        totalLiters += curr.liters
+                    }
+                }
+                if (totalKm == 0L) null
+                else ConsumptionRow(
+                    vehicleId = vId,
+                    totalKm = totalKm,
+                    totalLiters = totalLiters,
+                    litersPer100Km = totalLiters / totalKm * 100,
+                )
             }
-            .sortedByDescending { it.date }
+            .sortedByDescending { it.litersPer100Km }
     }
 
     suspend fun averagePricePerLiter(filters: ReportFilters): Double? {
@@ -86,6 +94,12 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
                     sampleSize = deltas.size,
                 )
             }
+    }
+
+    private fun LocalDate.inRange(year: Int?, month: Int?): Boolean {
+        if (year != null && this.year != year) return false
+        if (month != null && this.monthValue != month) return false
+        return true
     }
 
     private fun toEpochDayRange(year: Int?, month: Int?): Pair<Long, Long>? {
