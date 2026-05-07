@@ -5,6 +5,9 @@ import androidx.paging.PagingState
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
+import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
+import com.davideccia.myvehicles.data.reports.RefuelDateRow
+import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -101,4 +104,20 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
     override suspend fun backupData(): List<VehicleRefuel> = items.toList()
     override suspend fun deleteAll() { items.clear() }
     override suspend fun insertAll(items: List<VehicleRefuel>) { this.items.addAll(items) }
+
+    override suspend fun getRefuelsWithOdometer(vehicleId: String?): List<VehicleRefuel> =
+        items.filter { it.odometer != null && (vehicleId == null || it.vehicleId == vehicleId) }
+            .sortedWith(compareBy({ it.vehicleId }, { it.date }))
+
+    override suspend fun getAveragePricePerLiter(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): Double? =
+        null
+
+    override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow> =
+        emptyList()
+
+    override suspend fun getMostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow? =
+        null
+
+    override suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow> =
+        emptyList()
 }

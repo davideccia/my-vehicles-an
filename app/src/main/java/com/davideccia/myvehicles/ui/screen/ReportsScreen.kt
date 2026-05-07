@@ -1,0 +1,489 @@
+package com.davideccia.myvehicles.ui.screen
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.formatDate
+import com.davideccia.myvehicles.data.reports.AverageIntervalRow
+import com.davideccia.myvehicles.data.reports.ConsumptionRow
+import com.davideccia.myvehicles.data.reports.CostPerKmRow
+import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
+import com.davideccia.myvehicles.data.reports.ReportFilters
+import com.davideccia.myvehicles.data.reports.VehicleSpendRow
+import com.davideccia.myvehicles.ui.component.ReportCard
+import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
+import com.davideccia.myvehicles.data.currencySymbol
+import java.time.LocalDate
+import java.time.Month
+import java.time.format.TextStyle
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReportsScreen(
+    state: ReportsUiState,
+    vehicles: List<Vehicle>,
+    settings: AppSettings,
+    onVehicleSelected: (String?) -> Unit,
+    onYearSelected: (Int?) -> Unit,
+    onMonthSelected: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
+    val currentYear = LocalDate.now().year
+    val years = (2020..currentYear).toList().reversed()
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(title = { Text(stringResource(R.string.nav_reports)) })
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        LazyColumn(
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = 32.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            // Filters
+            item {
+                FiltersRow(
+                    filters = state.filters,
+                    vehicles = vehicles,
+                    years = years,
+                    onVehicleSelected = onVehicleSelected,
+                    onYearSelected = onYearSelected,
+                    onMonthSelected = onMonthSelected,
+                )
+            }
+
+            // 1. Cost per km
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_cost_per_km),
+                    section = state.costPerKm,
+                ) { rows ->
+                    CostPerKmContent(rows = rows, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            // 2. Average consumption
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_consumption),
+                    section = state.avgConsumption,
+                ) { rows ->
+                    ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            // 3. Average price per liter
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_avg_price),
+                    section = state.avgPricePerLiter,
+                ) { value ->
+                    Text(
+                        text = "${settings.currencySymbol()}${"%.3f".format(value)} / L",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+            }
+
+            // 4. Total spend per vehicle
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_total_spend),
+                    section = state.totalSpend,
+                ) { rows ->
+                    TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            // 5. Most expensive refuel
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_most_expensive),
+                    section = state.mostExpensive,
+                ) { row ->
+                    MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
+                }
+            }
+
+            // 6. Average interval between refuels
+            item {
+                ReportCard(
+                    title = stringResource(R.string.reports_refuels_avg_interval),
+                    section = state.avgInterval,
+                ) { rows ->
+                    AvgIntervalContent(rows = rows, vehicleById = vehicleById)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FiltersRow(
+    filters: ReportFilters,
+    vehicles: List<Vehicle>,
+    years: List<Int>,
+    onVehicleSelected: (String?) -> Unit,
+    onYearSelected: (Int?) -> Unit,
+    onMonthSelected: (Int?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Vehicle filter
+        var vehicleExpanded by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = vehicleExpanded,
+            onExpandedChange = { vehicleExpanded = it },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val vehicleLabel = filters.vehicleId
+                ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                ?: stringResource(R.string.reminder_filter_all_vehicles)
+            OutlinedTextField(
+                value = vehicleLabel,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(stringResource(R.string.label_vehicle)) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleExpanded) },
+                modifier = Modifier
+                    .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                    .fillMaxWidth(),
+            )
+            ExposedDropdownMenu(
+                expanded = vehicleExpanded,
+                onDismissRequest = { vehicleExpanded = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reminder_filter_all_vehicles)) },
+                    onClick = { onVehicleSelected(null); vehicleExpanded = false },
+                )
+                vehicles.forEach { v ->
+                    DropdownMenuItem(
+                        text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                        onClick = { onVehicleSelected(v.id); vehicleExpanded = false },
+                    )
+                }
+            }
+        }
+
+        // Year + Month filters
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Year dropdown
+            var yearExpanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(
+                expanded = yearExpanded,
+                onExpandedChange = { yearExpanded = it },
+                modifier = Modifier.weight(1f),
+            ) {
+                OutlinedTextField(
+                    value = filters.year?.toString() ?: stringResource(R.string.reports_filter_all),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.reports_filter_year)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = yearExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = yearExpanded,
+                    onDismissRequest = { yearExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reports_filter_all)) },
+                        onClick = { onYearSelected(null); yearExpanded = false },
+                    )
+                    years.forEach { y ->
+                        DropdownMenuItem(
+                            text = { Text(y.toString()) },
+                            onClick = { onYearSelected(y); yearExpanded = false },
+                        )
+                    }
+                }
+            }
+
+            // Month dropdown
+            var monthExpanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(
+                expanded = monthExpanded,
+                onExpandedChange = { monthExpanded = it },
+                modifier = Modifier.weight(1f),
+            ) {
+                val monthLabel = filters.month
+                    ?.let { Month.of(it).getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+                    ?: stringResource(R.string.reports_filter_all)
+                OutlinedTextField(
+                    value = monthLabel,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.reports_filter_month)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = monthExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = monthExpanded,
+                    onDismissRequest = { monthExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reports_filter_all)) },
+                        onClick = { onMonthSelected(null); monthExpanded = false },
+                    )
+                    (1..12).forEach { m ->
+                        DropdownMenuItem(
+                            text = { Text(Month.of(m).getDisplayName(TextStyle.FULL, Locale.getDefault())) },
+                            onClick = { onMonthSelected(m); monthExpanded = false },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VehicleColorDot(color: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(Color(android.graphics.Color.parseColor(color))),
+    )
+}
+
+@Composable
+private fun CostPerKmContent(
+    rows: List<CostPerKmRow>,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val vehicleColor = vehicle?.color ?: "#4CAF50"
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: row.vehicleId
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                VehicleColorDot(color = vehicleColor)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = settings.formatDate(row.date),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${"%.3f".format(row.costPerKm)} ${settings.currencySymbol()}/km",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "(Δ${row.kmDelta} km)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsumptionContent(
+    rows: List<ConsumptionRow>,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    val fuelUnitByVehicle = remember(vehicleById) {
+        vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val vehicleColor = vehicle?.color ?: "#4CAF50"
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: row.vehicleId
+            val fuelUnit = fuelUnitByVehicle[row.vehicleId] ?: "L"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                VehicleColorDot(color = vehicleColor)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = settings.formatDate(row.date),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = "${"%.1f".format(row.litersPer100Km)} $fuelUnit/100km",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TotalSpendContent(
+    rows: List<VehicleSpendRow>,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val vehicleColor = vehicle?.color ?: "#4CAF50"
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                VehicleColorDot(color = vehicleColor)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MostExpensiveContent(
+    row: MostExpensiveRefuelRow,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    val vehicle = vehicleById[row.vehicleId]
+    val vehicleColor = vehicle?.color ?: "#4CAF50"
+    val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
+    val fuelUnit = vehicle?.fuelUnit?.physicalUnit() ?: "L"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        VehicleColorDot(color = vehicleColor)
+        Spacer(modifier = Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = vehicleName, style = MaterialTheme.typography.bodyMedium)
+            row.date?.let {
+                Text(
+                    text = settings.formatDate(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            row.place?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            text = "${"%.3f".format(row.unitPrice)} ${settings.currencySymbol()}/$fuelUnit",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun AvgIntervalContent(
+    rows: List<AverageIntervalRow>,
+    vehicleById: Map<String, Vehicle>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val vehicleColor = vehicle?.color ?: "#4CAF50"
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: row.vehicleId
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                VehicleColorDot(color = vehicleColor)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = vehicleName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${"%.1f".format(row.avgDays)} gg",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "(${row.sampleSize} rif.)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}

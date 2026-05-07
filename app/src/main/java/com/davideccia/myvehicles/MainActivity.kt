@@ -24,11 +24,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.davideccia.myvehicles.ui.screen.ReportsScreen
 import com.davideccia.myvehicles.ui.screen.SettingsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleRefuelsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleServicesScreen
 import com.davideccia.myvehicles.ui.screen.VehiclesScreen
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
+import com.davideccia.myvehicles.ui.viewmodel.ReportsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleRefuelViewModel
 import com.davideccia.myvehicles.ui.viewmodel.VehicleServiceReminderViewModel
@@ -54,6 +56,7 @@ enum class AppDestinations(
     VEHICLES(R.string.nav_vehicles, R.drawable.ic_car),
     REFUELS(R.string.nav_refuels, R.drawable.ic_local_gas_station),
     SERVICES(R.string.nav_services, R.drawable.ic_build),
+    REPORTS(R.string.nav_reports, R.drawable.ic_assessment),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
@@ -64,7 +67,8 @@ fun MyVehiclesApp(
     serviceTypeViewModel: VehicleServiceTypeViewModel = viewModel(),
     serviceViewModel: VehicleServiceViewModel = viewModel(),
     reminderViewModel: VehicleServiceReminderViewModel = viewModel(),
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel = viewModel(),
+    reportsViewModel: ReportsViewModel = viewModel(),
 ) {
     val settings by settingsViewModel.settings.collectAsState()
     val context = LocalContext.current
@@ -92,6 +96,8 @@ fun MyVehiclesApp(
         val maxServiceOdometerByVehicle by reminderViewModel.maxServiceOdometerByVehicle.collectAsState()
         val lastServiceByVehicleAndType by reminderViewModel.lastServiceByVehicleAndType.collectAsState()
         val vehicleFilter by reminderViewModel.vehicleFilter.collectAsState()
+        val reportsState by reportsViewModel.state.collectAsState()
+        val reportsVehicles by reportsViewModel.vehicles.collectAsState()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -152,6 +158,14 @@ fun MyVehiclesApp(
                     onAddReminder = reminderViewModel::addReminder,
                     onEditReminder = reminderViewModel::editReminder,
                     onDeleteReminder = reminderViewModel::deleteReminder
+                )
+                AppDestinations.REPORTS -> ReportsScreen(
+                    state = reportsState,
+                    vehicles = reportsVehicles,
+                    settings = settings,
+                    onVehicleSelected = reportsViewModel::setVehicleFilter,
+                    onYearSelected = reportsViewModel::setYearFilter,
+                    onMonthSelected = reportsViewModel::setMonthFilter,
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
             }

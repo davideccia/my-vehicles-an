@@ -9,6 +9,9 @@ import androidx.room.Query
 import androidx.room.Update
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
+import com.davideccia.myvehicles.data.reports.RefuelDateRow
+import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -42,4 +45,49 @@ interface VehicleRefuelDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<VehicleRefuel>)
+
+    // Reports queries — read-only, returns snapshots (not Flow)
+
+    @Query("""
+        SELECT * FROM vehicle_refuels
+        WHERE odometer IS NOT NULL
+          AND (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+        ORDER BY vehicle_id ASC, date ASC
+    """)
+    suspend fun getRefuelsWithOdometer(vehicleId: String?): List<VehicleRefuel>
+
+    @Query("""
+        SELECT CAST(SUM(total_price) AS REAL) * 1.0 / NULLIF(CAST(SUM(liters) AS REAL), 0)
+        FROM vehicle_refuels
+        WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+          AND (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
+    """)
+    suspend fun getAveragePricePerLiter(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): Double?
+
+    @Query("""
+        SELECT vehicle_id AS vehicleId, SUM(total_price) AS total
+        FROM vehicle_refuels
+        WHERE (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
+        GROUP BY vehicle_id
+    """)
+    suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow>
+
+    @Query("""
+        SELECT vehicle_id AS vehicleId, date, place, unit_price AS unitPrice
+        FROM vehicle_refuels
+        WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+        ORDER BY unit_price DESC
+        LIMIT 1
+    """)
+    suspend fun getMostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow?
+
+    @Query("""
+        SELECT vehicle_id AS vehicleId, date
+        FROM vehicle_refuels
+        WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+        ORDER BY vehicle_id ASC, date ASC
+    """)
+    suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow>
 }
