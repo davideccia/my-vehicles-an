@@ -3,7 +3,7 @@
   <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.2.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
+  [![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
   [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -14,7 +14,7 @@
 ---
 
 > [!IMPORTANT]
-> This project is built for personal use and learning purposes. It co-engineered with AI.
+> Co-engineered with AI, this project is built for personal use and learning purposes.
 
 ## Features
 
@@ -37,12 +37,18 @@
 - Define custom service types with labels and emoji icons
 - Set odometer-based reminders (e.g. "remind every 10,000 km") — overdue reminders surface a warning banner
 
+**Reports**
+
+- Refuel analytics: total spend, average price, consumption, and per-vehicle breakdown
+- Maintenance analytics: total spend, spend by service type, last service per type with odometer, and most expensive service
+- All reports filterable by vehicle
+
 **Settings**
 
 - Language: system default, Italian, or English — applied at runtime without a restart
 - Theme: Material You dynamic color seeded from the device wallpaper, or one of 7 predefined colors
 - Date format and currency symbol configurable per user
-- Backup and restore all data via a self-hosted agent over HTTP(S)
+- Backup and restore all data via a self-hosted agent over HTTP(S), authenticated with an API key, with a remote dashboard showing record counts
 
 ## Screenshots
 
@@ -58,6 +64,12 @@
     <td align="center"><img src="screenshots/vehicle_refuel_form.jpg" width="200" alt="Refuel form"><br><sub>Refuel form</sub></td>
     <td align="center"><img src="screenshots/vehicle_service_form.jpg" width="200" alt="Service form"><br><sub>Service form</sub></td>
     <td align="center"><img src="screenshots/vehicle_service_type_form.jpg" width="200" alt="Service type form"><br><sub>Service type form</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/vehicle_refuel_filtered_index.jpg" width="200" alt="Refuels filtered"><br><sub>Refuels (filtered)</sub></td>
+    <td align="center"><img src="screenshots/vehicle_services_filtered_index.jpg" width="200" alt="Services filtered"><br><sub>Services (filtered)</sub></td>
+    <td align="center"><img src="screenshots/vehicle_service_reminders_filtered_index.jpg" width="200" alt="Reminders filtered"><br><sub>Reminders (filtered)</sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -116,11 +128,12 @@ See [`docs/en/`](docs/en/00-index.md) for the full technical documentation.
 
 ## Backup Agent
 
-The app supports backing up and restoring all data to a self-hosted HTTP server. Configure the agent URL in **Settings → Backup**. The app will:
+The app supports backing up and restoring all data to a self-hosted HTTP server. Configure the agent URL and API key in **Settings → Backup**. The app will:
 
 1. Ping the server to verify connectivity
 2. POST each table's data to the agent (backup), or GET each table and reimport in dependency order (restore)
 3. Return HTTP 409 on a version mismatch between the app and the agent
+4. Display a dashboard with remote record counts (vehicles, refuels, services, service types, service reminders)
 
 > [!NOTE]
 > The reference backup agent implementation is available at
@@ -158,7 +171,7 @@ In-depth technical documentation is available in English and Italian:
 | Preferences     | DataStore Preferences                         | 1.1.1          |
 | Remote backup   | Retrofit + Gson                               | 2.11.0         |
 | Dynamic theming | Material Kolor                                | 2.0.0          |
-| Build tooling   | Gradle / AGP / KSP                            | 9.2.0 / 2.3.2  |
+| Build tooling   | Gradle / AGP / KSP                            | 9.2.1 / 2.3.2  |
 
 ## License
 
