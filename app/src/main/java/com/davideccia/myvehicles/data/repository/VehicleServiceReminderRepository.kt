@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 class VehicleServiceReminderRepository(private val dao: VehicleServiceReminderDao) {
     fun getAllPaged(vehicleId: String? = null): Flow<PagingData<VehicleServiceReminder>> =
-        Pager(PagingConfig(pageSize = 20)) { dao.getAllPaged(vehicleId) }.flow
+        Pager(PagingConfig(pageSize = 5)) { dao.getAllPaged(vehicleId) }.flow
 
     suspend fun insert(reminder: VehicleServiceReminder) = dao.insert(reminder)
     suspend fun update(reminder: VehicleServiceReminder) = dao.update(reminder)
