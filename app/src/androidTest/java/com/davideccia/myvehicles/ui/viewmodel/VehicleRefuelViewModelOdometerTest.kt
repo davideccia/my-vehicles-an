@@ -18,6 +18,9 @@ import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
 import com.davideccia.myvehicles.data.reports.RefuelDateRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
+import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
+import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
+import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
 import com.davideccia.myvehicles.data.repository.VehicleRepository
 import com.davideccia.myvehicles.data.repository.VehicleServiceRepository
@@ -224,6 +227,10 @@ private class FakeServiceDao : VehicleServiceDao {
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
     override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = maxOdometerResult
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())
+    override suspend fun getSpendByServiceType(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<ServiceTypeSpendRow> = emptyList()
+    override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleServiceSpendRow> = emptyList()
+    override suspend fun getMostExpensiveService(vehicleId: String?): MostExpensiveServiceRow? = null
+    override suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService> = emptyList()
     override suspend fun backupData() = items.toList()
     override suspend fun deleteAll() { items.clear() }
     override suspend fun insertAll(items: List<VehicleService>) { this.items.addAll(items) }
