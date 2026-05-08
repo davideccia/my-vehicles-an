@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Compose.
 - **Min SDK**: 35 | **Target/Compile SDK**: 36
 - **Package**: `com.davideccia.myvehicles`
+- **Toolchain**: JDK 11, Android Studio Meerkat (2024.1) or newer
+- **Origin**: hosted on Codeberg (`codeberg.org/davideccia/my-vehicles-an`), not GitHub — avoid GitHub-specific tooling suggestions
 
 ## Commands
 ```bash
@@ -77,7 +79,8 @@ app/src/main/java/com/davideccia/myvehicles/
 2. For backup: POST each table's data. For restore: GET each table then clear-and-reimport in dependency order (types → vehicles → refuels → services → reminders).
 - `BackupRepository` builds a Retrofit instance dynamically from the URL stored in DataStore.
 - Version negotiation uses `BuildConfig.VERSION_NAME`; HTTP 409 signals a version mismatch.
-- Custom Gson adapter handles `LocalDate` serialization over the wire.
+- `LocalDate` is serialized over the wire by a Gson `TypeAdapter` registered inline in `BackupRepository.kt`.
+- Reference server implementation: `codeberg.org/davideccia/my-vehicles-an-backup-agent` — defines the API contract that `BackupApiService` expects.
 
 ### State Management Patterns
 - `StateFlow` for screen state (settings, filter selection, derived data).
@@ -94,7 +97,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - `data/local/AppDatabase.kt` — Room DB setup, all migrations, entity list.
 - `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
 - `DB.md` — full DB schema reference (entities, relationships, query projections, constraints).
-- `docs/en/` — in-depth technical documentation (data flow, UI/navigation, ViewModels, patterns).
+- `docs/en/00-index.md` — entry point to the in-depth technical documentation (data flow, UI/navigation, ViewModels, patterns); Italian translation under `docs/it/`.
 
 ## Tech Stack
 - Kotlin 2.2.10, KSP for Room annotation processing
