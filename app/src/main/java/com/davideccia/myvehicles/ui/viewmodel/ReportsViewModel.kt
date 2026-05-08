@@ -4,17 +4,24 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
 import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
 import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
+import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
+import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
+import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import com.davideccia.myvehicles.data.repository.RefuelReportsRepository
+import com.davideccia.myvehicles.data.repository.ServiceReportsRepository
 import com.davideccia.myvehicles.data.repository.VehicleRepository
+import com.davideccia.myvehicles.data.repository.VehicleServiceTypeRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ReportCluster { REFUELS }
+enum class ReportCluster { REFUELS, SERVICES }
 
 sealed interface ReportSection<out T> {
     data object Idle : ReportSection<Nothing>
@@ -38,19 +45,30 @@ data class ReportsUiState(
     val filters: ReportFilters = ReportFilters(),
     val expandedClusters: Set<ReportCluster> = emptySet(),
     val loadedFiltersByCluster: Map<ReportCluster, ReportFilters> = emptyMap(),
+    // Refuels cluster
     val costPerKm: ReportSection<List<CostPerKmRow>> = ReportSection.Idle,
     val avgConsumption: ReportSection<List<ConsumptionRow>> = ReportSection.Idle,
     val avgPriceByFuelUnit: ReportSection<List<AveragePriceByFuelUnitRow>> = ReportSection.Idle,
     val totalSpend: ReportSection<List<VehicleSpendRow>> = ReportSection.Idle,
     val mostExpensive: ReportSection<MostExpensiveRefuelRow> = ReportSection.Idle,
     val avgInterval: ReportSection<List<AverageIntervalRow>> = ReportSection.Idle,
+    // Services cluster
+    val serviceTotalSpend: ReportSection<List<VehicleServiceSpendRow>> = ReportSection.Idle,
+    val spendByServiceType: ReportSection<List<ServiceTypeSpendRow>> = ReportSection.Idle,
+    val lastServicePerType: ReportSection<List<ServiceTypeLastService>> = ReportSection.Idle,
+    val mostExpensiveService: ReportSection<MostExpensiveServiceRow> = ReportSection.Idle,
 )
 
 class ReportsViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = RefuelReportsRepository(AppDatabase.getInstance(app).vehicleRefuelDao())
+    private val serviceRepo = ServiceReportsRepository(AppDatabase.getInstance(app).vehicleServiceDao())
     private val vehicleRepo = VehicleRepository(AppDatabase.getInstance(app).vehicleDao())
+    private val serviceTypeRepo = VehicleServiceTypeRepository(AppDatabase.getInstance(app).vehicleServiceTypeDao())
 
     val vehicles: StateFlow<List<Vehicle>> = vehicleRepo.getAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val serviceTypes: StateFlow<List<VehicleServiceType>> = serviceTypeRepo.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _state = MutableStateFlow(ReportsUiState())
@@ -94,7 +112,8 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadCluster(cluster: ReportCluster, filters: ReportFilters) {
         when (cluster) {
-            ReportCluster.REFUELS -> loadRefuelsCluster(filters)
+            ReportCluster.REFUELS  -> loadRefuelsCluster(filters)
+            ReportCluster.SERVICES -> loadServicesCluster(filters)
         }
     }
 
@@ -129,6 +148,32 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
 
             val avgInterval = runCatching { repo.averageRefuelInterval(filters.vehicleId) }
             _state.update { it.copy(avgInterval = avgInterval.toListSection()) }
+        }
+    }
+
+    private fun loadServicesCluster(filters: ReportFilters) {
+        loadJobs[ReportCluster.SERVICES]?.cancel()
+        _state.update {
+            it.copy(
+                loadedFiltersByCluster = it.loadedFiltersByCluster + (ReportCluster.SERVICES to filters),
+                serviceTotalSpend = ReportSection.Loading,
+                spendByServiceType = ReportSection.Loading,
+                lastServicePerType = ReportSection.Loading,
+                mostExpensiveService = ReportSection.Loading,
+            )
+        }
+        loadJobs[ReportCluster.SERVICES] = viewModelScope.launch {
+            val totalSpend = runCatching { serviceRepo.totalSpendByVehicle(filters.year, filters.month) }
+            _state.update { it.copy(serviceTotalSpend = totalSpend.toListSection()) }
+
+            val byType = runCatching { serviceRepo.spendByServiceType(filters) }
+            _state.update { it.copy(spendByServiceType = byType.toListSection()) }
+
+            val lastPerType = runCatching { serviceRepo.lastServicePerType(filters.vehicleId) }
+            _state.update { it.copy(lastServicePerType = lastPerType.toListSection()) }
+
+            val mostExpensive = runCatching { serviceRepo.mostExpensiveService(filters.vehicleId) }
+            _state.update { it.copy(mostExpensiveService = mostExpensive.toNullableSection()) }
         }
     }
 

@@ -98,6 +98,7 @@ fun MyVehiclesApp(
         val vehicleFilter by reminderViewModel.vehicleFilter.collectAsState()
         val reportsState by reportsViewModel.state.collectAsState()
         val reportsVehicles by reportsViewModel.vehicles.collectAsState()
+        val reportsServiceTypes by reportsViewModel.serviceTypes.collectAsState()
 
         NavigationSuiteScaffold(
             navigationSuiteItems = {
@@ -162,6 +163,7 @@ fun MyVehiclesApp(
                 AppDestinations.REPORTS -> ReportsScreen(
                     state = reportsState,
                     vehicles = reportsVehicles,
+                    serviceTypes = reportsServiceTypes,
                     settings = settings,
                     onVehicleSelected = reportsViewModel::setVehicleFilter,
                     onYearSelected = reportsViewModel::setYearFilter,

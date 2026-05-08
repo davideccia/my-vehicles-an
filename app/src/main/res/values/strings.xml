@@ -160,4 +160,10 @@
     <string name="reports_avg_interval_days">%1$s gg</string>
     <string name="reports_avg_interval_sample">(%1$d rif.)</string>
     <string name="reports_cluster_refuels">Rifornimenti</string>
+    <string name="reports_cluster_services">Manutenzioni</string>
+    <string name="reports_services_total_spend">Spesa totale manutenzioni</string>
+    <string name="reports_services_spend_by_type">Spesa per tipo di manutenzione</string>
+    <string name="reports_services_last_per_type">Ultima manutenzione per tipo</string>
+    <string name="reports_services_most_expensive">Manutenzione più costosa</string>
+    <string name="reports_services_last_odometer">%1$d km</string>
 </resources>

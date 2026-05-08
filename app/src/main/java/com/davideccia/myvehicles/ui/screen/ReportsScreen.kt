@@ -46,14 +46,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
 import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
 import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
+import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
+import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
+import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import com.davideccia.myvehicles.ui.component.ReportCard
 import com.davideccia.myvehicles.ui.viewmodel.ReportCluster
@@ -76,6 +81,7 @@ private fun Vehicle?.colorOrDefault(): String = this?.color ?: DEFAULT_VEHICLE_C
 fun ReportsScreen(
     state: ReportsUiState,
     vehicles: List<Vehicle>,
+    serviceTypes: List<VehicleServiceType>,
     settings: AppSettings,
     onVehicleSelected: (String?) -> Unit,
     onYearSelected: (Int?) -> Unit,
@@ -84,6 +90,7 @@ fun ReportsScreen(
     modifier: Modifier = Modifier,
 ) {
     val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
+    val serviceTypeById = remember(serviceTypes) { serviceTypes.associateBy { it.id } }
     val currentYear = LocalDate.now().year
     val years = (2020..currentYear).toList().reversed()
 
@@ -124,6 +131,23 @@ fun ReportsScreen(
 
             if (ReportCluster.REFUELS in state.expandedClusters) {
                 refuelsClusterItems(state = state, vehicleById = vehicleById, settings = settings)
+            }
+
+            item {
+                ClusterHeader(
+                    title = stringResource(R.string.reports_cluster_services),
+                    expanded = ReportCluster.SERVICES in state.expandedClusters,
+                    onClick = { onToggleCluster(ReportCluster.SERVICES) },
+                )
+            }
+
+            if (ReportCluster.SERVICES in state.expandedClusters) {
+                servicesClusterItems(
+                    state = state,
+                    vehicleById = vehicleById,
+                    serviceTypeById = serviceTypeById,
+                    settings = settings,
+                )
             }
         }
     }
@@ -550,5 +574,190 @@ private fun AvgIntervalContent(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.servicesClusterItems(
+    state: ReportsUiState,
+    vehicleById: Map<String, Vehicle>,
+    serviceTypeById: Map<String, VehicleServiceType>,
+    settings: AppSettings,
+) {
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_services_total_spend),
+            section = state.serviceTotalSpend,
+        ) { rows ->
+            ServiceTotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_services_spend_by_type),
+            section = state.spendByServiceType,
+        ) { rows ->
+            SpendByServiceTypeContent(rows = rows, serviceTypeById = serviceTypeById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_services_last_per_type),
+            section = state.lastServicePerType,
+        ) { rows ->
+            LastServicePerTypeContent(rows = rows, vehicleById = vehicleById, serviceTypeById = serviceTypeById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
+            title = stringResource(R.string.reports_services_most_expensive),
+            section = state.mostExpensiveService,
+        ) { row ->
+            MostExpensiveServiceContent(row = row, vehicleById = vehicleById, serviceTypeById = serviceTypeById, settings = settings)
+        }
+    }
+}
+
+@Composable
+private fun ServiceTotalSpendContent(
+    rows: List<VehicleServiceSpendRow>,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
+            ) {
+                Text(
+                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpendByServiceTypeContent(
+    rows: List<ServiceTypeSpendRow>,
+    serviceTypeById: Map<String, VehicleServiceType>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val label = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LastServicePerTypeContent(
+    rows: List<ServiceTypeLastService>,
+    vehicleById: Map<String, Vehicle>,
+    serviceTypeById: Map<String, VehicleServiceType>,
+    settings: AppSettings,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val typeLabel = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = typeLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    row.lastDate?.let {
+                        Text(
+                            text = settings.formatDate(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (row.lastOdometer > 0) {
+                        Text(
+                            text = stringResource(R.string.reports_services_last_odometer, row.lastOdometer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MostExpensiveServiceContent(
+    row: MostExpensiveServiceRow,
+    vehicleById: Map<String, Vehicle>,
+    serviceTypeById: Map<String, VehicleServiceType>,
+    settings: AppSettings,
+) {
+    val vehicle = vehicleById[row.vehicleId]
+    val typeLabel = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        VehicleColorDot(color = vehicle.colorOrDefault())
+        Spacer(modifier = Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = vehicle.displayName(row.vehicleId), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = typeLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            row.date?.let {
+                Text(
+                    text = settings.formatDate(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            row.place?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            text = "${settings.currencySymbol()}${"%.2f".format(row.amount)}",
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

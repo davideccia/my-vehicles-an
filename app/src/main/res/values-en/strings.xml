@@ -160,4 +160,10 @@
     <string name="reports_avg_interval_days">%1$s days</string>
     <string name="reports_avg_interval_sample">(%1$d refuels)</string>
     <string name="reports_cluster_refuels">Refuels</string>
+    <string name="reports_cluster_services">Maintenance</string>
+    <string name="reports_services_total_spend">Total maintenance spend</string>
+    <string name="reports_services_spend_by_type">Spend by service type</string>
+    <string name="reports_services_last_per_type">Last service per type</string>
+    <string name="reports_services_most_expensive">Most expensive service</string>
+    <string name="reports_services_last_odometer">%1$d km</string>
 </resources>
