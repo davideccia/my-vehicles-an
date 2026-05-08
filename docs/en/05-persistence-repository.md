@@ -46,8 +46,6 @@ Notes:
 - `exportSchema = false` skips writing the JSON schema dump to a folder — appropriate for an app
   that does not unit-test its migrations.
 
-> CLAUDE.md states the schema is at version 8; the actual code is version 5. Trust the code.
-
 ## DAOs
 
 The five DAOs live in `data/local/dao/`. Each one is a Kotlin `interface` annotated with `@Dao`;

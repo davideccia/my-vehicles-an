@@ -44,20 +44,28 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 
 ```
 app/src/main/java/com/davideccia/myvehicles/
+├── MainActivity.kt                 # single Activity, AppDestinations enum, MyVehiclesApp Composable
 ├── data/
+│   ├── Vehicle.kt, VehicleRefuel.kt, VehicleService.kt,
+│   ├── VehicleServiceType.kt, VehicleServiceReminder.kt   # @Entity classes (live at data/ root)
+│   ├── FuelType.kt, FuelUnit.kt, AppSettings.kt           # enums + settings snapshot data class
+│   ├── VehicleMaxOdometer.kt, ServiceTypeLast*.kt         # DAO projections
+│   ├── DatabaseSeeder.kt                                  # demo data
 │   ├── local/
-│   │   ├── AppDatabase.kt          # Room DB (v8), singleton, all migrations inline
-│   │   ├── dao/                    # One DAO per entity
-│   │   └── entity/                 # Room entities (Vehicle, VehicleRefuel, VehicleService, ...)
-│   ├── remote/
-│   │   └── BackupApiService.kt     # Retrofit interface for backup/restore
-│   ├── repository/                 # One repository per domain; wraps DAOs + Retrofit
-│   └── settings/
+│   │   ├── AppDatabase.kt          # Room DB (v5), singleton, migrations 1→5 inline
+│   │   ├── VehicleTypeConverters.kt
+│   │   └── dao/                    # one DAO per entity
+│   ├── remote/                     # Retrofit interface + DTOs (BackupApiService, BackupRequest, ...)
+│   ├── reports/                    # data classes returned by report SQL queries
+│   ├── repository/                 # one repository per concern (8 files, including BackupRepository)
+│   └── preferences/
 │       └── AppSettingsDataStore.kt # DataStore-based settings (locale, color seed, backup URL, ...)
 └── ui/
-    ├── screen/                     # Top-level Compose screens
-    ├── dialog/                     # Add/edit/delete modal dialogs
-    ├── component/                  # Reusable Composables (TankStatusBar, ...)
+    ├── screen/                     # top-level Compose screens
+    ├── dialog/                     # add/edit/delete modal dialogs
+    ├── component/                  # reusable Composables (TankStatusBar, ReportCard, ...)
+    ├── section/                    # sub-blocks of SettingsScreen (BackupSection, ColorSeedSection)
+    ├── report/                     # report-specific Composables
     ├── viewmodel/                  # AndroidViewModels; instantiated at app level in MainActivity
     └── theme/                      # Material 3 theme, PredefinedColors, material-kolor dynamic theming
 ```
@@ -70,7 +78,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - Paginated queries return `PagingSource<Int, T>`; repositories wrap them with `Pager(PagingConfig(pageSize = 20))`.
 - Filtering (e.g. refuels by vehicle) is done via `flatMapLatest` on a `StateFlow<String?>` filter in the ViewModel.
 - `VehicleTypeConverters.kt` handles `FuelType`, `FuelUnit`, and `LocalDate` ↔ epoch-day Long conversions.
-- Database is currently at **schema version 8**; add new migrations in `AppDatabase.kt` alongside the existing seven.
+- Database is currently at **schema version 5**; add new migrations in `AppDatabase.kt` alongside the existing four.
 - **No CASCADE DELETE** and no FK constraints at DB level — deletion safety is enforced in the app (a vehicle cannot be deleted while it has linked refuels, services, or reminders).
 
 ### Backup / Restore
@@ -95,6 +103,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - `app/build.gradle.kts` — module config; BuildConfig is enabled (used for `VERSION_NAME` in backup).
 - `gradle/libs.versions.toml` — version catalog; add new dependencies here.
 - `data/local/AppDatabase.kt` — Room DB setup, all migrations, entity list.
+- `data/preferences/AppSettingsDataStore.kt` — DataStore wrapper for user settings.
 - `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
 - `DB.md` — full DB schema reference (entities, relationships, query projections, constraints).
 - `docs/en/00-index.md` — entry point to the in-depth technical documentation (data flow, UI/navigation, ViewModels, patterns); Italian translation under `docs/it/`.

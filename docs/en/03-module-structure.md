@@ -18,7 +18,7 @@ follows a `data/` ↔ `ui/` split.
 | `assets/`, `screenshots/` | Marketing/store assets. Not consumed at runtime. |
 | `docs/` | This documentation (English + Italian). |
 | `DB.md` | Authoritative DBML schema reference. |
-| `CLAUDE.md` | Notes for the Claude Code agent — partly stale; trust the code. |
+| `CLAUDE.md` | Notes for the Claude Code agent — kept in sync with this documentation. |
 
 ## `app/` layout
 

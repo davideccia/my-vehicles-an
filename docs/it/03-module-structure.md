@@ -18,7 +18,7 @@ una separazione `data/` ↔ `ui/`.
 | `assets/`, `screenshots/` | Asset per store/marketing. Non utilizzati a runtime. |
 | `docs/` | Questa documentazione (inglese + italiano). |
 | `DB.md` | Schema DBML autoritativo del database. |
-| `CLAUDE.md` | Note per l'agente Claude Code — in parte obsolete; dare fiducia al codice. |
+| `CLAUDE.md` | Note per l'agente Claude Code — allineate a questa documentazione. |
 
 ## Layout di `app/`
 
