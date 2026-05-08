@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt="My Vehicles logo" width="96" />
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt="My Vehicles logo"/>
   <h1>My Vehicles</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
