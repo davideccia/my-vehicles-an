@@ -6,6 +6,9 @@ import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
+import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
+import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
+import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -98,6 +101,21 @@ private class FakeVehicleServiceDao : VehicleServiceDao {
     override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = maxOdometerResult
 
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())
+
+    override suspend fun getSpendByServiceType(
+        vehicleId: String?,
+        fromEpochDay: Long?,
+        toEpochDay: Long?,
+    ): List<ServiceTypeSpendRow> = emptyList()
+
+    override suspend fun getTotalSpendByVehicle(
+        fromEpochDay: Long?,
+        toEpochDay: Long?,
+    ): List<VehicleServiceSpendRow> = emptyList()
+
+    override suspend fun getMostExpensiveService(vehicleId: String?): MostExpensiveServiceRow? = null
+
+    override suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService> = emptyList()
 
     override suspend fun backupData(): List<VehicleService> = items.toList()
     override suspend fun deleteAll() { items.clear() }
