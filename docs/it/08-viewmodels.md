@@ -1,32 +1,32 @@
 # 08 — ViewModel
 
-> Vedi anche: [05 — Persistenza & Repository](05-persistence-repository.md), [06 — Flusso dei dati](06-data-flow.md), [09 — Integrazioni esterne](09-external-integrations.md).
+> Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md), [06 — Flusso dei Dati](06-data-flow.md), [09 — Integrazioni Esterne](09-external-integrations.md).
 
-Ci sono **sette** sottoclassi di `AndroidViewModel`, ciascuna proprietaria dello stato di una
-schermata. Condividono un piccolo set di convenzioni:
+Esistono **sette** sottoclassi di `AndroidViewModel`, ognuna proprietaria dello stato di una
+schermata. Condividono un piccolo insieme di convenzioni:
 
-- Costruite via `viewModel()` a livello Activity (vedi [07 — UI & Navigazione](07-ui-navigation.md)).
-- Ricevono `Application` nel costruttore → usano `AppDatabase.getInstance(app)` per i DAO.
-- Espongono lo stato come `StateFlow<T>` e gli eventi una tantum come `SharedFlow<T>`.
-- Mutano lo stato dentro `viewModelScope.launch { … }`; le coroutine lanciate lì sono cancellate
-  automaticamente quando il ViewModel viene distrutto.
+- Sono costruite tramite `viewModel()` a livello di Activity (vedi [07 — UI e Navigazione](07-ui-navigation.md)).
+- Ricevono `Application` nel costruttore → usano `AppDatabase.getInstance(app)` per ottenere i DAO.
+- Espongono lo stato come `StateFlow<T>` e gli eventi one-shot come `SharedFlow<T>`.
+- Modificano lo stato all'interno di `viewModelScope.launch { … }`; una coroutine lanciata lì
+  viene cancellata automaticamente quando il ViewModel viene rilasciato.
 
 ## Inventario
 
-| ViewModel | Possiede | Stato notevole |
-|-----------|----------|----------------|
+| ViewModel | Possiede | Stato di rilievo |
+|-----------|------|--------------|
 | `VehicleViewModel` | Schermata Veicoli | `vehicles: Flow<PagingData<Vehicle>>`, `allVehicles: StateFlow<List<Vehicle>>`, `deleteError: SharedFlow<DeleteVehicleError>` |
 | `VehicleRefuelViewModel` | Schermata Rifornimenti | `refuels: Flow<PagingData<VehicleRefuel>>` (filtrato), `vehicleFilter: StateFlow<String?>`, `addRefuelResult: SharedFlow<SaveRecordResult>` |
-| `VehicleServiceViewModel` | Lista manutenzioni | analoga a quella rifornimenti |
-| `VehicleServiceTypeViewModel` | Catalogo tipi intervento | `serviceTypes: StateFlow<List<VehicleServiceType>>`, CRUD |
-| `VehicleServiceReminderViewModel` | Sotto-schermata promemoria | promemoria + `StateFlow` di proiezioni cross-tabella per i calcoli "manca tot" |
+| `VehicleServiceViewModel` | Lista Interventi | analogo a refuels |
+| `VehicleServiceTypeViewModel` | Catalogo dei tipi di intervento | `serviceTypes: StateFlow<List<VehicleServiceType>>`, CRUD |
+| `VehicleServiceReminderViewModel` | Sotto-schermata Reminder | reminder + `StateFlow` di proiezione cross-table per il calcolo dello "scade tra…" |
 | `ReportsViewModel` | Schermata Report | `StateFlow` di filtri + `state: StateFlow<ReportsState>` aggregato |
 | `SettingsViewModel` | Schermata Impostazioni | `settings`, `pingState`, `backupState`, `restoreState`, `dashboardStatsState` |
 
 ## Scheletro comune
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, righe 22-52
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 22-52
 sealed class DeleteVehicleError {
     object HasRefuels : DeleteVehicleError()
     object HasServices : DeleteVehicleError()
@@ -53,30 +53,32 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
 }
 ```
 
-Pattern da notare:
+Alcuni pattern da notare:
 
-- **`.cachedIn(viewModelScope)`** — mantiene vivi i dati paginati attraverso le ri-collezioni (es.
-  ricreazione dell'Activity). Senza, ogni rebuild rifà la pagina 0.
-- **`.stateIn(scope, SharingStarted.WhileSubscribed(5000), initial)`** — converte un `Flow`
-  freddo in un `StateFlow` caldo che colleziona dall'upstream solo finché c'è almeno un
-  subscriber, più 5 s di grazia (così i cambi di configurazione non causano stop/start).
-- **Coppia private + public** — `_deleteError` è `MutableSharedFlow`, esposto in lettura come
-  `SharedFlow`. Mantiene il diritto di emettere dentro il VM.
+- **`.cachedIn(viewModelScope)`** — mantiene vivi i dati paginati attraverso le ricollezioni
+  successive (per esempio quando l'Activity viene ricreata). Senza, ogni rebuild della schermata
+  rifarebbe la pagina 0.
+- **`.stateIn(scope, SharingStarted.WhileSubscribed(5000), initial)`** — converte un `Flow` freddo
+  in uno `StateFlow` caldo che colleziona dall'upstream solo quando c'è un sottoscrittore, con un
+  margine di 5 s (così i cambi di configurazione non causano uno stop/start).
+- **Coppia private + public** — `_deleteError` è un `MutableSharedFlow`, esposto come
+  `SharedFlow` di sola lettura ai consumatori. In questo modo il diritto di emissione resta dentro
+  il VM.
 
-## ViewModel di lista filtrata
+## ViewModel per liste filtrate
 
 `VehicleRefuelViewModel`, `VehicleServiceViewModel` e `VehicleServiceReminderViewModel` espongono
-tutti un `vehicleFilter: StateFlow<String?>` e usano `flatMapLatest` per cambiare lo stream
-paginato quando il filtro cambia. Lo schema è identico nei tre.
+tutti un `vehicleFilter: StateFlow<String?>` e usano `flatMapLatest` per cambiare il proprio
+stream paginato quando il filtro cambia. Il pattern è identico nei tre casi.
 
 ## `SettingsViewModel`
 
-È l'unico ViewModel a chiamare un'API remota. Espone quattro stati multi-step tipati come
-gerarchie sealed (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`) più piccoli
-enum di step (`BackupStepKey`, `RestoreStepKey`, `BackupStepStatus`).
+È l'unico ViewModel che chiama un'API remota. Espone quattro stati multi-step tipizzati come
+gerarchie sealed (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`) più un
+piccolo insieme di enum di step (`BackupStepKey`, `RestoreStepKey`, `BackupStepStatus`).
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/SettingsViewModel.kt, righe 21-26
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/SettingsViewModel.kt, lines 21-26
 sealed interface PingState {
     object Idle : PingState
     object Loading : PingState
@@ -85,13 +87,13 @@ sealed interface PingState {
 }
 ```
 
-Backup e Restore sono macchine a stati: un valore `Progress(steps, isFinished)` viene ri-emesso
-ad ogni transizione. `StepProgressDialog` (`ui/dialog/`) renderizza la lista corrente. Il
-protocollo completo è in [09 — Integrazioni esterne](09-external-integrations.md);
-l'orchestrazione sta in `SettingsViewModel.performBackup()` (righe 173-223) e `performRestore()`
-(righe 225-274).
+I flussi di `Backup` / `Restore` sono macchine a stati: un valore `Progress(steps, isFinished)`
+viene riemesso man mano che ogni step transita. `StepProgressDialog` (`ui/dialog/`) renderizza la
+lista corrente. Il protocollo completo è descritto in [09 — Integrazioni Esterne](09-external-integrations.md);
+la logica di orchestrazione vive in `SettingsViewModel.performBackup()` (righe 173-223) e
+`performRestore()` (righe 225-274).
 
-`init { … }` (righe 87-95) imposta il locale al primo avvio:
+`init { … }` (righe 87-95) inizializza il locale al primo avvio:
 
 ```kotlin
 init {
@@ -107,13 +109,14 @@ init {
 
 ## `ReportsViewModel`
 
-Tiene tre `StateFlow` di filtro (veicolo, anno, mese) e un `state: StateFlow<…>` aggregato che si
-ricomputa quando un qualsiasi filtro cambia, combinando i tre con `combine` e chiamando il
-repository giusto. L'azione `toggleCluster` espande/comprime i raggruppamenti dei chart.
+Mantiene tre `StateFlow` di filtri (veicolo, anno, mese) e un `state: StateFlow<…>` aggregato che
+si ricalcola ogni volta che uno qualsiasi dei filtri cambia, combinando tutti e tre con `combine`
+e dirottando verso la chiamata di repository appropriata. L'azione `toggleCluster` espande/comprime
+i raggruppamenti dei grafici sulla schermata.
 
-## Eventi di salvataggio
+## Eventi di esito di salvataggio
 
-`SaveRecordResult` (`ui/viewmodel/SaveRecordResult.kt`) è una gerarchia sealed usata dai VM di
-rifornimenti e manutenzioni per riportare errori di validazione ai loro dialog (es. "il
-contachilometri deve essere ≥ ultimo rifornimento"). Viaggia come `SharedFlow`, così i dialog
-reagiscono solo a esiti freschi e non a quelli replayati dopo una rotazione.
+`SaveRecordResult` (`ui/viewmodel/SaveRecordResult.kt`) è una gerarchia sealed usata dai ViewModel
+di refuel e service per riportare ai propri dialog gli errori di validazione (per esempio
+"l'odometro deve essere ≥ rispetto all'ultimo rifornimento"). Viaggia come `SharedFlow`, così i
+dialog reagiscono solo a esiti freschi e non a esiti stantii rieseguiti dopo una rotazione.

@@ -2,125 +2,125 @@
 
 > Vedi anche: tutti i capitoli.
 
-Termini specifici di Kotlin, Android, Jetpack Compose, Room, Coroutines e del resto dello stack
-— spiegati per uno sviluppatore proveniente da un'altra famiglia di linguaggi/framework.
+Termini specifici di Kotlin, Android, Jetpack Compose, Room, coroutine e del resto dello stack —
+spiegati per uno sviluppatore che proviene da un'altra famiglia di linguaggi/framework.
 
 ## Linguaggio Kotlin
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| `data class` | Classe il cui scopo principale è contenere valori; il compilatore sintetizza `equals`, `hashCode`, `copy`, `toString`. ≈ record Java, record C#, case class Scala. |
-| `sealed class` / `sealed interface` | Tipo con un set chiuso di sottotipi noto a compile-time. Permette al compilatore di verificare l'esaustività dei `when`. ≈ discriminated union, `enum` Rust. |
-| `object` (dichiarazione) | Singleton — esattamente un'istanza. Usato per servizi stateless e come case-object di sealed hierarchy. |
-| `companion object` | Contesto "statico" della classe. Ospita factory, costanti, l'accesso al singleton (`AppDatabase.getInstance`). |
-| `suspend fun` | Funzione che può sospendere la coroutine chiamante; non bloccante. ≈ `async` in C#/JS. |
-| `Flow<T>` | Stream asincrono freddo. Il producer parte solo quando un collector si abbona. ≈ `Observable` RxJava, `IObservable<T>`. |
-| `StateFlow<T>` | `Flow` caldo che ha sempre un valore corrente e lo replaya ai nuovi subscriber. ≈ `BehaviorSubject`. |
-| `SharedFlow<T>` | `Flow` caldo per eventi una tantum; nessun replay di default. ≈ `PublishSubject`. |
-| `MutableStateFlow` / `MutableSharedFlow` | Varianti scrivibili tenute `private`; esposte pubblicamente come tipo base read-only. |
-| `runCatching { … }` | Try-block che restituisce `Result<T>` invece di lanciare. ≈ `try`/`catch` ridotti a un valore. |
-| `by lazy { … }` | Property delegate che computa il valore al primo accesso e lo cacha. |
-| `by` (delegate) | Sintassi di delegation generica — il lato destro gestisce get/set. Usata da `preferencesDataStore`, `rememberSaveable`, … |
-| `::method` | *Function reference* — method handle passabile come valore `() -> Unit`. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| `data class` | Classe pensata per trasportare valori; il compilatore genera `equals`, `hashCode`, `copy`, `toString`. Equivale ai record di Java/C# o alle case class di Scala. |
+| `sealed class` / `sealed interface` | Tipo con un insieme chiuso di sottotipi noti già a compile time. Permette al compilatore di verificare che un `when` copra tutti i casi. Concetto vicino alle discriminated union o agli `enum` di Rust. |
+| `object` (dichiarazione) | Singleton: esiste una sola istanza. Usato per servizi senza stato e come case-object delle gerarchie sealed. |
+| `companion object` | Contesto "quasi statico" di una classe. Ospita factory, costanti e l'accessor del singleton (`AppDatabase.getInstance`). |
+| `suspend fun` | Funzione che può sospendere la coroutine chiamante finché non ha un risultato; non bloccante. Concettualmente come l'`async` di C#/JS. |
+| `Flow<T>` | Stream asincrono "freddo" di valori. I producer restano sospesi finché un collector non si iscrive. Affine a `Observable` di RxJava o `IObservable<T>`. |
+| `StateFlow<T>` | `Flow` "caldo" che mantiene sempre l'ultimo valore e lo replica ai nuovi subscriber. Affine al `BehaviorSubject` di RxJava. |
+| `SharedFlow<T>` | `Flow` "caldo" per eventi one-shot; per default senza replay. Affine a `PublishSubject`. |
+| `MutableStateFlow` / `MutableSharedFlow` | Varianti scrivibili: tenute `private` ed esposte all'esterno solo come base type in sola lettura. |
+| `runCatching { … }` | Blocco che restituisce un `Result<T>` invece di lanciare. Una specie di `try`/`catch` ridotto a un valore. |
+| `by lazy { … }` | Property delegate che calcola il valore al primo accesso e poi lo memorizza. |
+| `by` (delegate) | Sintassi generale di delega: l'oggetto a destra gestisce get/set. Usata da `preferencesDataStore`, `rememberSaveable`, ecc. |
+| `::method` | *Function reference*: un riferimento a metodo che si può passare in giro come valore `() -> Unit`. |
 | `?` dopo un tipo | Marca il tipo come nullable (es. `String?` può contenere `null`). |
-| `when (x) { … }` | Switch con pattern matching. Esaustivo se usato come espressione su tipi sealed. |
-| `value?.let { it }` | "Se non null, esegui questo blocco con `it` legato al valore." Combina null-check e binding scoped. |
+| `when (x) { … }` | Costrutto di pattern matching. Quando lo si usa come espressione su tipi sealed, deve coprire tutti i casi. |
+| `value?.let { it }` | "Se non è null, esegui questo blocco con `it` legato al valore". Combina null check e binding locale. |
 
 ## Coroutine
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| Coroutine | Computazione sospendibile, molto più leggera di un thread. Tante coroutine condividono un singolo thread. |
-| `viewModelScope` | `CoroutineScope` legato al ciclo di vita del ViewModel; cancella le sue coroutine quando il VM viene distrutto. |
-| `Dispatchers.IO` | Pool di thread adatto a I/O bloccante (rete, disco). Le coroutine non bloccano il main. |
-| `flatMapLatest` | Quando la sorgente emette un nuovo valore, cancella il `Flow` downstream precedente e si abbona al nuovo. |
-| `combine` | Combina i valori più recenti di più `Flow` in uno. |
-| `stateIn(scope, started, initial)` | Converte un `Flow` freddo in `StateFlow` caldo condiviso fra collector. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| Coroutine | Computazione sospendibile, molto più leggera di un thread. Tante coroutine possono condividere lo stesso thread. |
+| `viewModelScope` | `CoroutineScope` legato al ciclo di vita del ViewModel: cancella le sue coroutine quando il VM viene scartato. |
+| `Dispatchers.IO` | Pool di thread adatto a I/O bloccante (rete, disco). Le coroutine eseguite qui non bloccano il main thread. |
+| `flatMapLatest` | Quando la sorgente emette un nuovo valore, annulla il `Flow` a valle precedente e passa al nuovo. |
+| `combine` | Combina i valori più recenti di più `Flow` in uno solo. |
+| `stateIn(scope, started, initial)` | Trasforma un `Flow` "freddo" in uno `StateFlow` "caldo" condiviso fra collector. |
 
-## Android & lifecycle
+## Android e ciclo di vita
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| `Activity` | Punto d'ingresso gestito dall'OS; più o meno "una finestra". `MainActivity` è l'unica qui. |
-| `Application` | Oggetto a livello di processo passato al costruttore di `AndroidViewModel`; sopravvive a qualsiasi Activity. |
-| `Context` | Handle all'ambiente di app/Activity per accedere ai servizi di sistema e alle risorse. |
-| `AndroidViewModel` | ViewModel che ha accesso al `Application` context. |
-| `LocaleManager` | API Android 13+ per impostare locale per-app senza riavviare l'OS. |
-| `LocaleList` | Lista ordinata delle lingue preferite supportate. |
-| `BuildConfig` | Classe auto-generata a build-time; espone `VERSION_NAME`, `DEBUG`, … |
-| `R.string.foo` / `R.drawable.bar` | Riferimenti tipo-safe alle risorse in `app/src/main/res/`. |
-| `@StringRes` / `@DrawableRes` | Annotation lint che vincolano un `Int` a essere un ID di risorsa. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| `Activity` | Punto d'ingresso dell'app gestito dall'OS; in pratica "una finestra". Qui c'è solo `MainActivity`. |
+| `Application` | Oggetto a livello di processo passato ai costruttori `AndroidViewModel`; sopravvive a qualunque Activity. |
+| `Context` | Maniglia all'ambiente dell'app/Activity, usata per accedere a servizi di sistema e risorse. |
+| `AndroidViewModel` | ViewModel che ha accesso al `Context` dell'`Application`. |
+| `LocaleManager` | API Android 13+ per impostare le lingue per singola app senza riavviare il sistema. |
+| `LocaleList` | Lista ordinata di preferenza delle lingue supportate dall'app. |
+| `BuildConfig` | Classe generata a build-time; espone `VERSION_NAME`, `DEBUG`, ecc. |
+| `R.string.foo` / `R.drawable.bar` | Riferimenti type-safe alle risorse in `app/src/main/res/`. |
+| `@StringRes` / `@DrawableRes` | Annotazioni di lint che vincolano un `Int` a essere l'ID di una risorsa string/drawable. |
 
 ## Jetpack Compose
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| Composable | `@Composable fun` che emette UI quando chiamata da un altro Composable. ≈ component funzionale React. |
-| `setContent { … }` | Monta l'albero Compose come content dell'Activity. |
-| `remember { … }` | Cache di un valore fra ricomposizioni. ≈ `useMemo`. |
-| `rememberSaveable { … }` | Come `remember`, ma persistito attraverso i cambi di configurazione via `Bundle`. |
-| `mutableStateOf(x)` | Holder reattivo; leggerlo in un Composable lo abbona ai cambi. |
-| `LaunchedEffect(key) { … }` | Esegue una coroutine quando `key` cambia (e una volta alla prima composizione). ≈ `useEffect([key])`. |
-| `collectAsState()` | Si abbona a uno `StateFlow`/`Flow` da un Composable, restituendo `State<T>`. |
-| `collectAsLazyPagingItems()` | Stessa idea ma per `Flow<PagingData<T>>`; restituisce `LazyPagingItems<T>` consumabile da `LazyColumn`. |
-| `LazyColumn` / `LazyRow` | Lista in stile Recycler. ≈ lista virtualizzata React. |
-| `NavigationSuiteScaffold` | Scaffold Material 3 che sceglie automaticamente bottom bar / nav rail / drawer in base alla dimensione. |
-| `viewModel()` | Helper Composable che restituisce il ViewModel scoped al più vicino `ViewModelStoreOwner`. |
-| `Modifier` | Catena immutabile di istruzioni di layout/visual applicate a un Composable. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| Composable | Una `@Composable fun` che, chiamata da un'altra Composable, emette UI. Affine a un function component di React. |
+| `setContent { … }` | Monta un albero Compose come contenuto dell'Activity. |
+| `remember { … }` | Memorizza un valore attraverso le ricomposizioni. Affine a `useMemo`. |
+| `rememberSaveable { … }` | Come `remember`, ma persistente anche attraverso i configuration change tramite `Bundle`. |
+| `mutableStateOf(x)` | Contenitore reattivo: leggerlo dentro una Composable iscrive quella Composable ai suoi cambiamenti. |
+| `LaunchedEffect(key) { … }` | Esegue una coroutine al cambio della key (e una prima volta alla prima composizione). Affine a `useEffect([key])`. |
+| `collectAsState()` | Da una Composable iscrive a uno `StateFlow` / `Flow` restituendo uno `State<T>`. |
+| `collectAsLazyPagingItems()` | Stesso concetto, ma per `Flow<PagingData<T>>`; restituisce un `LazyPagingItems<T>` consumabile da `LazyColumn`. |
+| `LazyColumn` / `LazyRow` | Lista in stile recycler per Compose. Affine a una virtualised list di React. |
+| `NavigationSuiteScaffold` | Scaffold Material 3 che sceglie automaticamente bottom bar, nav rail o drawer in base alla dimensione dello schermo. |
+| `viewModel()` | Helper Composable che restituisce il ViewModel associato al `ViewModelStoreOwner` più vicino. |
+| `Modifier` | Catena immutabile di istruzioni di layout/visuali applicate a una Composable. |
 
 ## Room (persistenza)
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| `@Entity` | Dichiara una classe come riga di una tabella SQLite. |
-| `@Dao` | Marca un'interfaccia che Room implementa con binding SQL generati. |
-| `@Query("…")` | SQL scritta a mano con validazione a compile-time. |
-| `@TypeConverter` | Metodo che converte fra un tipo Kotlin non nativo Room e un tipo SQL primitivo. |
-| `PagingSource<Int, T>` | Sorgente per Paging 3; carica le pagine on-demand. |
-| `withTransaction { … }` | Esegue un blocco di coroutine dentro una transazione SQLite. |
-| Migration `(N, N+1)` | Blocco di `db.execSQL(...)` che descrive come aggiornare lo schema dalla versione N a N+1. |
-| KSP | Kotlin Symbol Processing — plugin del compilatore che esegue l'annotation processor di Room a build-time. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| `@Entity` | Dichiara che una classe rappresenta una riga di una tabella SQLite. |
+| `@Dao` | Marca un'interfaccia le cui funzioni vengono implementate da Room con bind SQL generati. |
+| `@Query("…")` | SQL scritto a mano con validazione a compile time. |
+| `@TypeConverter` | Metodo che converte fra un tipo Kotlin non gestito nativamente da Room e un tipo SQL primitivo. |
+| `PagingSource<Int, T>` | Fonte di verità per Paging 3; carica le pagine on demand. |
+| `withTransaction { … }` | Esegue un blocco di coroutine all'interno di una singola transazione SQLite. |
+| Migration `(N, N+1)` | Un blocco di `db.execSQL(...)` che descrive come passare dallo schema versione N a N+1. |
+| KSP | Kotlin Symbol Processing: plugin del compilatore che esegue a build-time l'annotation processor di Room. |
 
 ## Paging 3
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| `Pager` | Builder che incarta una factory di `PagingSource` ed espone un `Flow<PagingData<T>>`. |
-| `PagingConfig(pageSize, …)` | Parametri di prefetch e dimensione pagina. |
-| `PagingData<T>` | Sequenza di pagine caricate lazy. Non è una lista — va collezionata in `LazyPagingItems`. |
-| `cachedIn(scope)` | Mantiene vive le pagine caricate fra le ri-collezioni dentro `scope`. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| `Pager` | Builder che incapsula una factory di `PagingSource` ed espone un `Flow<PagingData<T>>`. |
+| `PagingConfig(pageSize, …)` | Parametri che regolano prefetch e dimensione della pagina. |
+| `PagingData<T>` | Sequenza di pagine caricate in modo lazy. Non è una lista: va raccolta in un `LazyPagingItems`. |
+| `cachedIn(scope)` | Mantiene in vita le pagine già caricate attraverso più collezioni nello stesso `scope`. |
 
 ## Networking
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| Retrofit | Client HTTP tipato — dichiari gli endpoint come `interface`, ti viene generata l'implementazione. |
-| OkHttp | Trasporto HTTP sotto a Retrofit; supporta interceptor. |
-| Interceptor | Funzione che vede e può riscrivere ogni request/response (qui per iniettare `x-api-key`). |
-| Gson | Mapper JSON ⇆ oggetti Java/Kotlin. Customizzato qui con un adapter per `LocalDate`. |
-| `Response<T>` | Wrapper Retrofit che espone status HTTP + body parsato, senza lanciare su non-2xx. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| Retrofit | Client HTTP tipizzato: si dichiarano gli endpoint come `interface` e si ottiene un'implementazione generata. |
+| OkHttp | Trasporto HTTP sottostante usato da Retrofit; supporta gli interceptor. |
+| Interceptor | Funzione che vede e può riscrivere ogni request/response (qui per iniettare l'`x-api-key`). |
+| Gson | Mapper JSON ⇆ oggetti Java/Kotlin. Personalizzato qui con un adapter per `LocalDate`. |
+| `Response<T>` | Wrapper di Retrofit che espone status HTTP e body parsato, invece di lanciare un'eccezione sul non-2xx. |
 
 ## DataStore
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| DataStore Preferences | Storage moderno key-value basato su Protocol Buffers; transazionale, osservabile come `Flow`. |
-| `preferencesDataStore(name)` | Property delegate che crea un `DataStore<Preferences>` per `Context`. |
-| `intPreferencesKey(name)` ecc. | Chiavi tipate per leggere/scrivere valori. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| DataStore Preferences | Storage moderno chiave-valore basato su Protocol Buffers; transazionale e osservabile come `Flow`. |
+| `preferencesDataStore(name)` | Property delegate che crea un `DataStore<Preferences>` per ciascun `Context`. |
+| `intPreferencesKey(name)` ecc. | Chiavi tipizzate usate per leggere e scrivere i valori. |
 
 ## Theming
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| Material 3 | Ultimo sistema Material Design (Material You). |
-| `colorSeed` | Singolo colore da cui si deriva una palette Material 3 completa. |
-| material-kolor | Libreria di terze parti che fa la derivazione seed → palette. |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| Material 3 | Versione più recente del design system Material (alias Material You). |
+| `colorSeed` | Singolo colore da cui viene derivata l'intera palette Material 3. |
+| material-kolor | Libreria di terze parti che esegue la derivazione seed → palette. |
 
 ## Build
 
-| Termine | Significato in linguaggio piano |
-|---------|--------------------------------|
-| Gradle | Build tool del mondo JVM usato dai progetti Android. |
-| Catalogo versioni (`libs.versions.toml`) | Dichiarazioni centralizzate, nominate, di coordinate e versioni di dipendenze. |
-| AGP (Android Gradle Plugin) | Plugin che insegna a Gradle a buildare app Android. |
-| BOM (Bill of Materials) | Pseudo-artifact che pinata un set coerente di versioni per librerie correlate (usato per Compose). |
+| Termine | Significato in parole semplici |
+|---------|-------------------------------|
+| Gradle | Tool di build del mondo JVM, usato dai progetti Android. |
+| Version catalogue (`libs.versions.toml`) | Dichiarazione centralizzata e nominata di coordinate e versioni delle dipendenze. |
+| AGP (Android Gradle Plugin) | Plugin che insegna a Gradle come compilare app Android. |
+| BOM (Bill of Materials) | Pseudo-artefatto che fissa un set coerente di versioni per librerie collegate (qui usato per Compose). |

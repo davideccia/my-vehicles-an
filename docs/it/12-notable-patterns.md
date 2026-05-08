@@ -1,14 +1,14 @@
-# 12 — Pattern notevoli
+# 12 — Pattern ricorrenti
 
-> Vedi anche: [05 — Persistenza & Repository](05-persistence-repository.md), [06 — Flusso dei dati](06-data-flow.md), [08 — ViewModel](08-viewmodels.md).
+> Vedi anche: [05 — Persistenza e repository](05-persistence-repository.md), [06 — Flusso dei dati](06-data-flow.md), [08 — ViewModel](08-viewmodels.md).
 
-Idiomi che chi entra nel codice dovrebbe riconoscere. Singolarmente piccoli ma portanti per
-l'intero progetto.
+Idiomi che chi si avvicina al codice per la prima volta dovrebbe riconoscere. Presi singolarmente
+sono piccoli, ma reggono buona parte del progetto.
 
 ## 1. Dependency injection manuale
 
-**Niente framework DI**. I ViewModel costruiscono i propri repository da
-`AppDatabase.getInstance(app)` nel costruttore:
+**Non c'è alcun framework di DI**. Ogni ViewModel costruisce i propri repository nel costruttore a
+partire da `AppDatabase.getInstance(app)`:
 
 ```kotlin
 class VehicleViewModel(app: Application) : AndroidViewModel(app) {
@@ -17,19 +17,19 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
 }
 ```
 
-Perché funziona qui: ci sono sette ViewModel e un solo database; il wiring entra in un
-costruttore. Hilt o Koin aggiungerebbero boilerplate senza ritorno.
+Perché funziona qui: ci sono sette ViewModel e un solo database; il cablaggio entra comodamente nel
+costruttore. Hilt o Koin aggiungerebbero boilerplate senza un vero ritorno.
 
-Trade-off: testare un ViewModel in isolamento richiede un fake `Application` e un Room
-in-memory, non un fake repository — non c'è seam di constructor-injection.
+Compromesso: testare un ViewModel in isolamento richiede una `Application` fittizia e un Room
+in-memory invece di un repository fake — non c'è una giuntura di constructor injection.
 
-## 2. Integrità referenziale applicata dall'app (no FK)
+## 2. Integrità referenziale gestita dall'app (niente FK)
 
-Gli schemi omettono completamente i `FOREIGN KEY` (vedi [`DB.md`](../../DB.md)). La sicurezza
-delle eliminazioni è nel ViewModel:
+Gli schemi non dichiarano alcun `FOREIGN KEY` (vedi [`DB.md`](../../DB.md)). La sicurezza nelle
+cancellazioni è quindi responsabilità del ViewModel:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, righe 44-51
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
         refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)
@@ -40,25 +40,25 @@ fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
 }
 ```
 
-L'utente riceve un errore tipato che dice *quale* tabella blocca la cancellazione, invece di un
-errore SQLite opaco. Lo stesso approccio permette al restore di droppare le tabelle in qualsiasi
-ordine.
+L'utente riceve un errore tipizzato che indica *quale* tabella sta bloccando la cancellazione,
+invece di un opaco constraint error di SQLite. Lo stesso approccio permette al flusso di restore di
+svuotare le tabelle in qualunque ordine senza dover combattere contro le regole di cascade.
 
-## 3. `StateFlow` per stato, `SharedFlow` per eventi
+## 3. `StateFlow` per lo stato, `SharedFlow` per gli eventi
 
 | Concetto | Tipo | Comportamento |
-|----------|------|---------------|
-| Stato continuo (settings, filtro, lista) | `StateFlow<T>` | Ha sempre un valore; i nuovi subscriber ricevono il più recente. |
-| Evento una tantum (errore, esito salvataggio) | `SharedFlow<T>` | Nessun replay — emette una volta, droppa se non c'è subscriber. |
+|----------|------|----------------|
+| Stato continuo (impostazioni, filtro, lista) | `StateFlow<T>` | Ha sempre un valore; i nuovi subscriber ricevono l'ultimo. |
+| Evento one-shot (errore di delete, esito di salvataggio) | `SharedFlow<T>` | Nessun replay — emette una volta sola, scarta se non c'è subscriber. |
 
-Convenzione universale nel codice. `MutableStateFlow` / `MutableSharedFlow` sono privati, esposti
-in lettura come tipo base.
+La convenzione è applicata ovunque nel codice. `MutableStateFlow` / `MutableSharedFlow` restano
+privati, mentre la versione pubblica è la base type a sola lettura.
 
-## 4. Gerarchie sealed per state machine tipate
+## 4. Gerarchie sealed per macchine a stati tipizzate
 
-Gli stati multi-step (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`,
+Gli stati a più passi (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`,
 `DeleteVehicleError`, `SaveRecordResult`) sono modellati come gerarchie `sealed interface` /
-`sealed class`. Il compilatore Kotlin obbliga ogni `when` a coprire tutti i casi:
+`sealed class`. Il compilatore Kotlin obbliga così ogni `when` a coprire tutti i casi:
 
 ```kotlin
 when (state) {
@@ -70,20 +70,21 @@ when (state) {
 }
 ```
 
-Cattura "ho aggiunto un nuovo stato ma ho dimenticato di renderizzarlo" a compile-time.
+Così "ho aggiunto un nuovo stato ma ho dimenticato di renderizzarlo" diventa un errore di
+compilazione.
 
-## 5. Filtro via `flatMapLatest` su uno `StateFlow`
+## 5. Filtraggio con `flatMapLatest` su uno `StateFlow`
 
-Per far seguire reattivamente un dropdown a una lista paginata:
+Per far reagire una lista paginata a un dropdown di filtro:
 
 ```text
 StateFlow<String?> filter ──flatMapLatest──▶ Repository.getAllPaged(filter) ──▶ Flow<PagingData>
 ```
 
-`flatMapLatest` cancella il `Flow` downstream precedente quando arriva un nuovo filtro. Paging
-ricarica trasparentemente la pagina 0.
+`flatMapLatest` annulla il `Flow` a valle precedente ogni volta che arriva un nuovo filtro.
+L'infrastruttura di Paging si occupa in modo trasparente di richiedere di nuovo la pagina 0.
 
-## 6. Paging via `Pager` + `cachedIn(viewModelScope)`
+## 6. Paginazione con `Pager` + `cachedIn(viewModelScope)`
 
 ```kotlin
 val refuels: Flow<PagingData<VehicleRefuel>> =
@@ -92,47 +93,49 @@ val refuels: Flow<PagingData<VehicleRefuel>> =
     }.cachedIn(viewModelScope)
 ```
 
-`cachedIn` è *necessario* ogni volta che il ViewModel ri-emette dati paginati: senza, ogni
-ricreazione dell'Activity (rotazione, cambio locale) perde le pagine già caricate.
+`cachedIn` è *necessario* ogni volta che il ViewModel ri-emette dati paginati: senza di esso ogni
+ricreazione dell'Activity (rotazione, cambio lingua) farebbe perdere tutte le pagine già caricate.
 
-## 7. Single Activity, single Compose tree, no `NavController`
+## 7. Singola Activity, singolo albero Compose, niente `NavController`
 
-Niente Jetpack Navigation, niente nav graph, niente deep link. Il tab corrente è solo un
-`var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }` e un
-banale `when` (`MainActivity.kt:86, 120-174`). Basta perché:
+Niente Jetpack Navigation, niente nav graph, niente deep link. La tab corrente è un singolo
+`var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }` con un
+semplice `when` (`MainActivity.kt:86, 120-174`). Basta perché:
 
-- ogni "destinazione" è una tab top-level — non ci sono dettagli con back-stack;
-- gli add/edit sono *dialog*, non schermate, quindi nessuna gestione di back-stack.
+- Ogni "destinazione" è una tab di primo livello — non ci sono schermate di dettaglio con un proprio
+  back stack.
+- I flussi di aggiunta/modifica sono *dialog*, non schermate: non serve gestire un back stack.
 
-## 8. Callback giù, stato su
+## 8. Callback verso il basso, stato verso l'alto
 
-Le schermate non vedono mai i ViewModel; ricevono callback `(...) -> Unit` e input `Flow<T>` /
-`StateFlow<T>` dal parent (`MyVehiclesApp`). Le schermate diventano banalmente Previewable e il
-wiring è auditabile in un singolo file.
+Le schermate non vedono mai i ViewModel: ricevono callback `(...) -> Unit` e input `Flow<T>` /
+`StateFlow<T>` dal proprio parent (`MyVehiclesApp`). In questo modo le schermate sono banalmente
+previewabili e il cablaggio resta verificabile in un singolo file.
 
-## 9. Form dialog come Composable autosufficienti
+## 9. Dialog di form come Composable autosufficienti
 
-Ogni dialog di form fa `remember` del proprio draft e emette l'entità completa solo via
-`onConfirm(...)`. Il parent toggla un `var dialog: Dialog? by remember { … }` per mostrare/nascondere.
-Niente "form ViewModel".
+Ogni dialog di form gestisce il proprio stato di bozza con `remember` ed emette l'entità completata
+solo tramite `onConfirm(...)`. La schermata parent si limita a togglare un flag
+`var dialog: Dialog? by remember { … }` per mostrare/nascondere il dialog. Non c'è alcun pattern di
+"ViewModel del form".
 
-## 10. Backup/restore in un solo `withTransaction`
+## 10. Backup e restore in un unico blocco `withTransaction`
 
-Il restore truncata e re-inserisce cinque tabelle in ordine di dipendenza, tutto incartato in
-`db.withTransaction { … }` (`BackupRepository.kt:68-80`). Un fallimento ovunque rolla indietro
-tutto, quindi lo stato a metà non può materializzarsi sul disco. Insieme al punto 2, permette
-all'app di stare senza FK a livello DB rimanendo sicura.
+Il flusso di restore svuota e reinserisce cinque tabelle nell'ordine corretto di dipendenza, il
+tutto dentro `db.withTransaction { … }` (`BackupRepository.kt:68-80`). Un fallimento in qualsiasi
+punto fa rollback di tutto, quindi su disco non può esistere uno stato semi-importato. Insieme al
+punto 2, è ciò che permette all'app di funzionare bene anche senza FK a livello di database.
 
-## 11. Istanza Retrofit per chiamata
+## 11. Istanza di Retrofit per chiamata
 
-`BackupRepository.buildService(baseUrl, apiKey)` costruisce un nuovo `Retrofit` ad ogni chiamata.
-URL e API key sono in user settings e possono cambiare in qualsiasi momento, mentre il `baseUrl`
-di Retrofit è immutabile. Il costo (un build di Gson + OkHttp) è trascurabile per un'azione
-manuale.
+`BackupRepository.buildService(baseUrl, apiKey)` costruisce un nuovo `Retrofit` per ogni chiamata.
+URL e API key risiedono nelle preferenze utente e possono cambiare in qualsiasi momento, mentre il
+`baseUrl` di Retrofit è immutabile. Il costo (creare un Gson e un OkHttp) è trascurabile per
+un'azione che l'utente innesca manualmente.
 
-## 12. Cambio locale via `LocaleManager`
+## 12. Cambio lingua tramite `LocaleManager`
 
-L'app non si riavvia da sola al cambio lingua; chiede alla piattaforma di switchare via
-`localeManager.applicationLocales = LocaleList.forLanguageTags(tag)` (`MainActivity.kt:76-83`).
-Android ricrea l'Activity con il nuovo locale e l'app prende `res/values-it/`, `res/values-en/`,
-ecc. trasparentemente.
+L'app non si riavvia da sola quando l'utente cambia lingua: chiede invece alla piattaforma di
+cambiare con `localeManager.applicationLocales = LocaleList.forLanguageTags(tag)`
+(`MainActivity.kt:76-83`). Android ricrea l'Activity con la nuova lingua e l'app preleva
+trasparentemente da `res/values-it/`, `res/values-en/`, ecc.

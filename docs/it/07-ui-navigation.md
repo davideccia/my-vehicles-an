@@ -1,15 +1,15 @@
-# 07 — UI & Navigazione
+# 07 — UI e Navigazione
 
-> Vedi anche: [06 — Flusso dei dati](06-data-flow.md), [08 — ViewModel](08-viewmodels.md), [10 — Configurazione & Settings](10-configuration-env.md).
+> Vedi anche: [06 — Flusso dei Dati](06-data-flow.md), [08 — ViewModel](08-viewmodels.md), [10 — Configurazione e Impostazioni](10-configuration-env.md).
 
-La UI è **100% Jetpack Compose** (≈ toolkit UI dichiarativo, simile a React o SwiftUI: funzioni
-chiamate *Composable* descrivono cosa disegnare dato lo stato corrente). Non c'è alcun layout XML
-in `res/layout/` — solo splash, drawable e tema.
+La UI è **al 100% Jetpack Compose** (un toolkit dichiarativo per UI, simile a React o SwiftUI:
+funzioni chiamate *Composable* descrivono cosa disegnare a partire dallo stato corrente). Non c'è
+alcun file di layout XML in `res/layout/` — solo splash, drawable e temi.
 
-## Single Activity
+## Activity unica
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 41-50
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 41-50
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -22,16 +22,17 @@ class MainActivity : ComponentActivity() {
 }
 ```
 
-`installSplashScreen()` rispetta l'API splash di sistema (Android 12+); `enableEdgeToEdge()`
-disegna sotto le system bar; `setContent { … }` monta l'albero Compose. Tutto qui.
+`installSplashScreen()` rispetta l'API di splash di sistema (Android 12+); `enableEdgeToEdge()`
+permette ai contenuti di disegnarsi sotto le barre di sistema; `setContent { … }` monta l'albero
+Compose. Questo è tutto il codice lato piattaforma.
 
 ## Possesso dei ViewModel
 
-Tutti i ViewModel sono **creati una sola volta a livello Activity** come parametri default del
-Composable root, e passati per riferimento:
+Tutti i ViewModel sono **creati una sola volta a livello di Activity** come parametri di default
+del Composable radice, e passati per riferimento:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 63-72
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 63-72
 @Composable
 fun MyVehiclesApp(
     vehicleViewModel: VehicleViewModel = viewModel(),
@@ -44,16 +45,18 @@ fun MyVehiclesApp(
 )
 ```
 
-`viewModel()` è l'helper Compose che restituisce (o crea) un `AndroidViewModel` legato al più
-vicino `ViewModelStoreOwner` — qui, l'Activity. Essendo l'Activity l'unico owner, i ViewModel
-sopravvivono ai cambi di schermata e di configurazione (rotazione, cambio locale) gratuitamente.
+`viewModel()` è l'helper Compose che restituisce (o crea) un `AndroidViewModel` agganciato al più
+vicino `ViewModelStoreOwner` — qui l'Activity. Dato che l'Activity è l'unico owner, i ViewModel
+sopravvivono gratuitamente ai cambi di schermata e di configurazione (rotazione, cambio di
+locale).
 
 ## Navigazione: `NavigationSuiteScaffold`
 
-**Non c'è un `NavController`**. La navigazione è una sola `var currentDestination` più un `when`:
+**Non c'è alcun `NavController`.** La navigazione è una singola `var currentDestination` più un
+`when`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 86, 103-119
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 86, 103-119
 var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }
 …
 NavigationSuiteScaffold(
@@ -75,22 +78,22 @@ NavigationSuiteScaffold(
 }
 ```
 
-`NavigationSuiteScaffold` (componente Material 3 *adaptive*) sceglie automaticamente il
-container giusto:
+`NavigationSuiteScaffold` (componente *adattivo* di Material 3) sceglie automaticamente il
+contenitore giusto in base al dispositivo:
 
-| Form factor | Renderizza come |
-|-------------|-----------------|
-| Telefono (compact) | Bottom navigation |
-| Tablet (medium) | Side rail |
-| Schermo grande | Drawer permanente |
+| Form factor | Si presenta come |
+|-------------|-----------|
+| Telefono (compact) | Bottom navigation bar |
+| Tablet (medium) | Side rail laterale |
+| Schermo grande | Navigation drawer permanente |
 
-`rememberSaveable` (≈ `useState` di React ma persistito attraverso i cambi di configurazione via
-`Bundle`) mantiene il tab selezionato attraverso la rotazione.
+`rememberSaveable` (concettualmente lo `useState` di React, ma persistito attraverso i cambi di
+configurazione tramite `Bundle`) conserva la tab selezionata anche durante la rotazione.
 
 ### `AppDestinations`
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 52-61
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 52-61
 enum class AppDestinations(@StringRes val label: Int, @DrawableRes val icon: Int) {
     VEHICLES(R.string.nav_vehicles,  R.drawable.ic_car),
     REFUELS(R.string.nav_refuels,    R.drawable.ic_local_gas_station),
@@ -100,58 +103,59 @@ enum class AppDestinations(@StringRes val label: Int, @DrawableRes val icon: Int
 }
 ```
 
-`@StringRes` e `@DrawableRes` sono *annotation lint* di AndroidX che vincolano un `Int` a essere
-un ID di risorsa al compile time.
+`@StringRes` e `@DrawableRes` sono *annotazioni di lint AndroidX* che vincolano i valori `Int` ad
+essere ID di risorsa già a tempo di compilazione.
 
 ## Schermate
 
-Ogni tab corrisponde a un file in `ui/screen/`. Sono Composable puri e ricevono input via
-parametri — non leggono singleton né `LocalContext`.
+Ogni tab è mappata a un singolo file di schermata top-level sotto `ui/screen/`. Sono Composable
+puri e ricevono i propri input come parametri — non leggono mai singleton né `LocalContext`.
 
 | Tab | Schermata |
-|-----|-----------|
+|-----|--------|
 | `VEHICLES` | `VehiclesScreen.kt` |
 | `REFUELS` | `VehicleRefuelsScreen.kt` |
-| `SERVICES` | `VehicleServicesScreen.kt` (ospita sotto-schermate per *tipi*, *lista*, *promemoria*) |
+| `SERVICES` | `VehicleServicesScreen.kt` (ospita le sotto-schermate per *tipi di intervento*, *lista interventi*, *reminder*) |
 | `REPORTS` | `ReportsScreen.kt` |
 | `SETTINGS` | `SettingsScreen.kt` |
 
-`SERVICES` è l'unica che si dirama in più sotto-schermate sorelle
+La schermata `SERVICES` è l'unica che si dirama in più sotto-schermate fratelle
 (`VehicleServiceListScreen`, `VehicleServiceTypesScreen`, `VehicleServiceReminderListScreen`),
-selezionate via tab/segmented control all'interno della schermata stessa.
+selezionate tramite controlli a tab/segmented all'interno della schermata stessa.
 
 ## Dialog
 
-Tutte le form di add/edit e i confirm vivono in `ui/dialog/`:
+Tutti i flussi di add/edit e di conferma vivono in `ui/dialog/`:
 
 | Scopo | File |
-|-------|------|
-| Form (add/edit) | `VehicleFormDialog`, `VehicleRefuelFormDialog`, `VehicleServiceFormDialog`, `VehicleServiceTypeFormDialog`, `VehicleServiceReminderFormDialog` |
-| Conferme | `DeleteConfirmationDialog`, `RestoreConfirmDialog`, `SeedConfirmDialog` |
-| Progress | `StepProgressDialog` (usato dal backup/restore) |
-| Helper | `IconRegistry` (icone esposte nel form dei tipi) |
+|---------|-------|
+| Form dialog (add/edit) | `VehicleFormDialog`, `VehicleRefuelFormDialog`, `VehicleServiceFormDialog`, `VehicleServiceTypeFormDialog`, `VehicleServiceReminderFormDialog` |
+| Dialog di conferma | `DeleteConfirmationDialog`, `RestoreConfirmDialog`, `SeedConfirmDialog` |
+| Progress | `StepProgressDialog` (usato da backup/restore) |
+| Helper | `IconRegistry` (icone esposte nel form dei tipi di intervento) |
 
-Una form dialog è un Composable stateful (fa `remember` dei propri campi) che chiama indietro con
-l'entità completa al salvataggio, ed è dismissato dal parent. Il parent decide quale dialog è
-visibile tenendo un `var dialog: Dialog? by remember { … }`.
+Un form dialog è un Composable stateful (utilizza `remember` per i propri campi di bozza) che, al
+salvataggio, richiama il padre con un'entità completamente formata; viene chiuso dal padre
+stesso. Il padre decide quale dialog è visibile mantenendo un flag `var dialog: Dialog? by
+remember { … }`.
 
 ## Componenti, sezioni, tema
 
-- `ui/component/` — piccoli Composable riusabili. Notabili: `TankStatusBar` (renderizza
-  l'indicatore 0–100% del livello), `ReportCard`, `LabeledDropdown`, `StatusStepRow`.
-- `ui/section/` — sotto-blocchi di `SettingsScreen` estratti per leggibilità:
-  `BackupSection`, `ColorSeedSection`.
+- `ui/component/` — piccoli Composable riutilizzabili. Notevoli: `TankStatusBar` (renderizza
+  l'indicatore di livello carburante 0-100%), `ReportCard`, `LabeledDropdown`, `StatusStepRow`.
+- `ui/section/` — sotto-blocchi di `SettingsScreen` estratti per leggibilità: `BackupSection`,
+  `ColorSeedSection`.
 - `ui/theme/` — tema Material 3. `MyVehiclesTheme(colorSeed)` (`Theme.kt`) passa il seed alla
-  libreria **material-kolor**, che deriva una palette Material 3 completa da un singolo `Int`.
-  `PredefinedColors.kt` elenca i seed selezionabili dall'utente.
+  libreria **material-kolor** per derivare un'intera palette Material 3 a partire da un singolo
+  `Int`. `PredefinedColors.kt` elenca i seed selezionabili dall'utente.
 
 ## Gestione del locale
 
-Il locale è un'*impostazione utente*, non di sistema — il cambio lingua dentro l'app è gestito
-da:
+Il locale è una *impostazione utente*, non una di sistema: il cambio di lingua all'interno
+dell'app è supportato così:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 76-83
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 76-83
 LaunchedEffect(settings.locale) {
     val localeManager = context.getSystemService(LocaleManager::class.java)
     localeManager.applicationLocales = if (settings.locale.isEmpty()) {
@@ -162,8 +166,9 @@ LaunchedEffect(settings.locale) {
 }
 ```
 
-`LocaleManager` è l'API API 33+ per impostare locale per-app — Android ricrea l'Activity con il
-locale scelto, prendendo `res/values-it/strings.xml` ecc.
+`LocaleManager` è il modo previsto da API 33+ per impostare locale per-app: Android ricrea poi
+l'Activity con il locale scelto, prelevando il file `res/values-it/strings.xml` appropriato e così
+via.
 
-`LaunchedEffect(key)` (≈ `useEffect` di React keyed su `key`) rigira il blocco quando — e solo
-quando — `key` cambia.
+`LaunchedEffect(key)` (concettualmente lo `useEffect` di React con dipendenza `key`) riesegue il
+blocco ogni volta che `key` cambia — e solo allora.

@@ -1,15 +1,15 @@
-# 05 — Persistenza & Repository
+# 05 — Persistenza e Repository
 
-> Vedi anche: [04 — Modelli di dominio](04-domain-models.md), [06 — Flusso dei dati](06-data-flow.md), [`DB.md`](../../DB.md).
+> Vedi anche: [04 — Modelli di Dominio](04-domain-models.md), [06 — Flusso dei Dati](06-data-flow.md), [`DB.md`](../../DB.md).
 
-Lo stack di persistenza è **Room** sopra **SQLite**, paginato con **Paging 3** e wrappato da
-repository scritti a mano. Niente cache ORM, niente DI framework, niente FK constraint — tutte
-semplificazioni intenzionali.
+Lo stack di persistenza si basa su **Room** sopra **SQLite**, paginato con **Paging 3** e
+incapsulato da repository scritti a mano. Non c'è cache ORM, non c'è framework di DI, non ci sono
+vincoli di chiave esterna: tutte semplificazioni volute.
 
 ## `AppDatabase`
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, righe 93-117
+// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, lines 93-117
 @Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class,
                       VehicleService::class, VehicleServiceReminder::class],
           version = 5, exportSchema = false)
@@ -37,39 +37,42 @@ abstract class AppDatabase : RoomDatabase() {
 
 Note:
 
-- `companion object` (≈ il contesto "statico" di una classe Kotlin, simile ai `static` Java)
-  ospita il singleton. Il *double-checked locking* lo rende thread-safe.
-- Il DB è chiamato `myvehicles.db` e aperto sul context di applicazione, quindi vive quanto il
-  processo.
-- Lo schema è alla **versione 5**. Aggiungere un'entità o una colonna richiede di bumpare la
-  versione e aggiungere un `Migration(N, N+1)` accanto agli altri quattro (righe 21-91).
-- `exportSchema = false` evita di scrivere lo schema in JSON — coerente con il fatto che le
-  migrazioni non sono testate.
+- Il `companion object` (l'equivalente Kotlin del contesto statico di una classe, simile ai membri
+  `static` in Java) custodisce il singleton. Il *double-checked locking* mantiene `getInstance`
+  thread-safe.
+- Il database si chiama `myvehicles.db` ed è aperto sull'application context, quindi vive quanto
+  il processo.
+- Lo schema è attualmente alla **versione 5**. Aggiungere una nuova entità o colonna richiede di
+  incrementare il numero di versione e di aggiungere un oggetto `Migration(N, N+1)` accanto ai
+  quattro già presenti (righe 21-91).
+- `exportSchema = false` evita di scrivere il dump JSON dello schema in una cartella: scelta
+  appropriata per un'app che non testa le migrazioni con unit test.
 
 ## DAO
 
-I cinque DAO stanno in `data/local/dao/`. Ognuno è una `interface` Kotlin annotata con `@Dao`;
-Room genera l'implementazione a build-time. Condividono un piccolo vocabolario:
+I cinque DAO si trovano in `data/local/dao/`. Ognuno è un `interface` Kotlin annotato con `@Dao`:
+Room ne genera l'implementazione a tempo di build. Condividono un piccolo vocabolario:
 
-| Annotation | Effetto |
-|------------|---------|
-| `@Insert(onConflict = OnConflictStrategy.ABORT)` | Insert semplice — i duplicati lanciano. |
-| `@Insert(onConflict = OnConflictStrategy.REPLACE)` | Insert massivo usato dal `restore()`. |
-| `@Update` / `@Delete` | Match per chiave primaria. |
-| `@Query("…")` | SQL scritta a mano; tipi controllati a compile-time. |
+| Annotazione | Effetto |
+|------------|--------|
+| `@Insert(onConflict = OnConflictStrategy.ABORT)` | Insert semplice — i duplicati lanciano eccezione. |
+| `@Insert(onConflict = OnConflictStrategy.REPLACE)` | Insert in blocco usato da `restore()`. |
+| `@Update` / `@Delete` | Match sulla chiave primaria. |
+| `@Query("…")` | SQL scritto a mano; i tipi sono verificati a tempo di compilazione. |
 
-Tre forme di ritorno usate:
+Vengono utilizzate tre forme di ritorno:
 
-- `suspend fun … : T` — read/write una tantum, esegue su dispatcher IO (Coroutines, ≈ async/await
-  sulla JVM).
-- `Flow<T>` — stream osservabile che ri-emette quando le tabelle cambiano (≈ subscription SQL,
-  simile a un `Observable` RxJava).
-- `PagingSource<Int, T>` — alimenta Paging 3; carica le pagine on-demand mentre la UI scrolla.
+- `suspend fun … : T` — letture/scritture one-shot, eseguite sul dispatcher IO (Coroutines,
+  l'analogo di async/await sulla JVM).
+- `Flow<T>` — stream osservabile che ri-emette valori quando le tabelle sottostanti cambiano
+  (concettualmente una sottoscrizione SQL, simile a un `Observable` di RxJava).
+- `PagingSource<Int, T>` — alimenta la libreria Paging 3 caricando le pagine pigramente mentre la
+  UI scorre.
 
-Esempio — `VehicleRefuelDao` mescola tutto e tre più diverse proiezioni report:
+Esempio — `VehicleRefuelDao` mescola tutti e tre i casi più alcune proiezioni per i report:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/dao/VehicleRefuelDao.kt, righe 18-40
+// app/src/main/java/com/davideccia/myvehicles/data/local/dao/VehicleRefuelDao.kt, lines 18-40
 @Dao
 interface VehicleRefuelDao {
     @Query("SELECT * FROM vehicle_refuels WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId) ORDER BY date DESC")
@@ -89,24 +92,26 @@ interface VehicleRefuelDao {
 ```
 
 L'idioma `(:vehicleId IS NULL OR vehicle_id = :vehicleId)` è usato ovunque per rendere le query
-opzionalmente filtrabili passando `null`.
+filtrabili in modo opzionale passando `null`.
 
-### Metodi DAO bulk dedicati al backup/restore
+### Metodi DAO bulk riservati al backup/restore
 
-Ogni DAO entità espone anche:
+Ogni DAO di entità espone inoltre:
 
-- `suspend fun backupData(): List<T>` — dump completo, usato da `BackupRepository.backup()`.
-- `suspend fun deleteAll()` — truncate, usato all'inizio del `restore()`.
-- `suspend fun insertAll(items: List<T>)` con `REPLACE` — usato alla fine del `restore()`.
+- `suspend fun backupData(): List<T>` — dump completo della tabella, usato da
+  `BackupRepository.backup()`.
+- `suspend fun deleteAll()` — truncate della tabella, usato all'inizio di `restore()`.
+- `suspend fun insertAll(items: List<T>)` con conflitto `REPLACE` — usato alla fine di
+  `restore()`.
 
 ## Repository
 
-I repository stanno tra DAO e ViewModel. La maggior parte sono passa-passa; il loro valore è (a)
-incartare le `PagingSource` in un `Pager` e (b) dare al resto del codice un punto unico in cui
-sostituire le sorgenti dati.
+I repository stanno tra i DAO e i ViewModel. La maggior parte sono semplici pass-through; il loro
+valore è (a) avvolgere le chiamate `PagingSource` in un `Pager` e (b) offrire al resto del codice
+un unico punto in cui sostituire la fonte dati.
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/VehicleRepository.kt, righe 10-20
+// app/src/main/java/com/davideccia/myvehicles/data/repository/VehicleRepository.kt, lines 10-20
 class VehicleRepository(private val dao: VehicleDao) {
     fun getAllPaged(): Flow<PagingData<Vehicle>> =
         Pager(PagingConfig(pageSize = 7, initialLoadSize = 7)) { dao.getAllPaged() }.flow
@@ -119,33 +124,35 @@ class VehicleRepository(private val dao: VehicleDao) {
 }
 ```
 
-La page size è scelta repository per repository (es. `7` per i veicoli, più grande per
-rifornimenti e manutenzioni).
+Le dimensioni di pagina sono scelte per repository (ad esempio `7` per i veicoli, valori più
+grandi per rifornimenti e interventi).
 
-### Inventario repository
+### Inventario dei repository
 
-| Repository | DAO incartati | Metodi notevoli |
+| Repository | DAO incapsulati | Metodi degni di nota |
 |------------|---------------|-----------------|
 | `VehicleRepository` | `VehicleDao` | `getAllPaged()`, `getAll()`, CRUD |
 | `VehicleRefuelRepository` | `VehicleRefuelDao` | `getAllPaged(vehicleId?)` filtrato, `countByVehicleId()` |
-| `VehicleServiceRepository` | `VehicleServiceDao` | lista filtrata, proiezione max odometro |
-| `VehicleServiceTypeRepository` | `VehicleServiceTypeDao` | `Flow` lista completa, CRUD |
-| `VehicleServiceReminderRepository` | `VehicleServiceReminderDao` + DAO fratelli | promemoria + proiezioni necessarie alla UI |
-| `RefuelReportsRepository` | query report `VehicleRefuelDao` | KPI e grafici |
-| `ServiceReportsRepository` | query report `VehicleServiceDao` | totali manutenzione |
-| `BackupRepository` | tutti i 5 DAO + `BackupApiService` | trattato in [09 — Integrazioni esterne](09-external-integrations.md) |
+| `VehicleServiceRepository` | `VehicleServiceDao` | lista filtrata, proiezione del massimo dell'odometro |
+| `VehicleServiceTypeRepository` | `VehicleServiceTypeDao` | `Flow` con la lista completa, CRUD |
+| `VehicleServiceReminderRepository` | `VehicleServiceReminderDao` + DAO correlati | reminder e proiezioni richieste dalla UI |
+| `RefuelReportsRepository` | query di report di `VehicleRefuelDao` | KPI e grafici |
+| `ServiceReportsRepository` | query di report di `VehicleServiceDao` | totali sugli interventi |
+| `BackupRepository` | tutti e cinque i DAO + `BackupApiService` | trattato in [09 — Integrazioni Esterne](09-external-integrations.md) |
 
 ## Threading
 
-I metodi DAO `suspend` di Room dispatchano automaticamente su IO. I repository li ri-espongono,
-quindi non serve cambiare thread. I ViewModel lanciano in `viewModelScope` (≈ scope di coroutine
-legato alla vita del ViewModel, cancellato quando il ViewModel viene distrutto).
+I metodi `suspend` dei DAO di Room vengono dispatchati automaticamente sul context IO. I
+repository si limitano a riesporli, quindi non serve alcun ulteriore cambio di thread. I ViewModel
+lanciano il proprio lavoro su `viewModelScope` (uno scope di coroutine legato al ciclo di vita del
+ViewModel, che viene cancellato quando il ViewModel viene rilasciato).
 
 Le chiamate di `BackupRepository` forzano `Dispatchers.IO` dal ViewModel — vedi
-`SettingsViewModel` righe 146, 160, 181, 233, 277.
+`SettingsViewModel` alle righe 146, 160, 181, 233, 277.
 
 ## Il restore è transazionale
 
-`BackupRepository.restore()` incarta truncate-and-reload in `db.withTransaction { … }`
-(`BackupRepository.kt:68-80`) per garantire che un import fallito non lasci l'utente con un DB
-vuoto. Vedi [09 — Integrazioni esterne](09-external-integrations.md) per il razionale dell'ordinamento.
+`BackupRepository.restore()` racchiude la sequenza truncate + insert in `db.withTransaction { … }`
+(`BackupRepository.kt:68-80`), in modo che un import fallito non possa lasciare l'utente con un
+database vuoto. Vedi [09 — Integrazioni Esterne](09-external-integrations.md) per la motivazione
+completa dell'ordinamento.
