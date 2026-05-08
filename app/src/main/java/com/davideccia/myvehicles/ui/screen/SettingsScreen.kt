@@ -32,10 +32,10 @@ import com.davideccia.myvehicles.ui.dialog.RestoreConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.SeedConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.StepProgressDialog
 import com.davideccia.myvehicles.ui.section.BackupSection
+import com.davideccia.myvehicles.ui.section.BackupStatsSection
 import com.davideccia.myvehicles.ui.section.ColorSeedSection
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
-import com.davideccia.myvehicles.ui.viewmodel.DashboardStatsState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreStepKey
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
@@ -210,6 +210,12 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
 
             HorizontalDivider()
 
+            BackupStatsSection(
+                state = dashboardStatsState,
+                inputsValid = urlIsValid && backupApiKeyInput.isNotBlank(),
+                onReload = settingsViewModel::loadDashboardStats,
+            )
+
             BackupSection(
                 urlInput = backupUrlInput,
                 urlIsValid = urlIsValid,
@@ -219,7 +225,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 pingState = pingState,
                 backupState = backupState,
                 restoreState = restoreState,
-                dashboardStatsState = dashboardStatsState,
                 onUrlChange = { newValue ->
                     backupUrlInput = newValue
                     settingsViewModel.setBackupAgentUrl(newValue)
@@ -239,7 +244,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 onPing = settingsViewModel::pingBackupAgent,
                 onBackup = settingsViewModel::performBackup,
                 onRestoreRequested = { showRestoreConfirmDialog = true },
-                onReloadStats = settingsViewModel::loadDashboardStats,
             )
 
             Text(
