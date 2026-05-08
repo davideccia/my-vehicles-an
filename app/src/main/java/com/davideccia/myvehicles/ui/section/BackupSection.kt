@@ -1,7 +1,6 @@
 package com.davideccia.myvehicles.ui.section
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +30,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +50,73 @@ import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
 
 @Composable
+fun BackupStatsSection(
+    state: DashboardStatsState,
+    inputsValid: Boolean,
+    onReload: () -> Unit,
+) {
+    if (state is DashboardStatsState.Idle) return
+
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_backup_stats_section),
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            when (state) {
+                is DashboardStatsState.Loading -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.settings_backup_stats_loading),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                is DashboardStatsState.Success -> {
+                    DashboardStatsCards(data = state.data)
+                }
+                is DashboardStatsState.Error -> {
+                    Text(
+                        text = stringResource(R.string.settings_backup_stats_error, state.message),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                is DashboardStatsState.Idle -> Unit
+            }
+
+            Button(
+                onClick = onReload,
+                enabled = inputsValid && state !is DashboardStatsState.Loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (state is DashboardStatsState.Loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                } else {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(R.string.settings_backup_stats_reload))
+            }
+        }
+    }
+}
+
+@Composable
 fun BackupSection(
     urlInput: String,
     urlIsValid: Boolean,
@@ -61,7 +126,6 @@ fun BackupSection(
     pingState: PingState,
     backupState: BackupState,
     restoreState: RestoreState,
-    dashboardStatsState: DashboardStatsState,
     onUrlChange: (String) -> Unit,
     onClearUrl: () -> Unit,
     onApiKeyChange: (String) -> Unit,
@@ -69,7 +133,6 @@ fun BackupSection(
     onPing: () -> Unit,
     onBackup: () -> Unit,
     onRestoreRequested: () -> Unit,
-    onReloadStats: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val inputsValid = urlIsValid && apiKeyInput.isNotBlank()
@@ -183,12 +246,6 @@ fun BackupSection(
                 else -> Unit
             }
 
-            DashboardStatsBlock(
-                state = dashboardStatsState,
-                inputsValid = inputsValid,
-                onReload = onReloadStats,
-            )
-
             HorizontalDivider()
 
             Button(
@@ -205,57 +262,6 @@ fun BackupSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.settings_restore_run))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DashboardStatsBlock(
-    state: DashboardStatsState,
-    inputsValid: Boolean,
-    onReload: () -> Unit,
-) {
-    when (state) {
-        is DashboardStatsState.Idle -> Unit
-        is DashboardStatsState.Loading -> {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                Text(
-                    text = stringResource(R.string.settings_backup_stats_loading),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        is DashboardStatsState.Success -> {
-            DashboardStatsCards(data = state.data)
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                TextButton(
-                    onClick = onReload,
-                    enabled = inputsValid,
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.settings_backup_stats_reload))
-                }
-            }
-        }
-        is DashboardStatsState.Error -> {
-            Text(
-                text = stringResource(R.string.settings_backup_stats_error, state.message),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                TextButton(onClick = onReload, enabled = inputsValid) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.settings_backup_stats_reload))
-                }
             }
         }
     }

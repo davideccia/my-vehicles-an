@@ -128,6 +128,7 @@
     <string name="settings_backup_step_ping">Check server connection</string>
     <string name="settings_backup_step_upload">Uploading data</string>
     <string name="settings_backup_step_upload_ok">%1$d records updated</string>
+    <string name="settings_backup_stats_section">Remote data</string>
     <string name="settings_backup_stats_loading">Loading stats…</string>
     <string name="settings_backup_stats_reload">Reload</string>
     <string name="settings_backup_stats_error">Stats error: %s</string>
