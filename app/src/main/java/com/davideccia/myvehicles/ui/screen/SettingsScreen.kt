@@ -51,13 +51,18 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     var showSeedDialog by remember { mutableStateOf(false) }
     var showRestoreConfirmDialog by remember { mutableStateOf(false) }
     var backupUrlInput by remember { mutableStateOf("") }
+    var backupApiKeyInput by remember { mutableStateOf("") }
 
     LaunchedEffect(settings.backupAgentUrl) {
         backupUrlInput = settings.backupAgentUrl
     }
+    LaunchedEffect(settings.backupApiKey) {
+        backupApiKeyInput = settings.backupApiKey
+    }
 
     val urlIsValid = isValidUrl(backupUrlInput)
     val urlHasError = backupUrlInput.isNotBlank() && !urlIsValid
+    val apiKeyHasError = backupApiKeyInput.isBlank()
 
     val localeOptions = listOf("it" to "Italiano", "en" to "English")
     val selectedLocaleName = localeOptions.firstOrNull { it.first == settings.locale }?.second
@@ -207,6 +212,8 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 urlInput = backupUrlInput,
                 urlIsValid = urlIsValid,
                 urlHasError = urlHasError,
+                apiKeyInput = backupApiKeyInput,
+                apiKeyHasError = apiKeyHasError,
                 pingState = pingState,
                 backupState = backupState,
                 restoreState = restoreState,
@@ -217,6 +224,14 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 onClearUrl = {
                     backupUrlInput = ""
                     settingsViewModel.setBackupAgentUrl("")
+                },
+                onApiKeyChange = { newValue ->
+                    backupApiKeyInput = newValue
+                    settingsViewModel.setBackupApiKey(newValue)
+                },
+                onClearApiKey = {
+                    backupApiKeyInput = ""
+                    settingsViewModel.setBackupApiKey("")
                 },
                 onPing = settingsViewModel::pingBackupAgent,
                 onBackup = settingsViewModel::performBackup,

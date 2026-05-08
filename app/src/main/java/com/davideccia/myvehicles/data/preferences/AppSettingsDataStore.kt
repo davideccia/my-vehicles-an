@@ -20,6 +20,7 @@ class AppSettingsDataStore(private val context: Context) {
         val DATE_FORMAT = stringPreferencesKey("date_format_key")
         val CURRENCY = stringPreferencesKey("currency_key")
         val BACKUP_AGENT_URL = stringPreferencesKey("backup_agent_url_key")
+        val BACKUP_API_KEY = stringPreferencesKey("backup_api_key_key")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -28,7 +29,8 @@ class AppSettingsDataStore(private val context: Context) {
             colorSeed = prefs[Keys.COLOR_SEED],
             dateFormat = prefs[Keys.DATE_FORMAT] ?: "d/m/Y",
             currency = prefs[Keys.CURRENCY] ?: "EUR",
-            backupAgentUrl = prefs[Keys.BACKUP_AGENT_URL] ?: ""
+            backupAgentUrl = prefs[Keys.BACKUP_AGENT_URL] ?: "",
+            backupApiKey = prefs[Keys.BACKUP_API_KEY] ?: ""
         )
     }
 
@@ -53,5 +55,9 @@ class AppSettingsDataStore(private val context: Context) {
 
     suspend fun setBackupAgentUrl(url: String) {
         context.settingsDataStore.edit { it[Keys.BACKUP_AGENT_URL] = url }
+    }
+
+    suspend fun setBackupApiKey(key: String) {
+        context.settingsDataStore.edit { it[Keys.BACKUP_API_KEY] = key }
     }
 }

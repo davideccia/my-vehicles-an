@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
@@ -47,16 +48,21 @@ fun BackupSection(
     urlInput: String,
     urlIsValid: Boolean,
     urlHasError: Boolean,
+    apiKeyInput: String,
+    apiKeyHasError: Boolean,
     pingState: PingState,
     backupState: BackupState,
     restoreState: RestoreState,
     onUrlChange: (String) -> Unit,
     onClearUrl: () -> Unit,
+    onApiKeyChange: (String) -> Unit,
+    onClearApiKey: () -> Unit,
     onPing: () -> Unit,
     onBackup: () -> Unit,
     onRestoreRequested: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val inputsValid = urlIsValid && apiKeyInput.isNotBlank()
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -106,9 +112,38 @@ fun BackupSection(
                 singleLine = true
             )
 
+            OutlinedTextField(
+                value = apiKeyInput,
+                onValueChange = onApiKeyChange,
+                label = { Text(stringResource(R.string.settings_backup_api_key_label)) },
+                placeholder = { Text(stringResource(R.string.settings_backup_api_key_placeholder)) },
+                isError = apiKeyHasError,
+                supportingText = if (apiKeyHasError) {
+                    { Text(stringResource(R.string.settings_backup_api_key_error)) }
+                } else null,
+                trailingIcon = if (apiKeyInput.isNotEmpty()) {
+                    {
+                        IconButton(onClick = {
+                            onClearApiKey()
+                            focusManager.clearFocus()
+                        }) {
+                            Icon(Icons.Default.Clear, contentDescription = null)
+                        }
+                    }
+                } else null,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
             Button(
                 onClick = onPing,
-                enabled = urlIsValid && pingState !is PingState.Loading,
+                enabled = inputsValid && pingState !is PingState.Loading,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (pingState is PingState.Loading) {
@@ -142,7 +177,7 @@ fun BackupSection(
 
             Button(
                 onClick = onBackup,
-                enabled = urlIsValid && backupState !is BackupState.Progress,
+                enabled = inputsValid && backupState !is BackupState.Progress,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.settings_backup_run))
@@ -150,7 +185,7 @@ fun BackupSection(
 
             OutlinedButton(
                 onClick = onRestoreRequested,
-                enabled = urlIsValid && restoreState !is RestoreState.Progress,
+                enabled = inputsValid && restoreState !is RestoreState.Progress,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.settings_restore_run))

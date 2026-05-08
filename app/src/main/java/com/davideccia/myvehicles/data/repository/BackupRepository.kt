@@ -18,6 +18,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonSerializer
 import androidx.room.withTransaction
+import okhttp3.OkHttpClient
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -31,12 +32,12 @@ class BackupRepository(
     private val vehicleServiceTypeDao: VehicleServiceTypeDao,
     private val vehicleServiceReminderDao: VehicleServiceReminderDao
 ) {
-    suspend fun ping(baseUrl: String): Result<PingResponse> = runCatching {
-        buildService(baseUrl).ping()
+    suspend fun ping(baseUrl: String, apiKey: String): Result<PingResponse> = runCatching {
+        buildService(baseUrl, apiKey).ping()
     }
 
-    suspend fun backup(baseUrl: String): Result<BackupResponse> = runCatching {
-        val service = buildService(baseUrl)
+    suspend fun backup(baseUrl: String, apiKey: String): Result<BackupResponse> = runCatching {
+        val service = buildService(baseUrl, apiKey)
         val version = BuildConfig.VERSION_NAME
         var totalUpserted = 0
 
@@ -49,8 +50,8 @@ class BackupRepository(
         BackupResponse(upsertedCount = totalUpserted)
     }
 
-    suspend fun restore(baseUrl: String): Result<Int> = runCatching {
-        val service = buildService(baseUrl)
+    suspend fun restore(baseUrl: String, apiKey: String): Result<Int> = runCatching {
+        val service = buildService(baseUrl, apiKey)
         val version = BuildConfig.VERSION_NAME
 
         val vehicles  = getTable(service.restoreVehicles(version))
@@ -92,7 +93,7 @@ class BackupRepository(
         return response.body()?.data ?: emptyList()
     }
 
-    private fun buildService(baseUrl: String): BackupApiService {
+    private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
         val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
         val gson = GsonBuilder()
             .registerTypeAdapter(LocalDate::class.java, JsonSerializer<LocalDate> { src, _, _ ->
@@ -102,8 +103,18 @@ class BackupRepository(
                 if (json.isJsonNull) null else LocalDate.parse(json.asString)
             })
             .create()
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .addHeader("x-api-key", apiKey)
+                        .build()
+                )
+            }
+            .build()
         return Retrofit.Builder()
             .baseUrl(normalizedUrl)
+            .client(client)
             .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
             .create(BackupApiService::class.java)

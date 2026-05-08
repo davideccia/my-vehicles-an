@@ -7,7 +7,8 @@ data class AppSettings(
     val colorSeed: Int? = null,
     val dateFormat: String = "d/m/Y",
     val currency: String = "EUR",
-    val backupAgentUrl: String = ""
+    val backupAgentUrl: String = "",
+    val backupApiKey: String = ""
 )
 
 fun AppSettings.formatDate(date: LocalDate): String = when (dateFormat) {

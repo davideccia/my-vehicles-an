@@ -115,6 +115,9 @@
     <string name="settings_backup_agent_url_label">URL agent di backup</string>
     <string name="settings_backup_agent_url_placeholder">es. http://192.168.1.100:3000</string>
     <string name="settings_backup_url_error">URL non valido (deve iniziare con http:// o https://)</string>
+    <string name="settings_backup_api_key_label">API key</string>
+    <string name="settings_backup_api_key_placeholder">Inserisci l\'API key</string>
+    <string name="settings_backup_api_key_error">API key richiesta</string>
     <string name="settings_backup_test_connection">Testa connessione</string>
     <string name="settings_backup_ping_ok">OK — %s</string>
     <string name="settings_backup_ping_error">Errore: %s</string>

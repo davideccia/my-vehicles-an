@@ -106,6 +106,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { dataStore.setBackupAgentUrl(url) }
     }
 
+    fun setBackupApiKey(key: String) {
+        _pingState.value = PingState.Idle
+        _backupState.value = BackupState.Idle
+        _restoreState.value = RestoreState.Idle
+        viewModelScope.launch { dataStore.setBackupApiKey(key) }
+    }
+
     fun resetPingState() {
         _pingState.value = PingState.Idle
     }
@@ -120,10 +127,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun pingBackupAgent() {
         val url = settings.value.backupAgentUrl
+        val apiKey = settings.value.backupApiKey
         if (url.isBlank()) return
         _pingState.value = PingState.Loading
         viewModelScope.launch(Dispatchers.IO) {
-            _pingState.value = backupRepository.ping(url).fold(
+            _pingState.value = backupRepository.ping(url, apiKey).fold(
                 onSuccess = { PingState.Success(it.timestamp) },
                 onFailure = { PingState.Error(it.message ?: "Errore sconosciuto") }
             )
@@ -132,13 +140,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun performBackup() {
         val url = settings.value.backupAgentUrl
+        val apiKey = settings.value.backupApiKey
         if (url.isBlank()) return
         _backupState.value = BackupState.Progress(
             steps = listOf(BackupStep(BackupStepKey.PING, BackupStepStatus.Running)),
             isFinished = false
         )
         viewModelScope.launch(Dispatchers.IO) {
-            backupRepository.ping(url).fold(
+            backupRepository.ping(url, apiKey).fold(
                 onSuccess = {
                     _backupState.value = BackupState.Progress(
                         steps = listOf(
@@ -147,7 +156,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         ),
                         isFinished = false
                     )
-                    backupRepository.backup(url).fold(
+                    backupRepository.backup(url, apiKey).fold(
                         onSuccess = { result ->
                             _backupState.value = BackupState.Progress(
                                 steps = listOf(
@@ -182,13 +191,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun performRestore() {
         val url = settings.value.backupAgentUrl
+        val apiKey = settings.value.backupApiKey
         if (url.isBlank()) return
         _restoreState.value = RestoreState.Progress(
             steps = listOf(RestoreStep(RestoreStepKey.PING, BackupStepStatus.Running)),
             isFinished = false
         )
         viewModelScope.launch(Dispatchers.IO) {
-            backupRepository.ping(url).fold(
+            backupRepository.ping(url, apiKey).fold(
                 onSuccess = {
                     _restoreState.value = RestoreState.Progress(
                         steps = listOf(
@@ -197,7 +207,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         ),
                         isFinished = false
                     )
-                    backupRepository.restore(url).fold(
+                    backupRepository.restore(url, apiKey).fold(
                         onSuccess = { count ->
                             _restoreState.value = RestoreState.Progress(
                                 steps = listOf(
