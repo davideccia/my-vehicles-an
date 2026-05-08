@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt="My Vehicles logo"/>
-  <h1>My Vehicles</h1>
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" alt="My Vehicles logo"/>
+  <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
   [![Version](https://img.shields.io/badge/version-1.2.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
