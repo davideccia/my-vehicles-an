@@ -128,6 +128,14 @@
     <string name="settings_backup_step_ping">Verifica connessione al server</string>
     <string name="settings_backup_step_upload">Caricamento dati</string>
     <string name="settings_backup_step_upload_ok">%1$d record aggiornati</string>
+    <string name="settings_backup_stats_loading">Caricamento statistiche…</string>
+    <string name="settings_backup_stats_reload">Aggiorna</string>
+    <string name="settings_backup_stats_error">Errore statistiche: %s</string>
+    <string name="settings_backup_stats_label_vehicles">Veicoli</string>
+    <string name="settings_backup_stats_label_refuels">Rifornimenti</string>
+    <string name="settings_backup_stats_label_services">Manutenzioni</string>
+    <string name="settings_backup_stats_label_service_types">Tipi serv.</string>
+    <string name="settings_backup_stats_label_service_reminders">Promemoria</string>
     <string name="settings_restore_run">Ripristina dati</string>
     <string name="settings_restore_dialog_title">Ripristina dati</string>
     <string name="settings_restore_confirm_message">Attenzione: questa operazione eliminerà tutti i dati locali e li sostituirà con quelli presenti sul server. L\'operazione non è reversibile. Continuare?</string>

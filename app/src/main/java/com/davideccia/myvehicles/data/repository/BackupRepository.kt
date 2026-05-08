@@ -9,6 +9,7 @@ import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.remote.BackupApiService
 import com.davideccia.myvehicles.data.remote.BackupResponse
+import com.davideccia.myvehicles.data.remote.DashboardStatsResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
 import com.davideccia.myvehicles.data.remote.RestoreTableResponse
 import com.davideccia.myvehicles.data.remote.TableBackupRequest
@@ -34,6 +35,10 @@ class BackupRepository(
 ) {
     suspend fun ping(baseUrl: String, apiKey: String): Result<PingResponse> = runCatching {
         buildService(baseUrl, apiKey).ping()
+    }
+
+    suspend fun dashboardStats(baseUrl: String, apiKey: String): Result<DashboardStatsResponse> = runCatching {
+        buildService(baseUrl, apiKey).dashboardStats()
     }
 
     suspend fun backup(baseUrl: String, apiKey: String): Result<BackupResponse> = runCatching {

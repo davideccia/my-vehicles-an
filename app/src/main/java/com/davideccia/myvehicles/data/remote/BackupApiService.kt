@@ -15,6 +15,9 @@ interface BackupApiService {
     @GET("ping")
     suspend fun ping(): PingResponse
 
+    @GET("dashboard/stats")
+    suspend fun dashboardStats(): DashboardStatsResponse
+
     @POST("backup/vehicles")
     suspend fun backupVehicles(@Body request: TableBackupRequest): Response<BackupResponse>
 

@@ -128,6 +128,14 @@
     <string name="settings_backup_step_ping">Check server connection</string>
     <string name="settings_backup_step_upload">Uploading data</string>
     <string name="settings_backup_step_upload_ok">%1$d records updated</string>
+    <string name="settings_backup_stats_loading">Loading stats…</string>
+    <string name="settings_backup_stats_reload">Reload</string>
+    <string name="settings_backup_stats_error">Stats error: %s</string>
+    <string name="settings_backup_stats_label_vehicles">Vehicles</string>
+    <string name="settings_backup_stats_label_refuels">Refuels</string>
+    <string name="settings_backup_stats_label_services">Services</string>
+    <string name="settings_backup_stats_label_service_types">Serv. types</string>
+    <string name="settings_backup_stats_label_service_reminders">Reminders</string>
     <string name="settings_restore_run">Restore data</string>
     <string name="settings_restore_dialog_title">Restore data</string>
     <string name="settings_restore_confirm_message">Warning: this operation will delete all local data and replace it with data from the server. This cannot be undone. Continue?</string>

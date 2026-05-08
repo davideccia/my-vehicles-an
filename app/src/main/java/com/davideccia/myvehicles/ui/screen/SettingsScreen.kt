@@ -35,6 +35,7 @@ import com.davideccia.myvehicles.ui.section.BackupSection
 import com.davideccia.myvehicles.ui.section.ColorSeedSection
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
+import com.davideccia.myvehicles.ui.viewmodel.DashboardStatsState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreStepKey
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
@@ -46,6 +47,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val pingState by settingsViewModel.pingState.collectAsState()
     val backupState by settingsViewModel.backupState.collectAsState()
     val restoreState by settingsViewModel.restoreState.collectAsState()
+    val dashboardStatsState by settingsViewModel.dashboardStatsState.collectAsState()
 
     var titleTapCount by remember { mutableStateOf(0) }
     var showSeedDialog by remember { mutableStateOf(false) }
@@ -217,6 +219,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 pingState = pingState,
                 backupState = backupState,
                 restoreState = restoreState,
+                dashboardStatsState = dashboardStatsState,
                 onUrlChange = { newValue ->
                     backupUrlInput = newValue
                     settingsViewModel.setBackupAgentUrl(newValue)
@@ -236,6 +239,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 onPing = settingsViewModel::pingBackupAgent,
                 onBackup = settingsViewModel::performBackup,
                 onRestoreRequested = { showRestoreConfirmDialog = true },
+                onReloadStats = settingsViewModel::loadDashboardStats,
             )
 
             Text(

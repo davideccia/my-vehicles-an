@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.preferences.AppSettingsDataStore
 import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.data.remote.DashboardStatsData
 import com.davideccia.myvehicles.data.repository.BackupRepository
 import com.davideccia.myvehicles.data.seedDatabase
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,13 @@ sealed interface RestoreState {
     ) : RestoreState
 }
 
+sealed interface DashboardStatsState {
+    object Idle : DashboardStatsState
+    object Loading : DashboardStatsState
+    data class Success(val data: DashboardStatsData) : DashboardStatsState
+    data class Error(val message: String) : DashboardStatsState
+}
+
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = AppSettingsDataStore(application)
     private val db = AppDatabase.getInstance(application)
@@ -95,6 +103,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _restoreState = MutableStateFlow<RestoreState>(RestoreState.Idle)
     val restoreState: StateFlow<RestoreState> = _restoreState.asStateFlow()
 
+    private val _dashboardStatsState = MutableStateFlow<DashboardStatsState>(DashboardStatsState.Idle)
+    val dashboardStatsState: StateFlow<DashboardStatsState> = _dashboardStatsState.asStateFlow()
+
     fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
     fun setColorSeed(seed: Int?) { viewModelScope.launch { dataStore.setColorSeed(seed) } }
     fun setDateFormat(format: String) { viewModelScope.launch { dataStore.setDateFormat(format) } }
@@ -103,6 +114,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setBackupAgentUrl(url: String) {
         _pingState.value = PingState.Idle
         _backupState.value = BackupState.Idle
+        _dashboardStatsState.value = DashboardStatsState.Idle
         viewModelScope.launch { dataStore.setBackupAgentUrl(url) }
     }
 
@@ -110,6 +122,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _pingState.value = PingState.Idle
         _backupState.value = BackupState.Idle
         _restoreState.value = RestoreState.Idle
+        _dashboardStatsState.value = DashboardStatsState.Idle
         viewModelScope.launch { dataStore.setBackupApiKey(key) }
     }
 
@@ -125,15 +138,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _restoreState.value = RestoreState.Idle
     }
 
+    fun loadDashboardStats() {
+        val url = settings.value.backupAgentUrl
+        val apiKey = settings.value.backupApiKey
+        if (url.isBlank()) return
+        _dashboardStatsState.value = DashboardStatsState.Loading
+        viewModelScope.launch(Dispatchers.IO) {
+            _dashboardStatsState.value = backupRepository.dashboardStats(url, apiKey).fold(
+                onSuccess = { DashboardStatsState.Success(it.data) },
+                onFailure = { DashboardStatsState.Error(it.message ?: "Errore sconosciuto") }
+            )
+        }
+    }
+
     fun pingBackupAgent() {
         val url = settings.value.backupAgentUrl
         val apiKey = settings.value.backupApiKey
         if (url.isBlank()) return
         _pingState.value = PingState.Loading
+        _dashboardStatsState.value = DashboardStatsState.Idle
         viewModelScope.launch(Dispatchers.IO) {
-            _pingState.value = backupRepository.ping(url, apiKey).fold(
-                onSuccess = { PingState.Success(it.timestamp) },
-                onFailure = { PingState.Error(it.message ?: "Errore sconosciuto") }
+            backupRepository.ping(url, apiKey).fold(
+                onSuccess = {
+                    _pingState.value = PingState.Success(it.timestamp)
+                    loadDashboardStats()
+                },
+                onFailure = {
+                    _pingState.value = PingState.Error(it.message ?: "Errore sconosciuto")
+                }
             )
         }
     }
@@ -165,6 +197,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                 ),
                                 isFinished = true
                             )
+                            loadDashboardStats()
                         },
                         onFailure = { err ->
                             _backupState.value = BackupState.Progress(
