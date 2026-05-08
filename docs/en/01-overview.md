@@ -1,106 +1,75 @@
-# 01 — Project Overview
+# 01 — Overview
 
-> See also: [02 — Module Structure](02-module-structure.md), [08 — Dependencies](08-dependencies.md).
+> See also: [02 — Build, Run, Test](02-build-run-test.md), [03 — Module Structure](03-module-structure.md), [06 — Data Flow](06-data-flow.md).
 
-## What is MyVehicles
+This chapter describes what the app does, what it runs on, and how the major pieces fit together
+at a bird's-eye level.
 
-**MyVehicles** is a native Android application for managing the maintenance of personal vehicles.
-It allows you to:
+## What the app does
 
-- register one or more vehicles (license plate, brand, model, year, fuel type, purchase odometer,
-  identifying color);
-- track **refuels** (date, unit price, liters, total, tank status, odometer, location);
-- track **service operations** (oil change, tire replacement, etc.) linked to a user-configurable
-  *service type*;
-- set **periodic reminders** (`every` km) for each vehicle + service type pair;
-- perform **backup and restore** to a configurable remote HTTP agent;
-- customize language, date format, currency symbol, and Material 3 color seed.
+*MyVehicles* is a personal vehicle ledger. The user can:
 
-## Build Configuration
+- register one or more *vehicles* (plate, brand, model, year, fuel type, purchase data, color);
+- log *refuels* (date, unit price, litres, total, optional tank-status %, place, odometer);
+- log *services* (date, type, amount, place, notes, odometer) and define their own *service types*;
+- create *service reminders* (recur every N km or N days);
+- visualize *reports* aggregated by vehicle, year, month;
+- *backup* the local database to a self-hosted HTTP agent and *restore* from it.
 
-| Parameter                  | Value                                |
-|----------------------------|--------------------------------------|
-| `applicationId`            | `com.davideccia.myvehicles_an`       |
-| Package namespace          | `com.davideccia.myvehicles`          |
-| `minSdk`                   | 35                                   |
-| `targetSdk` / `compileSdk` | 36                                   |
-| `versionCode`              | 110                                  |
-| `versionName`              | `1.1.0` (`-debug` suffix in debug)   |
-| Java target                | 11                                   |
-| Kotlin                     | 2.2.10                               |
+There is no cloud account and no server-side state owned by the app — the backup agent is
+optional and provided by the user.
 
-Reference: `app/build.gradle.kts`.
+## Runtime targets
 
-## High-Level Architecture
+| Setting | Value | Source |
+|---------|-------|--------|
+| `applicationId` | `com.davideccia.myvehicles_an` | `app/build.gradle.kts:23` |
+| `namespace` | `com.davideccia.myvehicles` | `app/build.gradle.kts:15` |
+| `minSdk` | 35 (Android 15) | `app/build.gradle.kts:24` |
+| `targetSdk` / `compileSdk` | 36 / 36.1 | `app/build.gradle.kts:17-25` |
+| `versionName` / `versionCode` | `1.3.0` / `130` | `app/build.gradle.kts:26-27` |
+| Source/target Java | 11 | `app/build.gradle.kts:65-66` |
 
-The project adopts **MVVM + Repository** in a single module (`app/`), with dependencies wired
-manually — no Dependency Injection framework is used (no Hilt, no Koin).
+Kotlin 2.2.10 with the Compose compiler plugin and KSP (≈ a Kotlin-native annotation processor,
+similar to Java's `apt`/Lombok pipeline). See [11 — Dependencies](11-dependencies.md) for the full
+library list.
 
-```text
-┌──────────────────────────────────────────────────────────────────┐
-│  UI layer (Jetpack Compose)                                      │
-│                                                                  │
-│  MainActivity  ─┐                                                │
-│                 ├─→ NavigationSuiteScaffold ─→ Screen Composable │
-│                 │                                  │             │
-│                 │                                  ▼             │
-│                 │                          Dialog / Component    │
-│                 │                                                │
-│                 └─→ ViewModel (AndroidViewModel)                 │
-│                          │                                       │
-└──────────────────────────┼───────────────────────────────────────┘
-                           │
-                           ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Data layer                                                      │
-│                                                                  │
-│   Repository  ──┬─→ DAO (Room)  ─→ AppDatabase (SQLite)          │
-│                 ├─→ DataStore (preferences)                      │
-│                 └─→ Retrofit (backup/restore HTTP)               │
-└──────────────────────────────────────────────────────────────────┘
+## Top-level architecture
+
+The app follows the **MVVM** pattern (≈ Model–View–ViewModel: the View renders state from the
+ViewModel, and forwards user intent back as method calls; the ViewModel never references View
+classes) plus a **Repository** layer that hides the data sources from the ViewModels.
+
+There is **no dependency-injection framework** (no Hilt, no Koin). Wiring is manual: each
+ViewModel constructs the repositories it needs from `AppDatabase.getInstance(app)` in its
+constructor. See [12 — Notable Patterns](12-notable-patterns.md) for why.
+
+```mermaid
+flowchart LR
+    UI["Composable screens<br/>(ui/screen/, ui/dialog/)"] -->|state| VM["AndroidViewModels<br/>(ui/viewmodel/)"]
+    VM -->|read/write| Repo["Repositories<br/>(data/repository/)"]
+    Repo -->|SQL| Room[("Room DB<br/>myvehicles.db")]
+    Repo -->|HTTP| Agent[(Backup Agent<br/>self-hosted)]
+    Settings["AppSettingsDataStore<br/>(data/preferences/)"] -->|Flow&lt;AppSettings&gt;| VM
 ```
 
-### Layer Roles
+### Single Activity
 
-- **UI Compose**: declarative screens, receive callbacks from `MainActivity` and read state from
-  ViewModels via `collectAsState` / `collectAsLazyPagingItems`.
-- **ViewModel** (`AndroidViewModel`): exposes `StateFlow` for state and `SharedFlow` for one-shot
-  events (errors, save confirmations); contains validation logic (e.g. non-decreasing odometer check).
-- **Repository**: single access point per domain; wraps DAOs with `Pager` when pagination is needed.
-- **DAO + Room**: local persistence, annotated SQL queries, `PagingSource` for long lists.
-- **DataStore**: typed key-value preferences (locale, color seed, date format, currency, backup agent URL).
-- **Retrofit + Gson**: HTTP client for backup/restore, dynamically built from the URL stored in DataStore.
+The entire UI lives inside one `Activity` (≈ the OS-managed entry point of an Android app —
+roughly the equivalent of a top-level web page). `MainActivity` (`app/src/main/java/com/davideccia/myvehicles/MainActivity.kt:41-50`)
+calls `setContent { MyVehiclesApp() }` and never owns any other UI. All navigation is implemented
+in pure Compose with a `NavigationSuiteScaffold`. See [07 — UI & Navigation](07-ui-navigation.md).
 
-## Main Patterns Adopted
+### Single database
 
-1. **Unidirectional Data Flow (UDF)**: Screens are *stateless*; they receive state + callbacks from
-   `MainActivity`.
-2. **Manual singleton** for `AppDatabase` (`@Volatile` + `synchronized`).
-3. **Sealed class / sealed interface** for multi-step states (`PingState`, `BackupState`,
-   `RestoreState`, `DeleteVehicleError`, `SaveRecordResult`).
-4. **Paging 3** for paginated lists of refuels, services, reminders, and vehicles.
-5. **`flatMapLatest` on `StateFlow<String?>`** to filter paginated lists by selected vehicle.
-6. **Room TypeConverters** for `LocalDate` (epoch day), `FuelType`, `FuelUnit`.
-7. **Incremental Room migrations** defined in `AppDatabase.kt`.
-8. **Composable preview** with `@PreviewScreenSizes` to validate layout.
-9. **Splash screen** via `androidx-core-splashscreen`: `installSplashScreen()` is called at the start
-   of `MainActivity.onCreate`; the activity uses `Theme.MyVehicles.SplashScreen` (parent
-   `Theme.SplashScreen`) with animated icon and `postSplashScreenTheme = @style/Theme.MyVehicles`.
+`AppDatabase` (`app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt`) is a Room
+(≈ a SQLite ORM, similar to Hibernate but generated at compile time) singleton named
+`myvehicles.db` containing five entities. There are **no foreign-key constraints at the database
+level** — referential integrity (e.g. "you cannot delete a vehicle that still has refuels") is
+enforced in the ViewModel layer. See [05 — Persistence & Repositories](05-persistence-repository.md).
 
-## Tech Stack (Summary)
+### Optional remote backup
 
-| Area                  | Library                                                                       | Version    |
-|-----------------------|-------------------------------------------------------------------------------|------------|
-| Declarative UI        | Jetpack Compose BOM                                                           | 2025.12.00 |
-| Material 3            | `material3`, `material3-adaptive-navigation-suite`, `material-icons-extended` | from BOM   |
-| Dynamic theming       | `material-kolor`                                                              | 2.0.0      |
-| Persistence           | Room (`runtime`, `ktx`, `paging`)                                             | 2.7.1      |
-| Pagination            | Paging 3 (`paging-runtime`, `paging-compose`)                                 | 3.3.4      |
-| Preferences           | DataStore Preferences                                                         | 1.1.1      |
-| Networking            | Retrofit + Gson converter                                                     | 2.11.0     |
-| Coroutines            | `kotlinx-coroutines-test` (test only)                                         | 1.9.0      |
-| Annotation processing | KSP                                                                           | 2.3.2      |
-| Language              | Kotlin                                                                        | 2.2.10     |
-| Splash screen         | `androidx-core-splashscreen`                                                  | 1.0.1      |
-
-See full details in [08 — Dependencies](08-dependencies.md).
+`BackupRepository` builds a Retrofit client (≈ a typed HTTP client, similar to Refit on .NET or
+the OpenFeign client on the JVM) on-the-fly from the URL the user typed in *Settings*. The
+protocol is documented in [09 — External Integrations](09-external-integrations.md).
