@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 class VehicleRefuelRepository(private val dao: VehicleRefuelDao) {
     fun getAllPaged(vehicleId: String? = null): Flow<PagingData<VehicleRefuel>> =
-        Pager(PagingConfig(pageSize = 5, initialLoadSize = 5)) { dao.getAllPaged(vehicleId) }.flow
+        Pager(PagingConfig(pageSize = 7, initialLoadSize = 7)) { dao.getAllPaged(vehicleId) }.flow
 
     suspend fun insert(refuel: VehicleRefuel) = dao.insert(refuel)
     suspend fun update(refuel: VehicleRefuel) = dao.update(refuel)
