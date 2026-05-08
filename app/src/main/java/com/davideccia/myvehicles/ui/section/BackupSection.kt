@@ -188,6 +188,7 @@ fun BackupSection(
             OutlinedTextField(
                 value = apiKeyInput,
                 onValueChange = onApiKeyChange,
+                enabled = urlIsValid,
                 label = { Text(stringResource(R.string.settings_backup_api_key_label)) },
                 placeholder = { Text(stringResource(R.string.settings_backup_api_key_placeholder)) },
                 isError = apiKeyHasError,
