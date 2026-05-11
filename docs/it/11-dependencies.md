@@ -1,83 +1,71 @@
 # 11 — Dipendenze
 
-> Vedi anche: [02 — Build, Run, Test](02-build-run-test.md), [05 — Persistenza & Repository](05-persistence-repository.md), [09 — Integrazioni esterne](09-external-integrations.md).
+> Vedi anche: [02 — Build, Esecuzione e Test](02-build-run-test.md) | [05 — Persistenza e Repository](05-persistence-repository.md) | [09 — Integrazioni Esterne](09-external-integrations.md)
 
-Tutte le librerie di terze parti sono dichiarate nel **catalogo versioni** in
-[`gradle/libs.versions.toml`](../../gradle/libs.versions.toml) e referenziate da
-[`app/build.gradle.kts`](../../app/build.gradle.kts) via `libs.<alias>`. Bumpare una versione è
-una singola riga.
+Tutte le librerie di terze parti sono dichiarate nel **catalogo versioni** in `gradle/libs.versions.toml`. Questo file è la fonte unica di verità per tutte le versioni; `app/build.gradle.kts` referenzia tutto tramite alias (es. `libs.androidx.room.runtime`) così nessuna stringa di versione compare direttamente nel build script.
 
-## Build tooling
+## Struttura del Catalogo Versioni
 
-| Plugin | Versione | Ruolo |
-|--------|----------|-------|
-| Android Gradle Plugin (AGP) | 9.2.1 | Pilota la pipeline Android. |
-| Kotlin | 2.2.10 | Compilatore. |
-| Plugin Kotlin Compose | 2.2.10 | Integrazione del compilatore Compose dal Kotlin 2.0. |
-| KSP | 2.3.2 | Kotlin Symbol Processing — genera l'implementazione dei DAO Room a build-time. |
+Il file ha tre sezioni:
 
-## Librerie a runtime
+| Sezione | Scopo |
+|---------|-------|
+| `[versions]` | Stringhe di versione nominate, referenziate da librerie e plugin |
+| `[libraries]` | Coordinate delle dipendenze (group:artifact:version) |
+| `[plugins]` | ID dei plugin Gradle con riferimenti alle versioni |
 
-### Compose & Material 3
+## Riferimento alle Librerie
 
-| Alias | Coordinate | Ruolo |
-|-------|-----------|-------|
-| `androidx-compose-bom` | `androidx.compose:compose-bom:2025.12.00` | BOM (≈ versione multi-artifact pinata) per allineare tutto Compose. |
-| `androidx-compose-ui` | `androidx.compose.ui:ui` | Runtime Compose. |
-| `androidx-compose-material3` | `androidx.compose.material3:material3` | Componenti Material 3. |
-| `androidx-compose-material3-adaptive-navigation-suite` | stesso group | `NavigationSuiteScaffold` (vedi [07 — UI & Navigazione](07-ui-navigation.md)). |
-| `androidx-compose-material-icons-extended` | `androidx.compose.material:material-icons-extended` | Set di icone vettoriali per il picker dei tipi di intervento. |
-| `androidx-compose-ui-tooling` / `…-tooling-preview` | stesso group | Preview e inspector (solo debug). |
-| `androidx-activity-compose` | `androidx.activity:activity-compose:1.8.0` | `setContent { … }`, integrazione `viewModel()`. |
-| `androidx-lifecycle-viewmodel-compose` | `androidx.lifecycle:lifecycle-viewmodel-compose` | Helper Composable `viewModel()`. |
-| `androidx-lifecycle-runtime-ktx` | `androidx.lifecycle:lifecycle-runtime-ktx:2.6.1` | `viewModelScope`, coroutine lifecycle-aware. |
-| `androidx-core-ktx` | `androidx.core:core-ktx:1.10.1` | Estensioni Kotlin per il core platform. |
-| `androidx-core-splashscreen` | `androidx.core:core-splashscreen:1.0.1` | API splash retrocompatibile (Android 12+). |
+| Alias | Artefatto | Versione | Ruolo |
+|-------|---------|---------|-------|
+| `androidx-core-ktx` | `androidx.core:core-ktx` | 1.10.1 | Funzioni di estensione Kotlin per le API Android core |
+| `androidx-lifecycle-runtime-ktx` | `lifecycle-runtime-ktx` | 2.6.1 | Scope coroutine lifecycle-aware |
+| `androidx-activity-compose` | `activity-compose` | 1.8.0 | `setContent { }` e integrazione `ComponentActivity` con Compose |
+| `androidx-compose-bom` | `compose-bom` | 2025.12.00 | Bill of Materials — fissa le versioni di tutti gli artefatti Compose |
+| `androidx-compose-ui` | `androidx.compose.ui:ui` | (BOM) | Runtime Compose core e primitive di layout |
+| `androidx-compose-material3` | `material3` | (BOM) | Libreria di componenti Material Design 3 |
+| `androidx-compose-material3-adaptive-navigation-suite` | `material3-adaptive-navigation-suite` | (BOM) | `NavigationSuiteScaffold` per navigazione adattiva inferiore/laterale |
+| `androidx-compose-material-icons-extended` | `material-icons-extended` | (BOM) | Set completo di icone Material Design |
+| `androidx-lifecycle-viewmodel-compose` | `lifecycle-viewmodel-compose` | (BOM) | Funzione factory `viewModel()` nei Composable |
+| `androidx-room-runtime` | `androidx.room:room-runtime` | 2.7.1 | Runtime della libreria di persistenza Room |
+| `androidx-room-ktx` | `androidx.room:room-ktx` | 2.7.1 | Estensioni coroutine Kotlin per Room (query suspend) |
+| `androidx-room-compiler` | `androidx.room:room-compiler` | 2.7.1 | Processore annotazioni KSP che genera le implementazioni DAO |
+| `androidx-room-paging` | `androidx.room:room-paging` | 2.7.1 | Integrazione Room con Paging 3 (`PagingSource` dalle query) |
+| `androidx-paging-runtime` | `paging-runtime` | 3.3.4 | Runtime core Paging 3 |
+| `androidx-paging-compose` | `paging-compose` | 3.3.4 | `collectAsLazyPagingItems()` per Compose |
+| `androidx-datastore-preferences` | `datastore-preferences` | 1.1.1 | Storage persistente chiave-valore in sostituzione di SharedPreferences |
+| `material-kolor` | `com.materialkolor:material-kolor` | 2.0.0 | Genera schemi colori Material 3 da un unico colore seed |
+| `retrofit` | `com.squareup.retrofit2:retrofit` | 2.11.0 | Client HTTP type-safe |
+| `retrofit-gson` | `converter-gson` | 2.11.0 | Serializzazione/deserializzazione Gson per i body Retrofit |
+| `androidx-core-splashscreen` | `core-splashscreen` | 1.0.1 | API splash screen per la compatibilità con Android 12 e precedenti |
+| `kotlinx-coroutines-test` | `kotlinx-coroutines-test` | 1.9.0 | Utilità di test per le coroutine (dispatcher di test) |
+| `junit` | `junit:junit` | 4.13.2 | Framework di test unitari JVM |
+| `androidx-junit` | `androidx.test.ext:junit` | 1.1.5 | Runner JUnit 4 per i test strumentali Android |
+| `androidx-espresso-core` | `espresso-core` | 3.5.1 | Framework di test UI per i test strumentali |
+| `androidx-room-testing` | `room-testing` | 2.7.1 | Helper database in memoria per i test DAO Room |
 
-### Persistenza
+## Riferimento ai Plugin
 
-| Alias | Coordinate | Ruolo |
-|-------|-----------|-------|
-| `androidx-room-runtime` | `androidx.room:room-runtime:2.7.1` | ORM SQLite Room. |
-| `androidx-room-ktx` | stesso group | Integrazione coroutine + Flow (`suspend`, `Flow<T>`). |
-| `androidx-room-paging` | stesso group | Factory `PagingSource` nei DAO. |
-| `androidx-room-compiler` | stesso group (KSP) | Genera l'implementazione dei DAO. |
-| `androidx-paging-runtime` | `androidx.paging:paging-runtime:3.3.4` | Core di Paging 3. |
-| `androidx-paging-compose` | stesso group | `LazyPagingItems`, `collectAsLazyPagingItems()`. |
-| `androidx-datastore-preferences` | `androidx.datastore:datastore-preferences:1.1.1` | Lo store impostazioni ([10 — Configurazione & Settings](10-configuration-env.md)). |
+| Alias | ID Plugin | Versione | Ruolo |
+|-------|----------|---------|-------|
+| `android-application` | `com.android.application` | 9.2.1 | Android Gradle Plugin (AGP) — compila e pacchettizza l'APK |
+| `kotlin-compose` | `org.jetbrains.kotlin.plugin.compose` | 2.2.10 | Abilita il supporto del compiler Compose per Kotlin 2.x |
+| `ksp` | `com.google.devtools.ksp` | 2.3.2 | KSP (≈ Kotlin Symbol Processing — un sostituto più veloce di `kapt` che processa le annotazioni a tempo di compilazione per generare codice, usato qui da Room per generare le implementazioni DAO) |
 
-### Networking
+## KSP vs kapt
 
-| Alias | Coordinate | Ruolo |
-|-------|-----------|-------|
-| `retrofit` | `com.squareup.retrofit2:retrofit:2.11.0` | Client HTTP tipato. |
-| `retrofit-gson` | `com.squareup.retrofit2:converter-gson:2.11.0` | JSON ⇆ Kotlin via Gson. |
+Room usa `KSP` (Kotlin Symbol Processing) invece del più vecchio `kapt` (Kotlin Annotation Processing Tool). KSP è significativamente più veloce perché analizza direttamente il Kotlin invece di passare attraverso un round di compilazione Java. La dipendenza viene dichiarata come `ksp(libs.androidx.room.compiler)` in `build.gradle.kts`, non `kapt(…)`.
 
-OkHttp arriva transitivamente come trasporto di Retrofit — usato per l'interceptor `x-api-key` in
-`BackupRepository`.
+## Compose BOM
 
-### Theming
+La voce `androidx-compose-bom` è una *Bill of Materials*: una dipendenza speciale che non aggiunge codice ma fissa le versioni di tutti gli artefatti `androidx.compose.*` a un set testato e compatibile. Basta aggiornare una sola versione (`composeBom`) per aggiornare l'intero ecosistema Compose.
 
-| Alias | Coordinate | Ruolo |
-|-------|-----------|-------|
-| `material-kolor` | `com.materialkolor:material-kolor:2.0.0` | Deriva una palette Material 3 completa da un singolo seed colore. |
+## Riepilogo degli Scope di Dipendenza
 
-## Librerie di test
-
-| Alias | Coordinate | Ruolo |
-|-------|-----------|-------|
-| `junit` | `junit:junit:4.13.2` | Runner di test JVM. |
-| `kotlinx-coroutines-test` | `org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0` | `runTest`, virtual time per coroutine. |
-| `androidx-junit` | `androidx.test.ext:junit:1.1.5` | Integrazione AndroidX di JUnit. |
-| `androidx-espresso-core` | `androidx.test.espresso:espresso-core:3.5.1` | Strumentazione UI. |
-| `androidx-compose-ui-test-junit4` / `…-test-manifest` | Compose BOM | Harness di test Compose. |
-| `androidx-room-testing` | `androidx.room:room-testing:2.7.1` | Helper per testare migrazioni Room. |
-
-## Cosa *non* viene usato*
-
-- Nessun framework DI (Hilt, Koin, Dagger).
-- Nessun client HTTP oltre Retrofit/OkHttp (no Ktor).
-- Nessun image loader (no Coil/Glide).
-- Niente analytics o crash reporting (no Firebase, no Sentry).
-- Nessuna libreria di serializzazione oltre Gson (no kotlinx.serialization, no Moshi).
-- Nessuna configurazione CI nel repo.
+| Scope | Usato per |
+|-------|-----------|
+| `implementation` | Tutte le dipendenze a runtime |
+| `ksp` | Processore annotazioni Room (generazione codice a compile-time) |
+| `testImplementation` | Dipendenze per i test unitari JVM |
+| `androidTestImplementation` | Dipendenze per i test strumentali |
+| `debugImplementation` | Tooling UI Compose (layout inspector, anteprime) |

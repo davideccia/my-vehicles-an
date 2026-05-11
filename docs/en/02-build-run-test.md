@@ -1,70 +1,100 @@
-# 02 — Build, Run, Test
+# 02 — Build, Run & Test
 
-> See also: [01 — Overview](01-overview.md), [11 — Dependencies](11-dependencies.md).
-
-This chapter is a recipe book for a developer who has not used Gradle (≈ a JVM-world build tool,
-roughly equivalent to npm + webpack on the Node side, but for Java/Kotlin/Android) before.
+> See also: [01 — Overview](01-overview.md) | [11 — Dependencies](11-dependencies.md)
 
 ## Prerequisites
 
-- JDK 11 or higher (Gradle's `compileOptions` targets Java 11 — `app/build.gradle.kts:64-67`).
-- Android SDK with platform 36 installed.
-- An attached device or running emulator for the install/instrumentation scripts.
-- Optional: a `keystore.properties` file at the repository root for signing release builds (see
-  *Signing* below). Without it, the release build is unsigned.
+- **Android Studio Meerkat (2024.1)** or newer, or a terminal with the Android SDK installed.
+- **JDK 11** on `PATH` (or configured in Android Studio).
+- An Android device or emulator running **API 35 or higher** for instrumented tests and installation.
 
-The first invocation of `./gradlew` downloads the Gradle distribution declared in
-`gradle/wrapper/gradle-wrapper.properties`; this is normal.
+## Gradle Commands
 
-## Common Gradle commands
+Gradle (≈ the JVM-world build tool that compiles, packages, and tests Android projects) is invoked via the `./gradlew` wrapper script in the repository root. You never need to install Gradle separately.
+
+| Command | What it does |
+|---------|-------------|
+| `./gradlew assembleDebug` | Compile and package a debug APK |
+| `./gradlew assembleRelease` | Compile and package a signed release APK (requires `keystore.properties`) |
+| `./gradlew test` | Run all JVM unit tests |
+| `./gradlew test --tests "com.davideccia.myvehicles.ExampleUnitTest"` | Run a single test class |
+| `./gradlew connectedAndroidTest` | Run instrumented tests on a connected device or emulator |
+| `./gradlew installDebug` | Install the debug APK on the connected device |
+| `./gradlew clean` | Delete all build output |
+| `./gradlew dependencyUpdates` | Check for newer versions of all dependencies |
+
+## Helper Scripts
+
+Three Bash scripts live in `scripts/` and wrap common workflows.
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/build_and_install.sh` | Run unit tests → build debug APK → run instrumented tests → install on device |
+| `scripts/no_test_build_and_install.sh` | Build debug APK → install on device (skips all tests) |
+| `scripts/release.sh` | Interactive release tool: bump version, run tests, build signed APK, create git tag |
+
+### `scripts/build_and_install.sh`
 
 ```bash
-./gradlew assembleDebug                      # builds app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease                    # builds the release APK (signed if keystore present)
-./gradlew test                               # JVM unit tests (no device needed)
-./gradlew connectedAndroidTest               # instrumented tests on a real device/emulator
-./gradlew test --tests "com.davideccia.myvehicles.ExampleUnitTest"   # single test class
-./gradlew clean                              # delete app/build/
-./gradlew dependencyUpdates                  # report newer versions of declared dependencies
+// scripts/build_and_install.sh, lines 7-18
+echo "==> Running unit tests..."
+./gradlew test
+
+echo "==> Building debug APK..."
+./gradlew assembleDebug
+
+echo "==> Running instrumented tests on device..."
+./gradlew connectedAndroidTest
+
+echo "==> Installing on connected device..."
+./gradlew installDebug
 ```
 
-## Helper scripts
+### `scripts/release.sh`
 
-| Script | What it does |
-|--------|--------------|
-| `scripts/build_and_install.sh` | Build the debug APK, run unit tests, install on the connected device. |
-| `scripts/no_test_build_and_install.sh` | Same as above but skips the test step. |
-| `scripts/release.sh` | Bumps `versionName`/`versionCode`, creates a git tag, builds a release APK. |
+The release script is interactive. It:
 
-These are convenience wrappers; everything they do can be reproduced with the raw Gradle commands
-above.
+1. Warns if there are uncommitted changes and asks whether to continue.
+2. Sets up `keystore.properties` if it does not exist (prompts for keystore path and passwords, and can generate a new keystore with `keytool`).
+3. Asks whether to bump the version (patch / minor / major / manual / none).
+4. Runs unit tests and, if a device is connected, instrumented tests. Both can be skipped with `--skip-tests`.
+5. Builds `assembleRelease` and renames the APK to `my-vehicles_<version>.apk`.
+6. Creates and annotates a git tag `v<version>` (skip with `--no-tag`).
 
-## Signing
+## Release Signing
 
-`app/build.gradle.kts:9-47` reads four keys from `keystore.properties` at the repository root:
-`storeFile`, `storePassword`, `keyAlias`, `keyPassword`. The release `signingConfig` is only
-registered when **all four** are present and the file exists. If any are missing, the
-`assembleRelease` task still succeeds but produces an unsigned APK. The keystore file
-(`release.jks`) is checked in; the `.properties` file holds the passwords and **must not** be
-distributed.
+Release builds require a `keystore.properties` file at the repository root (not committed to version control):
 
-## Build types
+```
+storeFile=/path/to/release.jks
+storePassword=…
+keyAlias=…
+keyPassword=…
+```
 
-| Build type | Suffix | Minify | Signing |
-|------------|--------|--------|---------|
-| `debug` | `-debug` appended to `versionName` | off | debug keystore (auto) |
-| `release` | none | off (`isMinifyEnabled = false`) | release config if available |
+`app/build.gradle.kts` reads this file and wires it into the `release` signing configuration. If the file is absent, release builds are unsigned.
 
-ProGuard/R8 rules live in `app/proguard-rules.pro` but are not active in either build type.
+## Build Configuration
 
-## BuildConfig
+`app/build.gradle.kts` enables `BuildConfig` (≈ a generated Kotlin object that exposes build-time constants such as `VERSION_NAME` to runtime code):
 
-`buildFeatures { buildConfig = true }` (`app/build.gradle.kts:68-71`) generates
-`BuildConfig.VERSION_NAME` at compile time. `BackupRepository` reads it (line 46) to negotiate
-payload compatibility with the remote agent — see [09 — External Integrations](09-external-integrations.md).
+```kotlin
+// app/build.gradle.kts, lines 69-72
+buildFeatures {
+    compose = true
+    buildConfig = true
+}
+```
 
-## Tests
+`BuildConfig.VERSION_NAME` is used by `BackupRepository` when posting data to the backup agent to negotiate API compatibility. See [09 — External Integrations](09-external-integrations.md).
 
-Unit tests live under `app/src/test/`; instrumented tests under `app/src/androidTest/`. The
-project ships with one trivial example of each (`ExampleUnitTest`, `ExampleInstrumentedTest`) —
-the production code is not covered by tests and there is no CI configuration in the repository.
+## Test Types
+
+| Type | Command | Notes |
+|------|---------|-------|
+| Unit tests | `./gradlew test` | Run on the JVM; no Android device needed. Cover ViewModel logic and repository calculations. |
+| Instrumented tests | `./gradlew connectedAndroidTest` | Run on a real device or emulator. Test Room DAOs against an in-memory database. |
+
+## Debug vs Release
+
+The debug build appends `-debug` to `versionName` (e.g. `1.4.0-debug`). Minification (`isMinifyEnabled`) is currently disabled for release builds. The debug APK is suitable for day-to-day development; use the release APK when distributing to users.

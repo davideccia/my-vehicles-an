@@ -1,138 +1,124 @@
-# 12 — Pattern notevoli
+# 12 — Pattern Notevoli
 
-> Vedi anche: [05 — Persistenza & Repository](05-persistence-repository.md), [06 — Flusso dei dati](06-data-flow.md), [08 — ViewModel](08-viewmodels.md).
+> Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md) | [06 — Flusso dei Dati](06-data-flow.md) | [08 — ViewModel](08-viewmodels.md)
 
-Idiomi che chi entra nel codice dovrebbe riconoscere. Singolarmente piccoli ma portanti per
-l'intero progetto.
+Questo capitolo raccoglie gli idiomi chiave che chi è nuovo al codice dovrebbe riconoscere. Ognuno è piccolo singolarmente ma compare in più punti.
 
-## 1. Dependency injection manuale
+## Dependency Injection Manuale
 
-**Niente framework DI**. I ViewModel costruiscono i propri repository da
-`AppDatabase.getInstance(app)` nel costruttore:
+Non c'è nessun framework DI (né Hilt, né Koin, né Dagger). Le dipendenze vengono collegate direttamente all'interno di ogni costruttore ViewModel usando `AppDatabase.getInstance(app)`:
 
 ```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 28-33
 class VehicleViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = VehicleRepository(AppDatabase.getInstance(app).vehicleDao())
-    ...
-}
+    private val refuelRepository = VehicleRefuelRepository(
+        AppDatabase.getInstance(app).vehicleRefuelDao()
+    )
+    // …
 ```
 
-Perché funziona qui: ci sono sette ViewModel e un solo database; il wiring entra in un
-costruttore. Hilt o Koin aggiungerebbero boilerplate senza ritorno.
+`AppDatabase.getInstance(app)` può essere chiamato più volte in sicurezza grazie al singleton con double-checked locking e `@Volatile`. La conseguenza del collegamento manuale è che l'injection del costruttore per i test richiede un costruttore secondario interno annotato con `@VisibleForTesting` (come si vede in `VehicleRefuelViewModel` e `VehicleServiceViewModel`).
 
-Trade-off: testare un ViewModel in isolamento richiede un fake `Application` e un Room
-in-memory, non un fake repository — non c'è seam di constructor-injection.
+## Sealed Class per Stati Tipizzati
 
-## 2. Integrità referenziale applicata dall'app (no FK)
+Tutti gli stati multi-esito usano `sealed class` (≈ una classe Kotlin le cui sottoclassi sono tutte note al momento della compilazione, rendendo le espressioni `when` esaustive senza ramo `else`) o `sealed interface`:
 
-Gli schemi omettono completamente i `FOREIGN KEY` (vedi [`DB.md`](../../DB.md)). La sicurezza
-delle eliminazioni è nel ViewModel:
+| Tipo sealed | Sottotipi | Usato in |
+|-------------|---------|---------|
+| `DeleteVehicleError` | `HasRefuels`, `HasServices`, `HasServiceReminders` | `VehicleViewModel` → `VehiclesScreen` |
+| `SaveRecordResult` | `Success`, `OdometerTooLow(maxOdometer)` | `VehicleRefuelViewModel`, `VehicleServiceViewModel` |
+| `PingState` | `Idle`, `Loading`, `Success(timestamp)`, `Error(message)` | `SettingsViewModel` |
+| `BackupState` | `Idle`, `Progress(steps, isFinished)` | `SettingsViewModel` |
+| `RestoreState` | `Idle`, `Progress(steps, isFinished)` | `SettingsViewModel` |
+| `DashboardStatsState` | `Idle`, `Loading`, `Success(data)`, `Error(message)` | `SettingsViewModel` |
+| `ReportSection<T>` | `Idle`, `Loading`, `Ready(value)`, `Empty`, `Error(messageRes)` | `ReportsViewModel` |
+
+L'uso dei tipi sealed fa sì che il compilatore avverta se viene aggiunto un nuovo sottotipo senza aggiornare un ramo `when`.
+
+## `flatMapLatest` per Liste Paginate con Filtro
+
+Tre ViewModel (rifornimenti, servizi, promemoria) espongono un `_vehicleFilter: MutableStateFlow<String?>`. La lista paginata è derivata da questo filtro usando `flatMapLatest`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, righe 44-51
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleServiceViewModel.kt, lines 45-47
+val services: Flow<PagingData<VehicleService>> = _vehicleFilter
+    .flatMapLatest { vehicleId -> repository.getAllPaged(vehicleId) }
+    .cachedIn(viewModelScope)
+```
+
+Quando l'utente seleziona un veicolo diverso nel menu a tendina del filtro, `_vehicleFilter` emette un nuovo valore. `flatMapLatest` (≈ un operatore Flow che cancella la raccolta downstream corrente e avvia immediatamente una nuova usando la funzione di trasformazione) cancella il flusso di paginazione precedente e ne avvia uno fresco. Questo fa sì che la lista mostri sempre solo i dati corrispondenti al filtro corrente senza pagine obsolete.
+
+## Sicurezza nell'Eliminazione Senza FK
+
+I vincoli di chiave esterna SQLite non sono abilitati. Invece, `VehicleViewModel` controlla la presenza di record collegati prima di eliminare un veicolo:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
-        refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)
-        serviceRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServices)
-        serviceReminderRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServiceReminders)
+        refuelRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasRefuels)
+        serviceRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasServices)
+        serviceReminderRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasServiceReminders)
         else -> repository.delete(vehicle)
     }
 }
 ```
 
-L'utente riceve un errore tipato che dice *quale* tabella blocca la cancellazione, invece di un
-errore SQLite opaco. Lo stesso approccio permette al restore di droppare le tabelle in qualsiasi
-ordine.
+Il controllo usa tre query `countByVehicleId` separate (una per tabella dipendente), ognuna un economico `SELECT COUNT(*)`. Se uno qualsiasi dei conteggi è positivo, l'eliminazione viene rifiutata e viene emesso un errore su `_deleteError: MutableSharedFlow`. La schermata mostra questo errore come messaggio `Snackbar`.
 
-## 3. `StateFlow` per stato, `SharedFlow` per eventi
+## Monotonia dell'Odometro
 
-| Concetto | Tipo | Comportamento |
-|----------|------|---------------|
-| Stato continuo (settings, filtro, lista) | `StateFlow<T>` | Ha sempre un valore; i nuovi subscriber ricevono il più recente. |
-| Evento una tantum (errore, esito salvataggio) | `SharedFlow<T>` | Nessun replay — emette una volta, droppa se non c'è subscriber. |
-
-Convenzione universale nel codice. `MutableStateFlow` / `MutableSharedFlow` sono privati, esposti
-in lettura come tipo base.
-
-## 4. Gerarchie sealed per state machine tipate
-
-Gli stati multi-step (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`,
-`DeleteVehicleError`, `SaveRecordResult`) sono modellati come gerarchie `sealed interface` /
-`sealed class`. Il compilatore Kotlin obbliga ogni `when` a coprire tutti i casi:
+Quando si aggiunge un nuovo *rifornimento* o *servizio*, il ViewModel valida che la lettura dell'odometro fornita non sia inferiore al massimo esistente. Il massimo viene calcolato come il più alto tra: `purchaseOdometer` del veicolo, l'odometro massimo di tutti i rifornimenti e l'odometro massimo di tutti i servizi:
 
 ```kotlin
-when (state) {
-    is PingState.Idle    -> …
-    is PingState.Loading -> …
-    is PingState.Success -> "ok at ${state.timestamp}"
-    is PingState.Error   -> state.message
-    // Nessun `else` necessario — il compilatore sa che l'insieme è chiuso.
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleRefuelViewModel.kt, lines 70-74
+private suspend fun maxOdometerForVehicle(vehicleId: String): Long? {
+    val vehicle = vehicleRepository.getById(vehicleId)
+    val maxRefuel = repository.getMaxOdometerForVehicle(vehicleId)
+    val maxService = serviceRepository.getMaxOdometerForVehicle(vehicleId)
+    return listOfNotNull(vehicle?.purchaseOdometer, maxRefuel, maxService).maxOrNull()
 }
 ```
 
-Cattura "ho aggiunto un nuovo stato ma ho dimenticato di renderizzarlo" a compile-time.
+Se la validazione fallisce, viene emesso `SaveRecordResult.OdometerTooLow(maxOdometer)` e il dialog mostra un messaggio di errore con il massimo corrente.
 
-## 5. Filtro via `flatMapLatest` su uno `StateFlow`
+## Ripristino Transazionale
 
-Per far seguire reattivamente un dropdown a una lista paginata:
-
-```text
-StateFlow<String?> filter ──flatMapLatest──▶ Repository.getAllPaged(filter) ──▶ Flow<PagingData>
-```
-
-`flatMapLatest` cancella il `Flow` downstream precedente quando arriva un nuovo filtro. Paging
-ricarica trasparentemente la pagina 0.
-
-## 6. Paging via `Pager` + `cachedIn(viewModelScope)`
+L'operazione di ripristino è avvolta in una transazione Room per garantire l'atomicità. Se qualsiasi passo fallisce, il database rimane invariato:
 
 ```kotlin
-val refuels: Flow<PagingData<VehicleRefuel>> =
-    vehicleFilter.flatMapLatest { id ->
-        Pager(PagingConfig(pageSize = …)) { dao.getAllPaged(id) }.flow
-    }.cachedIn(viewModelScope)
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 68-82
+db.withTransaction {
+    vehicleServiceReminderDao.deleteAll()
+    vehicleServiceDao.deleteAll()
+    vehicleRefuelDao.deleteAll()
+    vehicleDao.deleteAll()
+    vehicleServiceTypeDao.deleteAll()
+
+    vehicleServiceTypeDao.insertAll(types)
+    vehicleDao.insertAll(vehicles)
+    vehicleRefuelDao.insertAll(refuels)
+    vehicleServiceDao.insertAll(services)
+    vehicleServiceReminderDao.insertAll(reminders)
+}
 ```
 
-`cachedIn` è *necessario* ogni volta che il ViewModel ri-emette dati paginati: senza, ogni
-ricreazione dell'Activity (rotazione, cambio locale) perde le pagine già caricate.
+L'ordine di eliminazione è inverso alle dipendenze (promemoria → servizi → rifornimenti → veicoli → tipi). L'ordine di inserimento è diretto alle dipendenze (tipi → veicoli → rifornimenti → servizi → promemoria). La strategia `REPLACE` in `insertAll` gestisce correttamente gli ID duplicati.
 
-## 7. Single Activity, single Compose tree, no `NavController`
+## Interfaccia delle Schermate Basata su Callback
 
-Niente Jetpack Navigation, niente nav graph, niente deep link. Il tab corrente è solo un
-`var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }` e un
-banale `when` (`MainActivity.kt:86, 120-174`). Basta perché:
+Le schermate sono composable puri: ricevono dati e callback, mai riferimenti ai ViewModel. Questo semplifica i test (puoi chiamare il composable direttamente con dati mock e lambda) e impone una separazione netta tra presentazione e logica:
 
-- ogni "destinazione" è una tab top-level — non ci sono dettagli con back-stack;
-- gli add/edit sono *dialog*, non schermate, quindi nessuna gestione di back-stack.
-
-## 8. Callback giù, stato su
-
-Le schermate non vedono mai i ViewModel; ricevono callback `(...) -> Unit` e input `Flow<T>` /
-`StateFlow<T>` dal parent (`MyVehiclesApp`). Le schermate diventano banalmente Previewable e il
-wiring è auditabile in un singolo file.
-
-## 9. Form dialog come Composable autosufficienti
-
-Ogni dialog di form fa `remember` del proprio draft e emette l'entità completa solo via
-`onConfirm(...)`. Il parent toggla un `var dialog: Dialog? by remember { … }` per mostrare/nascondere.
-Niente "form ViewModel".
-
-## 10. Backup/restore in un solo `withTransaction`
-
-Il restore truncata e re-inserisce cinque tabelle in ordine di dipendenza, tutto incartato in
-`db.withTransaction { … }` (`BackupRepository.kt:68-80`). Un fallimento ovunque rolla indietro
-tutto, quindi lo stato a metà non può materializzarsi sul disco. Insieme al punto 2, permette
-all'app di stare senza FK a livello DB rimanendo sicura.
-
-## 11. Istanza Retrofit per chiamata
-
-`BackupRepository.buildService(baseUrl, apiKey)` costruisce un nuovo `Retrofit` ad ogni chiamata.
-URL e API key sono in user settings e possono cambiare in qualsiasi momento, mentre il `baseUrl`
-di Retrofit è immutabile. Il costo (un build di Gson + OkHttp) è trascurabile per un'azione
-manuale.
-
-## 12. Cambio locale via `LocaleManager`
-
-L'app non si riavvia da sola al cambio lingua; chiede alla piattaforma di switchare via
-`localeManager.applicationLocales = LocaleList.forLanguageTags(tag)` (`MainActivity.kt:76-83`).
-Android ricrea l'Activity con il nuovo locale e l'app prende `res/values-it/`, `res/values-en/`,
-ecc. trasparentemente.
+```
+VehiclesScreen(
+    vehicles = ...,          // dati
+    onAddVehicle = ...,      // callback
+    onEditVehicle = ...,     // callback
+    onDeleteVehicle = ...,   // callback
+    deleteError = ...        // flusso eventi one-shot
+)
+```

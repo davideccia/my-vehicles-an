@@ -1,58 +1,46 @@
-# 09 — Integrazioni esterne
+# 09 — Integrazioni Esterne
 
-> Vedi anche: [05 — Persistenza & Repository](05-persistence-repository.md), [08 — ViewModel](08-viewmodels.md), [10 — Configurazione & Settings](10-configuration-env.md).
+> Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md) | [08 — ViewModel](08-viewmodels.md) | [10 — Configurazione e Ambiente](10-configuration-env.md)
 
-L'app parla con **un solo** sistema esterno: un *agente di backup self-hosted* il cui URL è
-configurato dall'utente in *Impostazioni*. Niente analytics, niente crash reporter, niente auth
-provider. Se l'URL è vuoto, la funzione di backup è silenziosamente disabilitata.
+L'app comunica con **un solo** sistema esterno: un *agente di backup* self-hosted il cui URL è configurato dall'utente nelle Impostazioni. L'implementazione di riferimento del server si trova su `codeberg.org/davideccia/my-vehicles-an-backup-agent`.
 
-## L'interfaccia Retrofit
+## Interfaccia Retrofit
 
-Retrofit (≈ client HTTP tipato; descrivi gli endpoint come interfaccia e lui ne genera
-l'implementazione) sta dietro `BackupApiService`:
+Retrofit (≈ un client HTTP type-safe per Android e Java che genera il codice di implementazione a partire da metodi di interfaccia annotati, così si descrivono gli endpoint API come firme di funzione) è la libreria HTTP. L'interfaccia è `BackupApiService`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/remote/BackupApiService.kt, righe 14-50
+// app/src/main/java/com/davideccia/myvehicles/data/remote/BackupApiService.kt, lines 14-50
 interface BackupApiService {
-    @GET("ping")            suspend fun ping(): PingResponse
-    @GET("dashboard/stats") suspend fun dashboardStats(): DashboardStatsResponse
+    @GET("ping")
+    suspend fun ping(): PingResponse
 
-    @POST("backup/vehicles")                 suspend fun backupVehicles(@Body request: TableBackupRequest): Response<BackupResponse>
-    @POST("backup/vehicle_refuels")          suspend fun backupVehicleRefuels(...): Response<BackupResponse>
-    @POST("backup/vehicle_services")         suspend fun backupVehicleServices(...): Response<BackupResponse>
-    @POST("backup/vehicle_service_types")    suspend fun backupVehicleServiceTypes(...): Response<BackupResponse>
-    @POST("backup/vehicle_service_reminders")suspend fun backupVehicleServiceReminders(...): Response<BackupResponse>
+    @POST("backup/vehicles")
+    suspend fun backupVehicles(@Body request: TableBackupRequest): Response<BackupResponse>
 
-    @GET("backup/vehicles")                  suspend fun restoreVehicles(@Query("version") version: String): Response<RestoreTableResponse<Vehicle>>
-    @GET("backup/vehicle_refuels")           suspend fun restoreVehicleRefuels(...): Response<RestoreTableResponse<VehicleRefuel>>
-    @GET("backup/vehicle_services")          suspend fun restoreVehicleServices(...): Response<RestoreTableResponse<VehicleService>>
-    @GET("backup/vehicle_service_types")     suspend fun restoreVehicleServiceTypes(...): Response<RestoreTableResponse<VehicleServiceType>>
-    @GET("backup/vehicle_service_reminders") suspend fun restoreVehicleServiceReminders(...): Response<RestoreTableResponse<VehicleServiceReminder>>
+    @GET("backup/vehicles")
+    suspend fun restoreVehicles(@Query("version") version: String): Response<RestoreTableResponse<Vehicle>>
+    // … un POST e un GET per tabella
 }
 ```
 
-`suspend fun` (≈ funzione async) permette a Retrofit di sospendere la coroutine chiamante fino
-all'arrivo della response, senza callback.
+L'interfaccia ha undici metodi: un ping, cinque endpoint POST (uno per tabella per il backup) e cinque endpoint GET (uno per tabella per il ripristino).
 
-### Riepilogo endpoint
+## DTO
 
-| Verbo | Path | Scopo |
-|-------|------|-------|
-| GET | `/ping` | Health check; ritorna `{ timestamp }`. Obbligatorio prima di backup/restore. |
-| GET | `/dashboard/stats` | Recupera uno snapshot `DashboardStatsData` mostrato in *Impostazioni*. |
-| POST | `/backup/<table>` | Push di un dump completo. Request: `{ version, items: [...] }`. Response: `{ upsertedCount }`. |
-| GET | `/backup/<table>?version=<v>` | Pull di un dump completo. Response: `{ data: [...] }`. |
+| Classe | Direzione | Campi |
+|--------|----------|-------|
+| `PingResponse` | server → app | `status: String`, `timestamp: String` |
+| `TableBackupRequest` | app → server | `version: String`, `data: List<Any>` |
+| `BackupResponse` | server → app | `upsertedCount: Int` |
+| `RestoreTableResponse<T>` | server → app | `data: List<T>` |
+| `DashboardStatsResponse` | server → app | `data: DashboardStatsData` (conteggi per tabella) |
 
-Le cinque tabelle sono: `vehicles`, `vehicle_refuels`, `vehicle_services`, `vehicle_service_types`,
-`vehicle_service_reminders`.
+## Istanza Retrofit Dinamica
 
-## L'istanza Retrofit è costruita per chiamata
-
-`BackupRepository.buildService` (righe 101-126) costruisce un nuovo `Retrofit` ad ogni chiamata,
-perché URL e API key possono cambiare in qualsiasi momento da *Impostazioni*:
+Poiché l'URL di backup è configurabile dall'utente, `BackupRepository` costruisce una nuova istanza `Retrofit` a ogni chiamata anziché mantenerne una singleton:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, righe 101-126
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 101-126
 private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
     val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
     val gson = GsonBuilder()
@@ -65,9 +53,11 @@ private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
         .create()
     val client = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            chain.proceed(chain.request().newBuilder()
-                .addHeader("x-api-key", apiKey)
-                .build())
+            chain.proceed(
+                chain.request().newBuilder()
+                    .addHeader("x-api-key", apiKey)
+                    .build()
+            )
         }
         .build()
     return Retrofit.Builder()
@@ -79,87 +69,65 @@ private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
 }
 ```
 
-Tre cose da notare:
+Punti chiave:
+- Se manca, viene aggiunto uno slash finale all'URL base (Retrofit lo richiede).
+- Un `Gson TypeAdapter` (≈ una classe che insegna a Gson come serializzare/deserializzare un tipo che non sa gestire nativamente) serializza `LocalDate` come stringa ISO-8601 (`"2024-05-15"`).
+- Un interceptor `OkHttpClient` inietta l'header `x-api-key` in ogni richiesta.
 
-1. **Normalizzazione del trailing slash.** Retrofit rifiuta base URL senza `/` finale.
-2. **Adapter custom per `LocalDate`.** Gson (≈ serializzatore JSON, simile a Newtonsoft su .NET)
-   non sa gestire `java.time.LocalDate`; l'adapter serializza in ISO-8601 (`2025-12-31`).
-3. **Header API key.** Un interceptor OkHttp inietta `x-api-key` in ogni richiesta — nessun
-   handshake.
-
-## Flusso di backup
+## Flusso di Backup
 
 ```mermaid
 sequenceDiagram
-    participant UI as SettingsScreen
     participant VM as SettingsViewModel
-    participant BR as BackupRepository
-    participant Agent as Agente di Backup
+    participant Repo as BackupRepository
+    participant Agent as Agente Backup
 
-    UI->>VM: performBackup()
-    VM->>BR: ping(url, apiKey)
-    BR->>Agent: GET /ping
-    Agent-->>BR: 200 { timestamp }
-    BR-->>VM: Success
-    VM->>VM: state = Progress(PING=Success, UPLOAD=Running)
-    VM->>BR: backup(url, apiKey)
-    BR->>Agent: POST /backup/vehicles {version, items}
-    BR->>Agent: POST /backup/vehicle_refuels …
-    BR->>Agent: POST /backup/vehicle_services …
-    BR->>Agent: POST /backup/vehicle_service_types …
-    BR->>Agent: POST /backup/vehicle_service_reminders …
-    Agent-->>BR: 200 { upsertedCount } (per ognuna)
-    BR-->>VM: Success(totalUpserted)
-    VM->>VM: state = Progress(UPLOAD=Success(count), isFinished=true)
+    VM->>Repo: ping(url, apiKey)
+    Repo->>Agent: GET /ping
+    Agent-->>Repo: PingResponse
+    Repo-->>VM: Result.success
+    VM->>Repo: backup(url, apiKey)
+    Repo->>Agent: POST /backup/vehicles  {version, data}
+    Agent-->>Repo: BackupResponse {upsertedCount}
+    Repo->>Agent: POST /backup/vehicle_refuels
+    Repo->>Agent: POST /backup/vehicle_services
+    Repo->>Agent: POST /backup/vehicle_service_types
+    Repo->>Agent: POST /backup/vehicle_service_reminders
+    Repo-->>VM: Result.success(totalUpserted)
 ```
 
-Un `409 Conflict` su una qualsiasi POST viene mappato in un errore tipato che significa "versione
-del payload non compatibile col server" (vedi `BackupRepository.kt:87`). La versione viaggia nel
-campo `version` di `TableBackupRequest` ed è uguale a `BuildConfig.VERSION_NAME`.
+## Flusso di Ripristino
 
-## Flusso di restore
+```mermaid
+sequenceDiagram
+    participant VM as SettingsViewModel
+    participant Repo as BackupRepository
+    participant Agent as Agente Backup
+    participant DB as Room DB
 
-```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, righe 58-83
-suspend fun restore(baseUrl: String, apiKey: String): Result<Int> = runCatching {
-    val service = buildService(baseUrl, apiKey)
-    val version = BuildConfig.VERSION_NAME
-
-    val vehicles  = getTable(service.restoreVehicles(version))
-    val refuels   = getTable(service.restoreVehicleRefuels(version))
-    val services  = getTable(service.restoreVehicleServices(version))
-    val types     = getTable(service.restoreVehicleServiceTypes(version))
-    val reminders = getTable(service.restoreVehicleServiceReminders(version))
-
-    db.withTransaction {
-        vehicleServiceReminderDao.deleteAll()
-        vehicleServiceDao.deleteAll()
-        vehicleRefuelDao.deleteAll()
-        vehicleDao.deleteAll()
-        vehicleServiceTypeDao.deleteAll()
-
-        vehicleServiceTypeDao.insertAll(types)
-        vehicleDao.insertAll(vehicles)
-        vehicleRefuelDao.insertAll(refuels)
-        vehicleServiceDao.insertAll(services)
-        vehicleServiceReminderDao.insertAll(reminders)
-    }
-
-    vehicles.size + refuels.size + services.size + types.size + reminders.size
-}
+    VM->>Repo: restore(url, apiKey)
+    Repo->>Agent: GET /backup/vehicle_service_types?version=…
+    Repo->>Agent: GET /backup/vehicles?version=…
+    Repo->>Agent: GET /backup/vehicle_refuels?version=…
+    Repo->>Agent: GET /backup/vehicle_services?version=…
+    Repo->>Agent: GET /backup/vehicle_service_reminders?version=…
+    Repo->>DB: withTransaction: deleteAll + insertAll (ordine dipendenze)
+    DB-->>Repo: committed
+    Repo-->>VM: Result.success(totalCount)
 ```
 
-Due proprietà importanti:
+L'ordine di import nel ripristino rispetta le dipendenze:
+1. Elimina tutto: promemoria → servizi → rifornimenti → veicoli → tipi di servizio (ordine inverso delle dipendenze).
+2. Inserisci tutto: tipi di servizio → veicoli → rifornimenti → servizi → promemoria (ordine diretto delle dipendenze).
 
-- **Tutto-o-niente.** Incartare l'intero truncate-and-reload in `db.withTransaction { … }`
-  garantisce che un'eccezione abortisca la transazione e lasci il DB intatto.
-- **Truncate ordinato, insert ordinato.** Anche se non ci sono FK a livello DB, l'ordine rispetta
-  le dipendenze logiche descritte in [04 — Modelli di dominio](04-domain-models.md): tipi e
-  veicoli devono esistere prima delle righe che li referenziano.
+Questo garantisce che non esistano record orfani in nessun momento durante la transazione.
 
-## Mappatura errori
+## Negoziazione della Versione
 
-`runCatching { … }` (≈ try/catch incartato in un `Result<T>`) è usato in tutto `BackupRepository`,
-così il ViewModel riceve sempre un `Result.success(value)` o `Result.failure(throwable)`. Il VM
-trasforma il throwable in un `BackupStepStatus.Error(message)` e lo renderizza nello
-`StepProgressDialog`. Non c'è retry — l'utente rilancia manualmente.
+Ogni richiesta include il `BuildConfig.VERSION_NAME` dell'app (≈ la stringa di versione leggibile come `"1.4.0"`, generata a tempo di build dal plugin Gradle Android e accessibile a runtime tramite `BuildConfig`) come campo `version` nel corpo della richiesta o nel parametro query.
+
+Se il server non può gestire la versione, risponde con HTTP **409 Conflict**. `BackupRepository` rileva il codice 409 e lancia un'eccezione con un messaggio descrittivo, che si propaga come `Result.failure` al `SettingsViewModel`.
+
+## Autenticazione con API Key
+
+L'utente memorizza una API key nelle Impostazioni. Viene inviata come header HTTP `x-api-key` in ogni richiesta tramite l'interceptor `OkHttpClient`. Se il server risponde con 401 Unauthorized, l'errore si propaga come eccezione normale.

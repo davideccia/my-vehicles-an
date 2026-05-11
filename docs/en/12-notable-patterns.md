@@ -1,138 +1,124 @@
 # 12 — Notable Patterns
 
-> See also: [05 — Persistence & Repositories](05-persistence-repository.md), [06 — Data Flow](06-data-flow.md), [08 — ViewModels](08-viewmodels.md).
+> See also: [05 — Persistence & Repository](05-persistence-repository.md) | [06 — Data Flow](06-data-flow.md) | [08 — ViewModels](08-viewmodels.md)
 
-Idioms a reader new to the codebase should recognise. Each one is small in isolation but
-load-bearing across the project.
+This chapter collects the key idioms a reader new to the codebase should recognise. Each is small in isolation but appears in multiple places.
 
-## 1. Manual dependency injection
+## Manual Dependency Injection
 
-There is **no DI framework**. ViewModels build their repositories from
-`AppDatabase.getInstance(app)` in their constructor:
+There is no DI framework (no Hilt, Koin, or Dagger). Dependencies are wired directly inside each ViewModel constructor using `AppDatabase.getInstance(app)`:
 
 ```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 28-33
 class VehicleViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = VehicleRepository(AppDatabase.getInstance(app).vehicleDao())
-    ...
-}
+    private val refuelRepository = VehicleRefuelRepository(
+        AppDatabase.getInstance(app).vehicleRefuelDao()
+    )
+    // …
 ```
 
-Why it works here: there are seven ViewModels and one database; the wiring fits in a constructor.
-Hilt or Koin would add boilerplate without a payoff.
+`AppDatabase.getInstance(app)` is safe to call multiple times because the singleton uses double-checked locking with `@Volatile`. The consequence of manual wiring is that constructor injection for testing requires an internal secondary constructor annotated `@VisibleForTesting` (as seen in `VehicleRefuelViewModel` and `VehicleServiceViewModel`).
 
-Trade-off: testing a ViewModel in isolation requires a fake `Application` and an in-memory Room
-DB rather than a fake repository — there is no constructor-injection seam.
+## Sealed Classes for Typed States
 
-## 2. App-enforced referential integrity (no FK constraints)
+All multi-outcome states use `sealed class` (≈ a Kotlin class whose all subclasses are known at compile time, making `when` expressions exhaustive without a `else` branch) or `sealed interface`:
 
-Schemas omit `FOREIGN KEY` declarations entirely (see [`DB.md`](../../DB.md)). Deletion safety
-lives in the ViewModel:
+| Sealed type | Subtypes | Used in |
+|-------------|---------|---------|
+| `DeleteVehicleError` | `HasRefuels`, `HasServices`, `HasServiceReminders` | `VehicleViewModel` → `VehiclesScreen` |
+| `SaveRecordResult` | `Success`, `OdometerTooLow(maxOdometer)` | `VehicleRefuelViewModel`, `VehicleServiceViewModel` |
+| `PingState` | `Idle`, `Loading`, `Success(timestamp)`, `Error(message)` | `SettingsViewModel` |
+| `BackupState` | `Idle`, `Progress(steps, isFinished)` | `SettingsViewModel` |
+| `RestoreState` | `Idle`, `Progress(steps, isFinished)` | `SettingsViewModel` |
+| `DashboardStatsState` | `Idle`, `Loading`, `Success(data)`, `Error(message)` | `SettingsViewModel` |
+| `ReportSection<T>` | `Idle`, `Loading`, `Ready(value)`, `Empty`, `Error(messageRes)` | `ReportsViewModel` |
+
+Using sealed types means the compiler warns if a new subtype is added but a `when` branch is not updated.
+
+## `flatMapLatest` for Filtered Paged Lists
+
+Three ViewModels (refuels, services, reminders) expose a `_vehicleFilter: MutableStateFlow<String?>`. The paged list is derived from this filter using `flatMapLatest`:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleServiceViewModel.kt, lines 45-47
+val services: Flow<PagingData<VehicleService>> = _vehicleFilter
+    .flatMapLatest { vehicleId -> repository.getAllPaged(vehicleId) }
+    .cachedIn(viewModelScope)
+```
+
+When the user selects a different vehicle in the filter dropdown, `_vehicleFilter` emits a new value. `flatMapLatest` (≈ a Flow operator that cancels the current downstream collection and immediately starts collecting from the new upstream produced by the transform function) cancels the previous paging stream and starts a fresh one. This means the list always shows only the data matching the current filter with no stale pages.
+
+## No-FK Deletion Safety
+
+SQLite foreign key constraints are not enabled. Instead, the `VehicleViewModel` checks for linked records before deleting a vehicle:
 
 ```kotlin
 // app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
-        refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)
-        serviceRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServices)
-        serviceReminderRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServiceReminders)
+        refuelRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasRefuels)
+        serviceRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasServices)
+        serviceReminderRepository.countByVehicleId(vehicle.id) > 0 ->
+            _deleteError.emit(DeleteVehicleError.HasServiceReminders)
         else -> repository.delete(vehicle)
     }
 }
 ```
 
-The user gets a typed error explaining *which* table blocks deletion, instead of an opaque SQLite
-constraint error. The same approach lets the restore flow drop tables in any order without
-fighting cascade rules.
+The check uses three separate `countByVehicleId` queries (one per dependent table), each a cheap `SELECT COUNT(*)`. If any count is positive, deletion is refused and an error is emitted on `_deleteError: MutableSharedFlow`. The screen shows this error as a `Snackbar` message.
 
-## 3. `StateFlow` for state, `SharedFlow` for events
+## Odometer Monotonicity Enforcement
 
-| Concept | Type | Behaviour |
-|---------|------|-----------|
-| Continuous state (settings, filter, list) | `StateFlow<T>` | Always has a value; new subscribers get the latest. |
-| One-shot event (delete error, save result) | `SharedFlow<T>` | No replay — fires once, drops if no subscriber. |
-
-The convention is universal in this codebase. `MutableStateFlow` / `MutableSharedFlow` are kept
-private, and the public counterpart is the read-only base type.
-
-## 4. Sealed hierarchies for typed state machines
-
-Multi-step states (`PingState`, `BackupState`, `RestoreState`, `DashboardStatsState`,
-`DeleteVehicleError`, `SaveRecordResult`) are modelled as `sealed interface` / `sealed class`
-hierarchies. The Kotlin compiler then forces every `when` to handle every case:
+When adding a new *refuel* or *service*, the ViewModel validates that the provided odometer reading is not lower than the existing maximum. The maximum is computed as the highest of: the vehicle's `purchaseOdometer`, the max odometer across all refuels, and the max odometer across all services:
 
 ```kotlin
-when (state) {
-    is PingState.Idle    -> …
-    is PingState.Loading -> …
-    is PingState.Success -> "ok at ${state.timestamp}"
-    is PingState.Error   -> state.message
-    // No `else` needed — compiler knows the set is closed.
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleRefuelViewModel.kt, lines 70-74
+private suspend fun maxOdometerForVehicle(vehicleId: String): Long? {
+    val vehicle = vehicleRepository.getById(vehicleId)
+    val maxRefuel = repository.getMaxOdometerForVehicle(vehicleId)
+    val maxService = serviceRepository.getMaxOdometerForVehicle(vehicleId)
+    return listOfNotNull(vehicle?.purchaseOdometer, maxRefuel, maxService).maxOrNull()
 }
 ```
 
-This catches "I added a new state but forgot to render it" at compile time.
+If validation fails, `SaveRecordResult.OdometerTooLow(maxOdometer)` is emitted, and the dialog shows an error message with the current maximum.
 
-## 5. Filter via `flatMapLatest` over a `StateFlow`
+## Transactional Restore
 
-To make a paginated list reactively follow a filter dropdown:
-
-```text
-StateFlow<String?> filter ──flatMapLatest──▶ Repository.getAllPaged(filter) ──▶ Flow<PagingData>
-```
-
-`flatMapLatest` cancels the previous downstream `Flow` whenever a new filter arrives. The Paging
-infrastructure handles re-issuing page 0 transparently.
-
-## 6. Paging via `Pager` + `cachedIn(viewModelScope)`
+The restore operation is wrapped in a Room transaction to ensure atomicity. If any step fails, the entire database is left unchanged:
 
 ```kotlin
-val refuels: Flow<PagingData<VehicleRefuel>> =
-    vehicleFilter.flatMapLatest { id ->
-        Pager(PagingConfig(pageSize = …)) { dao.getAllPaged(id) }.flow
-    }.cachedIn(viewModelScope)
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 68-82
+db.withTransaction {
+    vehicleServiceReminderDao.deleteAll()
+    vehicleServiceDao.deleteAll()
+    vehicleRefuelDao.deleteAll()
+    vehicleDao.deleteAll()
+    vehicleServiceTypeDao.deleteAll()
+
+    vehicleServiceTypeDao.insertAll(types)
+    vehicleDao.insertAll(vehicles)
+    vehicleRefuelDao.insertAll(refuels)
+    vehicleServiceDao.insertAll(services)
+    vehicleServiceReminderDao.insertAll(reminders)
+}
 ```
 
-`cachedIn` is *required* whenever the ViewModel re-emits paged data: without it, every Activity
-recreation (rotation, locale change) drops every loaded page.
+Delete order is reverse-dependency (reminders → services → refuels → vehicles → types). Insert order is forward-dependency (types → vehicles → refuels → services → reminders). `REPLACE` conflict strategy in `insertAll` handles duplicate IDs gracefully.
 
-## 7. Single Activity, single Compose tree, no `NavController`
+## Callback-Based Screen Interface
 
-There is no Jetpack Navigation, no nav graph, no deep links. The current tab is a single
-`var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }` and a
-plain `when` (`MainActivity.kt:86, 120-174`). This is enough because:
+Screens are pure composables: they receive data and callbacks, never ViewModel references. This simplifies testing (you can call the screen composable directly with mock data and lambdas) and enforces a clean separation between presentation and logic. The pattern is:
 
-- Every "destination" is a top-level tab — there is no detail screen with its own back stack.
-- Add/edit flows are *dialogs*, not screens, so no back-stack management is needed.
-
-## 8. Callbacks down, state up
-
-Screens never see ViewModels; they receive `(...) -> Unit` callbacks and `Flow<T>` / `StateFlow<T>`
-inputs from their parent (`MyVehiclesApp`). This makes screens trivially Previewable and keeps
-the wiring auditable in a single file.
-
-## 9. Form dialogs as self-contained Composables
-
-Each form dialog `remember`s its own draft state and only emits the finished entity through
-`onConfirm(...)`. The parent screen just toggles a `var dialog: Dialog? by remember { … }` flag
-to show/hide. There is no "form ViewModel" pattern.
-
-## 10. Backup/restore is one `withTransaction` block
-
-The restore path truncates and re-inserts five tables in dependency order, all wrapped in
-`db.withTransaction { … }` (`BackupRepository.kt:68-80`). A failure anywhere rolls everything
-back, so a half-imported state cannot exist on disk. Together with point 2, this lets the app get
-away without DB-level FKs while still being safe.
-
-## 11. Per-call Retrofit instance
-
-`BackupRepository.buildService(baseUrl, apiKey)` constructs a new `Retrofit` for every call. The
-URL and API key live in user settings and can change at any time, and Retrofit's `baseUrl` is
-immutable. The cost (a Gson + OkHttp build) is negligible for an action the user triggers
-manually.
-
-## 12. Locale switching via `LocaleManager`
-
-The app does not restart itself when the user changes language; instead it asks the platform to
-switch via `localeManager.applicationLocales = LocaleList.forLanguageTags(tag)`
-(`MainActivity.kt:76-83`). Android then re-creates the Activity with the new locale and the app
-picks up `res/values-it/`, `res/values-en/`, etc. transparently.
+```
+VehiclesScreen(
+    vehicles = ...,          // data
+    onAddVehicle = ...,      // callback
+    onEditVehicle = ...,     // callback
+    onDeleteVehicle = ...,   // callback
+    deleteError = ...        // one-shot event stream
+)
+```

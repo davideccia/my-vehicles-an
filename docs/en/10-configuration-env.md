@@ -1,12 +1,12 @@
-# 10 — Configuration & Settings
+# 10 — Configuration & Env
 
-> See also: [04 — Domain Models](04-domain-models.md) (`AppSettings`), [07 — UI & Navigation](07-ui-navigation.md), [09 — External Integrations](09-external-integrations.md).
+> See also: [04 — Domain Models](04-domain-models.md) | [07 — UI & Navigation](07-ui-navigation.md) | [09 — External Integrations](09-external-integrations.md)
 
-The app stores user preferences in a **DataStore Preferences** file (≈ a transactional
-key-value store backed by Protocol Buffers, the modern replacement for `SharedPreferences`).
-There are **no environment variables**, no `.env` files, and no remote-config service.
+## AppSettingsDataStore
 
-## The store
+User preferences are stored in a `DataStore` (≈ an Android Jetpack library for persistent key-value storage that replaces `SharedPreferences`; it is coroutine-based, type-safe, and transactional — writes are atomic) file named `app_settings`.
+
+The wrapper class is `AppSettingsDataStore`:
 
 ```kotlin
 // app/src/main/java/com/davideccia/myvehicles/data/preferences/AppSettingsDataStore.kt, lines 14-35
@@ -14,82 +14,93 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(na
 
 class AppSettingsDataStore(private val context: Context) {
     private object Keys {
-        val LOCALE = stringPreferencesKey("locale_key")
-        val COLOR_SEED = intPreferencesKey("color_seed_key")
-        val DATE_FORMAT = stringPreferencesKey("date_format_key")
-        val CURRENCY = stringPreferencesKey("currency_key")
+        val LOCALE        = stringPreferencesKey("locale_key")
+        val COLOR_SEED    = intPreferencesKey("color_seed_key")
+        val DATE_FORMAT   = stringPreferencesKey("date_format_key")
+        val CURRENCY      = stringPreferencesKey("currency_key")
         val BACKUP_AGENT_URL = stringPreferencesKey("backup_agent_url_key")
-        val BACKUP_API_KEY = stringPreferencesKey("backup_api_key_key")
+        val BACKUP_API_KEY   = stringPreferencesKey("backup_api_key_key")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
         AppSettings(
             locale = prefs[Keys.LOCALE] ?: "",
             colorSeed = prefs[Keys.COLOR_SEED],
-            dateFormat = prefs[Keys.DATE_FORMAT] ?: "d/m/Y",
-            currency = prefs[Keys.CURRENCY] ?: "EUR",
-            backupAgentUrl = prefs[Keys.BACKUP_AGENT_URL] ?: "",
-            backupApiKey = prefs[Keys.BACKUP_API_KEY] ?: ""
+            // …
         )
     }
-    ...
 }
 ```
 
-`by preferencesDataStore(name = "app_settings")` is a Kotlin *property delegate* (≈ a way to
-delegate getter/setter to another object, similar to a C# property with backing logic) that gives
-every `Context` lazy access to the same singleton DataStore.
+Each setter is a `suspend` function that calls `context.settingsDataStore.edit { … }`. All reads go through the reactive `Flow<AppSettings>` property.
 
-## Settings inventory
+## Settings Reference
 
-| Key | Type | Default | Effect |
-|-----|------|---------|--------|
-| `locale_key` | `String` | `""` (= empty → fall back to system) | UI language (`""`, `"en"`, `"it"`) |
-| `color_seed_key` | `Int?` | `null` (use default seed) | Material 3 palette seed colour |
-| `date_format_key` | `String` | `"d/m/Y"` | Either `"d/m/Y"` or `"Y-m-d"` (`AppSettings.formatDate`) |
-| `currency_key` | `String` | `"EUR"` | `"EUR"` or `"USD"` (`AppSettings.currencySymbol`) |
-| `backup_agent_url_key` | `String` | `""` (disabled) | Base URL of the backup agent |
-| `backup_api_key_key` | `String` | `""` | Sent as `x-api-key` on every backup request |
+| Setting | DataStore key | Type | Default | Description |
+|---------|--------------|------|---------|-------------|
+| `locale` | `locale_key` | `String` | `""` | BCP-47 language tag (e.g. `"it"`, `"en"`). Empty means follow the system locale. |
+| `colorSeed` | `color_seed_key` | `Int?` | `null` | ARGB integer used as Material 3 seed color. `null` means use system dynamic color. |
+| `dateFormat` | `date_format_key` | `String` | `"d/m/Y"` | Either `"d/m/Y"` (DD/MM/YYYY) or `"Y-m-d"` (ISO 8601). |
+| `currency` | `currency_key` | `String` | `"EUR"` | `"EUR"` → `€`; `"USD"` → `$`. |
+| `backupAgentUrl` | `backup_agent_url_key` | `String` | `""` | Base URL of the backup agent (e.g. `https://backup.example.com/`). |
+| `backupApiKey` | `backup_api_key_key` | `String` | `""` | API key sent as `x-api-key` header. |
 
-## Reads and writes
+## Locale Switching
 
-Reads happen via the `settings` `Flow`, exposed by `SettingsViewModel.settings` as a `StateFlow`
-and consumed almost everywhere a screen renders a value:
+On app startup, `SettingsViewModel` reads the saved locale. If none is set, it defaults to Italian if the system language is `"it"`, otherwise to English:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/SettingsViewModel.kt, lines 84-85
-val settings: StateFlow<AppSettings> = dataStore.settings
-    .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/SettingsViewModel.kt, lines 88-95
+init {
+    viewModelScope.launch {
+        val saved = dataStore.settings.first()
+        if (saved.locale.isEmpty()) {
+            val lang = java.util.Locale.getDefault().language
+            dataStore.setLocale(if (lang == "it") "it" else "en")
+        }
+    }
+}
 ```
 
-Writes go through dedicated suspend functions on `AppSettingsDataStore` (`setLocale`,
-`setColorSeed`, …) and are exposed by `SettingsViewModel` as plain functions, e.g.:
+Locale changes are applied via `LocaleManager` (API 34+) inside a `LaunchedEffect` in `MyVehiclesApp`:
 
 ```kotlin
-fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 76-83
+LaunchedEffect(settings.locale) {
+    val localeManager = context.getSystemService(LocaleManager::class.java)
+    localeManager.applicationLocales = if (settings.locale.isEmpty()) {
+        LocaleList.getEmptyLocaleList()
+    } else {
+        LocaleList.forLanguageTags(settings.locale)
+    }
+}
 ```
 
-Setting the backup URL or API key also resets transient backup states to `Idle` so a stale
-"success" indicator from the previous server doesn't linger.
+This updates the app locale without restarting the `Activity` (supported since Android 13 / API 33).
 
-## First-launch locale
+## Color Seed
 
-`SettingsViewModel.init { … }` (lines 87-95) seeds the locale on the very first launch:
-- if a value is already saved, do nothing;
-- otherwise pick `it` if the device locale is Italian, else `en`.
+The *seed color* (≈ a single ARGB integer from which material-kolor generates an entire harmonious Material 3 color palette — primary, secondary, tertiary, surface tones, and all their variants) is an optional `Int?`. When non-null, it overrides the system dynamic color scheme.
 
-## Theme colour
+`ColorSeedSection` in `SettingsScreen` shows a row of swatches sourced from `PredefinedColors.PREDEFINED_COLOR_INT_LIST`. Tapping a swatch calls `settingsViewModel.setColorSeed(seed)`. Tapping the current swatch again clears the seed (`null`).
 
-`MyVehiclesTheme(colorSeed = settings.colorSeed)` (`MainActivity.kt:85`) feeds the seed into the
-**material-kolor** library, which derives a complete Material 3 palette (light + dark) from a
-single 24-bit `Int`. `PredefinedColors.kt` lists the seeds offered to the user in
-`ColorSeedSection` (`ui/section/`).
+`MyVehiclesTheme` receives the seed and applies it immediately (Compose recomposes the entire tree when `colorSeed` changes because `settings` is a `StateFlow` collected at the root).
 
-## Build-time config
+## Date Format
 
-The only build-time configuration that influences runtime behaviour is `BuildConfig.VERSION_NAME`
-(generated from `versionName = "1.3.0"` in `app/build.gradle.kts:27`). It is read by
-`BackupRepository` (line 46) and sent on every backup/restore call so the agent can refuse
-incompatible payloads with HTTP 409. See [09 — External Integrations](09-external-integrations.md).
+Two formats are supported:
 
-There are no flavour-specific configs and no `BuildConfig` fields beyond what's auto-generated.
+| Code | Example | Use case |
+|------|---------|---------|
+| `"d/m/Y"` | 15/05/2024 | European (default) |
+| `"Y-m-d"` | 2024-05-15 | ISO 8601 |
+
+`AppSettings.formatDate(date: LocalDate)` returns the correctly formatted string for display in list items and dialogs.
+
+## Currency
+
+`AppSettings.currencySymbol()` returns `"€"` for `"EUR"` and `"$"` for `"USD"`. This symbol is appended to cost values throughout the UI. Adding a new currency requires extending the `when` expression in `AppSettings.kt`.
+
+## Backup Configuration
+
+`backupAgentUrl` and `backupApiKey` are forwarded directly to `BackupRepository.buildService()` on each backup or restore operation. Changing either resets all ping/backup/restore state to `Idle` (see `SettingsViewModel.setBackupAgentUrl` and `setBackupApiKey`).

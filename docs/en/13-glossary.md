@@ -2,125 +2,36 @@
 
 > See also: all chapters.
 
-Terms specific to Kotlin, Android, Jetpack Compose, Room, Coroutines, and the rest of the stack —
-explained for a developer who has worked with another language/framework family.
-
-## Kotlin language
+This table contains every framework and domain term that is explained inline on first use throughout the book.
 
 | Term | Plain-language meaning |
 |------|------------------------|
-| `data class` | A class whose primary role is to hold values; the compiler synthesises `equals`, `hashCode`, `copy`, `toString`. ≈ Java record, C# record, Scala case class. |
-| `sealed class` / `sealed interface` | A type with a closed set of subtypes known at compile time. Lets the compiler verify exhaustive `when` branches. ≈ discriminated union, Rust `enum`. |
-| `object` (declaration) | A singleton — there is exactly one instance. Used for stateless services and as case-objects of sealed hierarchies. |
-| `companion object` | A class's static-like context. Holds factories, constants, the singleton accessor (`AppDatabase.getInstance`). |
-| `suspend fun` | A function that may suspend the calling coroutine until it has work to return; non-blocking. ≈ `async` in C#/JS. |
-| `Flow<T>` | Cold async stream of values. Producers are suspended until a collector subscribes. ≈ RxJava `Observable`, `IObservable<T>`. |
-| `StateFlow<T>` | Hot `Flow` that always holds the latest value and replays it to new subscribers. ≈ RxJava `BehaviorSubject`. |
-| `SharedFlow<T>` | Hot `Flow` for one-shot events; no replay by default. ≈ `PublishSubject`. |
-| `MutableStateFlow` / `MutableSharedFlow` | Writable variants kept `private`; exposed publicly via the read-only base type. |
-| `runCatching { … }` | Try-block that returns `Result<T>` instead of throwing. ≈ `try`/`catch` flattened into a value. |
-| `by lazy { … }` | Property delegate that computes the value on first access and caches it. |
-| `by` (delegate) | General delegation syntax — the right-hand side handles get/set. Used by `preferencesDataStore`, `rememberSaveable`, etc. |
-| `::method` | A *function reference* — a method handle that can be passed as a `() -> Unit` value. |
-| `?` after a type | Marks the type as nullable (e.g. `String?` may hold `null`). |
-| `when (x) { … }` | Pattern-matching switch. Exhaustive when used as an expression with sealed types. |
-| `value?.let { it }` | "If non-null, run this block with `it` bound to the value." Combines a null check and a scoped binding. |
-
-## Coroutines
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| Coroutine | A suspendable computation, much lighter than a thread. Many coroutines can share a single thread. |
-| `viewModelScope` | A `CoroutineScope` tied to the ViewModel's lifecycle; cancels its coroutines when the VM is cleared. |
-| `Dispatchers.IO` | A pool of threads suitable for blocking I/O (network, disk). Coroutines launched on it don't block the main thread. |
-| `flatMapLatest` | When the source emits a new value, cancel the previous downstream `Flow` and switch to the new one. |
-| `combine` | Combine the latest values of multiple `Flow`s into one. |
-| `stateIn(scope, started, initial)` | Convert a cold `Flow` into a hot `StateFlow` shared across collectors. |
-
-## Android & lifecycle
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| `Activity` | The OS-managed entry point of the app; roughly "a window". `MainActivity` is the only one here. |
-| `Application` | Process-scoped object passed to `AndroidViewModel` constructors; outlives any Activity. |
-| `Context` | Handle to the app/Activity environment used to access system services and resources. |
-| `AndroidViewModel` | A ViewModel that has access to the `Application` context. |
-| `LocaleManager` | Android 13+ API to set per-app locales without restarting the OS. |
-| `LocaleList` | An ordered preference list of locales the app supports. |
-| `BuildConfig` | Class auto-generated at build time; exposes `VERSION_NAME`, `DEBUG`, etc. |
-| `R.string.foo` / `R.drawable.bar` | Type-safe references to resources in `app/src/main/res/`. |
-| `@StringRes` / `@DrawableRes` | Lint annotations that constrain an `Int` to be a string/drawable resource ID. |
-
-## Jetpack Compose
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| Composable | A `@Composable fun` that emits UI when called from another Composable. ≈ a React function component. |
-| `setContent { … }` | Mounts a Compose tree as the Activity's content. |
-| `remember { … }` | Cache a value across recompositions. ≈ `useMemo`. |
-| `rememberSaveable { … }` | Like `remember`, but also persisted across configuration changes via `Bundle`. |
-| `mutableStateOf(x)` | A reactive holder; reading it inside a Composable subscribes to changes. |
-| `LaunchedEffect(key) { … }` | Runs a coroutine when the key changes (and once on first composition). ≈ `useEffect([key])`. |
-| `collectAsState()` | Subscribes to a `StateFlow` / `Flow` from a Composable, returning a `State<T>`. |
-| `collectAsLazyPagingItems()` | Same idea but for `Flow<PagingData<T>>`; returns a `LazyPagingItems<T>` consumable by `LazyColumn`. |
-| `LazyColumn` / `LazyRow` | Recycler-style Compose list. ≈ React virtualised list. |
-| `NavigationSuiteScaffold` | Material 3 scaffold that auto-picks bottom bar / nav rail / drawer based on screen size. |
-| `viewModel()` | Composable helper that returns the ViewModel scoped to the nearest `ViewModelStoreOwner`. |
-| `Modifier` | Immutable chain of layout/visual instructions applied to a Composable. |
-
-## Room (persistence)
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| `@Entity` | Declares a class to be a row of a SQLite table. |
-| `@Dao` | Marks an interface whose methods Room implements with generated SQL bindings. |
-| `@Query("…")` | Hand-written SQL with compile-time validation. |
-| `@TypeConverter` | A method that converts between a Kotlin type Room doesn't natively support and a primitive SQL type. |
-| `PagingSource<Int, T>` | Source-of-truth for Paging 3; loads pages on demand. |
-| `withTransaction { … }` | Runs a coroutine block inside a single SQLite transaction. |
-| Migration `(N, N+1)` | A blob of `db.execSQL(...)` describing how to upgrade the schema from version N to N+1. |
-| KSP | Kotlin Symbol Processing — compiler plugin that runs Room's annotation processor at build time. |
-
-## Paging 3
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| `Pager` | Builder that wraps a `PagingSource` factory and exposes a `Flow<PagingData<T>>`. |
-| `PagingConfig(pageSize, …)` | Knobs that control prefetch and page size. |
-| `PagingData<T>` | A sequence of pages, lazily loaded. Not a list — must be collected into a `LazyPagingItems`. |
-| `cachedIn(scope)` | Keeps loaded pages alive across re-collection within `scope`. |
-
-## Networking
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| Retrofit | Typed HTTP client — declare endpoints as a `interface`, get a generated implementation. |
-| OkHttp | Underlying HTTP transport used by Retrofit; supports interceptors. |
-| Interceptor | A function that sees and may rewrite every request/response (here, to inject `x-api-key`). |
-| Gson | JSON ⇆ Java/Kotlin object mapper. Customised here with a `LocalDate` adapter. |
-| `Response<T>` | Retrofit wrapper exposing HTTP status + parsed body, instead of throwing on non-2xx. |
-
-## DataStore
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| DataStore Preferences | Modern key-value preferences storage backed by Protocol Buffers; transactional, observable as a `Flow`. |
-| `preferencesDataStore(name)` | Property delegate that creates a `DataStore<Preferences>` per `Context`. |
-| `intPreferencesKey(name)` etc. | Typed keys used to read/write values. |
-
-## Theming
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| Material 3 | Latest Material Design system (a.k.a. Material You). |
-| `colorSeed` | A single colour from which a full Material 3 palette is derived. |
-| material-kolor | Third-party library that performs the seed → palette derivation. |
-
-## Build
-
-| Term | Plain-language meaning |
-|------|------------------------|
-| Gradle | JVM-world build tool used by Android projects. |
-| Version catalogue (`libs.versions.toml`) | Centralised, named declarations of dependency coordinates and versions. |
-| AGP (Android Gradle Plugin) | The plugin that teaches Gradle how to build Android apps. |
-| BOM (Bill of Materials) | A pseudo-artifact pinning a coherent set of versions for related libraries (used for Compose). |
+| `@Dao` | Kotlin interface annotation telling Room to generate the SQL execution code for the methods declared inside it. You describe what you want; Room writes the JDBC equivalent. |
+| `@Entity` | Kotlin class annotation telling Room to create a corresponding SQLite table whose columns match the class's properties. |
+| `AndroidViewModel` | A `ViewModel` subclass that receives the Android `Application` object in its constructor, enabling access to the database singleton and other app-level resources without leaking an `Activity` context. |
+| `BuildConfig` | A Kotlin object generated at build time by the Android Gradle Plugin. It exposes build-time constants such as `VERSION_NAME` and `DEBUG` to runtime code. |
+| `Composable` | A Kotlin function annotated with `@Composable` that describes part of the UI declaratively. Whenever its inputs change, Compose re-executes the function and updates only what changed — similar to a React component. |
+| `coroutine` | A lightweight concurrent task managed by the Kotlin runtime. It can be paused and resumed without blocking a thread, making it ideal for async I/O such as database queries and HTTP calls. |
+| `DataStore` | An Android Jetpack library for persistent key-value storage that replaces `SharedPreferences`. It is coroutine-based, type-safe, and transactional — writes are atomic. |
+| `flatMapLatest` | A Kotlin `Flow` operator that, when a new value arrives from the upstream, cancels any ongoing downstream collection and immediately starts a new one using the transform function. Used here to restart paged queries when a filter changes. |
+| `Flow` | A Kotlin coroutine primitive representing a stream of values emitted over time. Like a pipe that delivers new data whenever the source changes — similar to RxJava `Observable` or a JavaScript async iterator. |
+| `Gson TypeAdapter` | A class that teaches Gson how to serialize and deserialize a type it cannot handle by default. In this app it serializes `LocalDate` as an ISO-8601 string over the wire. |
+| `KSP` | Kotlin Symbol Processing — a faster replacement for `kapt` that processes annotations at compile time to generate code. Used here by Room to generate DAO implementations. |
+| `LazyColumn` | A Compose layout that renders a vertically scrolling list and only composes items currently visible on screen — analogous to `RecyclerView` in the View system. |
+| Material 3 *seed color* | A single ARGB integer from which an entire harmonious Material 3 color palette is derived using the Material Color System algorithm. All colors (primary, secondary, surface tones, etc.) are derived from this one value. |
+| `NavigationSuiteScaffold` | An adaptive layout component from `material3-adaptive-navigation-suite` that renders a bottom navigation bar on compact-width screens (phones) and a side navigation rail on medium/expanded screens (tablets). |
+| `Pager` | The Paging 3 coordinator object that requests pages from a `PagingSource` and emits a `Flow<PagingData<T>>` consumed by the UI. |
+| `PagingSource` | An object (generated by Room for `@Query` methods that return `PagingSource<Int, T>`) that knows how to load one page of data at a time from the database. |
+| `remember` | A Compose function that stores a value in memory across recompositions of the same composable invocation. The stored value is lost if the composable leaves the composition. |
+| `Retrofit` | A type-safe HTTP client for Android and Java that generates implementation code from annotated interface methods. You describe API endpoints as function signatures; Retrofit handles HTTP details. |
+| `sealed class` | A Kotlin class whose all subclasses are known at compile time. This makes `when` expressions on sealed types exhaustive — the compiler warns if a new subtype is added without handling it. |
+| `SharedFlow` | A broadcast channel for one-shot events. Unlike `StateFlow` it has no "current value" and does not replay past emissions to new collectors. Used here for error notifications that should appear once. |
+| `State` | A Compose object that, when its value changes, causes all composables that read it to recompose. |
+| `StateFlow` | A live-value container that always holds the latest value and notifies observers when it changes. It is a `Flow` that also exposes `.value` for synchronous reads. |
+| `suspend` | A Kotlin keyword marking a function that can pause its execution without blocking the calling thread. Only callable from a coroutine or another suspend function. |
+| `viewModelScope` | A `CoroutineScope` tied to the ViewModel's lifecycle. Coroutines launched in this scope are automatically cancelled when the ViewModel is cleared (typically when the screen is permanently gone). |
+| *odometer* | The cumulative km (or miles) reading on a vehicle's dashboard. The app records optional odometer values on refuels and services to compute consumption and cost-per-km reports. |
+| *refuel* | A single fuelling event: date, litres dispensed, unit price, total cost, and optionally the tank fill percentage and odometer reading. |
+| *seed database* | Demo data inserted by `DatabaseSeeder.kt` to populate the app for testing or demonstration purposes. |
+| *service reminder* | A user-defined rule that specifies how often (in km) a particular service type should be repeated for a vehicle. The app shows progress toward the next due service. |
+| *service type* | A user-defined category of maintenance work, e.g. "Oil change" or "Tyre rotation". Each maintenance *service* event is linked to one *service type*. |

@@ -1,139 +1,126 @@
-# 06 — Flusso dei dati
+# 06 — Flusso dei Dati
 
-> Vedi anche: [05 — Persistenza & Repository](05-persistence-repository.md), [07 — UI & Navigazione](07-ui-navigation.md), [08 — ViewModel](08-viewmodels.md).
+> Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md) | [07 — UI e Navigazione](07-ui-navigation.md) | [08 — ViewModel](08-viewmodels.md)
 
-Questo capitolo segue i valori attraverso tutto lo stack — sia in lettura (DB → schermata) che in
-scrittura (schermata → DB). È il capitolo da leggere se il tuo modello mentale dell'app è ancora
-incompleto.
+Questo capitolo segue i valori attraverso tutto lo stack — sia in lettura (database → schermata) che in scrittura (azione utente → database).
 
-## Percorso standard di lettura
+## Primitivi Reattivi di Base
 
-Una schermata-elenco mostra di solito uno stream paginato di righe da una tabella, opzionalmente
-filtrato.
+Prima di tracciare i dati, ecco i tre tipi reattivi usati in tutta l'app:
+
+- `Flow` (≈ un flusso di valori emessi nel tempo; come un canale che consegna nuovi dati ogni volta che la sorgente cambia — simile a RxJava Observable o a un async iterator JavaScript).
+- `StateFlow` (≈ un contenitore di valore live che mantiene sempre l'ultimo valore ed avvisa gli osservatori quando cambia; come un `Flow` che espone anche `.value` per letture sincrone).
+- `SharedFlow` (≈ un canale broadcast per eventi one-shot; a differenza di `StateFlow` non ha un "valore corrente" e viene usato per eventi da consumare una sola volta, come le notifiche di errore).
+
+Una `coroutine` (≈ un task concorrente leggero gestito dal runtime Kotlin; può essere sospesa e ripresa senza bloccare un thread) esegue operazioni `suspend` (≈ una funzione che può mettere in pausa la propria esecuzione senza bloccare il thread chiamante) come le query Room.
+
+## Percorso di Lettura: Database → Schermata
+
+```mermaid
+sequenceDiagram
+    participant DB as DAO Room
+    participant Repo as Repository
+    participant VM as ViewModel
+    participant UI as Schermata Composable
+
+    DB->>Repo: Flow<PagingData<T>> (via PagingSource)
+    Repo->>VM: Flow<PagingData<T>> (Pager.flow)
+    VM->>VM: .cachedIn(viewModelScope)
+    VM->>UI: LazyPagingItems<T> (collectAsLazyPagingItems)
+    UI->>UI: LazyColumn renderizza gli elementi visibili
+```
+
+1. Il DAO restituisce un `PagingSource` da un metodo annotato con `@Query`.
+2. Il repository lo avvolge in un `Pager` ed espone `Pager.flow`.
+3. Il ViewModel chiama `.cachedIn(viewModelScope)` per mantenere i dati tra le ricomposizioni.
+4. Il Composable chiama `collectAsLazyPagingItems()` per ottenere un oggetto `LazyPagingItems`.
+5. Una `LazyColumn` renderizza solo gli elementi visibili.
+
+Per le liste non paginate (es. il menu a tendina dei veicoli), il DAO restituisce `Flow<List<T>>` e il ViewModel lo converte in `StateFlow` tramite `.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())`.
+
+## Lista Paginata con Filtro tramite `flatMapLatest`
+
+Rifornimenti, servizi e promemoria possono essere filtrati per veicolo. Il filtro è un `StateFlow<String?>` nel ViewModel. Ogni volta che il filtro cambia, `flatMapLatest` (≈ un operatore Flow che, all'arrivo di un nuovo valore, cancella la raccolta downstream in corso e ne avvia una nuova — così solo l'ultimo valore del filtro produce risultati) riavvia la query di paginazione:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleRefuelViewModel.kt, lines 45-47
+val refuels: Flow<PagingData<VehicleRefuel>> = _vehicleFilter
+    .flatMapLatest { vehicleId -> repository.getAllPaged(vehicleId) }
+    .cachedIn(viewModelScope)
+```
+
+Quando `_vehicleFilter` emette `null`, il repository passa `null` al DAO e la clausola SQL `WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)` corrisponde a tutte le righe.
 
 ```mermaid
 flowchart LR
-    SQL[("SQLite<br/>myvehicles.db")] -->|"PagingSource"| DAO["DAO<br/>@Query getAllPaged(filter)"]
-    DAO -->|"Pager(PagingConfig).flow"| Repo["Repository.getAllPaged()"]
-    Repo -->|"Flow&lt;PagingData&gt;"| VM["ViewModel<br/>val items = ...cachedIn(viewModelScope)"]
-    VM -->|"Flow&lt;PagingData&gt;"| Screen["Composable schermata"]
-    Screen -->|"collectAsLazyPagingItems()"| Lazy["LazyPagingItems"]
-    Lazy -->|"items(...)"| LC["righe LazyColumn"]
+    Filter["_vehicleFilter\nStateFlow<String?>"] -- "flatMapLatest" --> Pager["repository.getAllPaged(vehicleId)"]
+    Pager -- "Flow<PagingData>" --> Cache[".cachedIn(viewModelScope)"]
+    Cache --> UI["LazyColumn"]
 ```
 
-Esempio concreto per i rifornimenti:
-
-| Livello | Codice |
-|---------|--------|
-| DAO | `VehicleRefuelDao.getAllPaged(vehicleId)` ritorna `PagingSource<Int, VehicleRefuel>` (`data/local/dao/VehicleRefuelDao.kt:20-21`) |
-| Repository | `VehicleRefuelRepository` costruisce `Pager(PagingConfig(pageSize = …)) { dao.getAllPaged(filter) }.flow` |
-| ViewModel | `VehicleRefuelViewModel.refuels: Flow<PagingData<VehicleRefuel>>`, scoped con `.cachedIn(viewModelScope)` perché il cambio configurazione non ricarichi le pagine |
-| `MyVehiclesApp` | `val refuels = refuelViewModel.refuels.collectAsLazyPagingItems()` (`MainActivity.kt:89`) |
-| Schermata | `VehicleRefuelsScreen` consuma `LazyPagingItems<VehicleRefuel>` e renderizza |
-
-### Lettura filtrata
-
-Il filtro è realizzato con `flatMapLatest` su uno `StateFlow<String?>` (≈ stream caldo che
-contiene sempre l'ultimo valore):
-
-```text
-StateFlow<String?> filter ──flatMapLatest──▶ Repository.getAllPaged(filter) ──▶ Flow<PagingData>
-```
-
-Quando l'utente seleziona un altro veicolo nel dropdown:
-
-1. `refuelViewModel.setVehicleFilter(id)` aggiorna il `MutableStateFlow`.
-2. `flatMapLatest` cancella la `PagingSource` precedente e si abbona alla nuova.
-3. La lista si ridisegna con le righe filtrate.
-
-## Percorso standard di scrittura
+## Percorso di Scrittura: Azione Utente → Database
 
 ```mermaid
 sequenceDiagram
     participant U as Utente
-    participant Dlg as Dialog (es. VehicleFormDialog)
-    participant Scr as Schermata
+    participant Screen as Schermata Composable
     participant VM as ViewModel
     participant Repo as Repository
-    participant DB as Room DB
+    participant DB as DAO Room
 
-    U->>Dlg: tap "Salva"
-    Dlg->>Scr: onConfirm(Vehicle)
-    Scr->>VM: addVehicle(vehicle)
-    VM->>Repo: viewModelScope.launch { repository.insert(vehicle) }
-    Repo->>DB: dao.insert(vehicle)
-    DB-->>Repo: row inserita
-    DB-->>Scr: il Flow ri-emette → la lista si ridisegna
+    U->>Screen: tocca "Salva" nel dialog
+    Screen->>VM: chiama onAddRefuel(refuel)
+    VM->>VM: valida l'odometro
+    alt odometro troppo basso
+        VM->>Screen: _addRefuelResult.emit(SaveRecordResult.OdometerTooLow)
+    else valido
+        VM->>Repo: repository.insert(refuel) [suspend]
+        Repo->>DB: dao.insert(refuel) [suspend]
+        DB-->>Repo: (completato)
+        VM->>Screen: _addRefuelResult.emit(SaveRecordResult.Success)
+    end
 ```
 
-Le schermate Compose non chiamano mai i ViewModel direttamente — ricevono callback (`onAdd`,
-`onEdit`, `onDelete`) come parametri. Il wiring avviene una sola volta, in `MyVehiclesApp`
-(`MainActivity.kt:120-174`).
+Le schermate non chiamano mai i repository direttamente. Ricevono callback (`onAdd`, `onEdit`, `onDelete`) come parametri lambda, che chiamano funzioni del ViewModel. Il ViewModel lancia una `coroutine` in `viewModelScope` (≈ uno scope coroutine legato al ciclo di vita del ViewModel — le coroutine vengono cancellate automaticamente quando il ViewModel viene eliminato) per ogni operazione di scrittura.
+
+## Eventi One-Shot con `SharedFlow`
+
+Quando una scrittura produce un esito significativo (errore di validazione, errore di eliminazione), il ViewModel emette un evento su un `MutableSharedFlow`. La schermata lo raccoglie in un `LaunchedEffect` (≈ un blocco side-effect di Compose che esegue una coroutine quando una chiave cambia):
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, righe 121-127
-AppDestinations.VEHICLES -> VehiclesScreen(
-    vehicles = vehicles,
-    onAddVehicle = vehicleViewModel::addVehicle,
-    onEditVehicle = vehicleViewModel::editVehicle,
-    onDeleteVehicle = vehicleViewModel::deleteVehicle,
-    deleteError = vehicleViewModel.deleteError
-)
-```
-
-`::method` è una *function reference* (≈ method handle, simile alla freccia JS `() =>
-vm.addVehicle`) — passata per riferimento così la schermata non cattura il ViewModel.
-
-## Eventi una tantum vs. stato continuo
-
-Si usano due tipi di Flow a seconda dell'intento (vedi [12 — Pattern notevoli](12-notable-patterns.md)):
-
-| Tipo | Uso | Comportamento |
-|------|-----|---------------|
-| `StateFlow<T>` | Stato continuo (settings correnti, filtro, lista) | Ha sempre un valore; il più recente viene replayato ai nuovi subscriber. |
-| `SharedFlow<T>` | Eventi una tantum (errore eliminazione, esito salvataggio) | Nessun replay di default; la UI deve essere subscribed quando l'evento è emesso. |
-
-Esempio concreto: tentativo di eliminare un veicolo con rifornimenti collegati:
-
-```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, righe 39-51
-private val _deleteError = MutableSharedFlow<DeleteVehicleError>()
-val deleteError: SharedFlow<DeleteVehicleError> = _deleteError
-
-fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
-    when {
-        refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)
-        serviceRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServices)
-        serviceReminderRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServiceReminders)
-        else -> repository.delete(vehicle)
+// app/src/main/java/com/davideccia/myvehicles/ui/screen/VehiclesScreen.kt, lines 82-91
+LaunchedEffect(deleteError) {
+    deleteError?.collect { error ->
+        val message = when (error) {
+            DeleteVehicleError.HasRefuels -> errorHasRefuels
+            DeleteVehicleError.HasServices -> errorHasServices
+            DeleteVehicleError.HasServiceReminders -> errorHasServiceReminders
+        }
+        snackbarHostState.showSnackbar(message)
     }
 }
 ```
 
-`DeleteVehicleError` è una *sealed class* (≈ una gerarchia chiusa che permette al compilatore di
-verificare l'esaustività dei `when`, simile a una discriminated union o a un `enum` di Rust).
+Lo `SharedFlow` non replica nulla (default `replay = 0`), quindi il messaggio di snackbar appare una sola volta e non viene riproposto dopo un cambio di configurazione.
 
-## Flusso settings
+## Flusso dei Dati delle Impostazioni
 
-`AppSettings` viene letto come singolo `StateFlow` e propagato ovunque serva.
+Le impostazioni seguono un percorso più semplice perché non sono paginate e cambiano raramente:
 
-```mermaid
-flowchart LR
-    DS[("DataStore<br/>app_settings.preferences_pb")] -->|"Flow&lt;Preferences&gt;.map"| ASD["AppSettingsDataStore.settings"]
-    ASD -->|"Flow&lt;AppSettings&gt;"| SVM["SettingsViewModel.settings (StateFlow)"]
-    SVM -->|"collectAsState"| App["MyVehiclesApp"]
-    App -->|"settings.locale"| Locale["LocaleManager.applicationLocales"]
-    App -->|"settings.colorSeed"| Theme["MyVehiclesTheme(colorSeed)"]
-    App -->|"settings"| AnyScreen["…passato a ogni schermata che formatta valori"]
+```
+AppSettingsDataStore.settings (Flow<AppSettings>)
+    → SettingsViewModel.settings (StateFlow<AppSettings>)
+        → MyVehiclesApp (collectAsState)
+            → passato come parametro a ogni schermata che ne ha bisogno
 ```
 
-Il cambio di locale è reattivo: `LaunchedEffect(settings.locale) { … }` (`MainActivity.kt:76-83`)
-rigira ogni volta che la stringa locale cambia, chiedendo al `LocaleManager` di switchare lingua
-UI.
+L'oggetto `AppSettings` viene raccolto nel composable radice `MyVehiclesApp` e passato verso il basso come parametro semplice, così le schermate non dipendono direttamente da `SettingsViewModel`.
 
-## Combinazioni di Flow
+## Query Live vs Snapshot
 
-`VehicleServiceReminderViewModel` è il caso più complesso: combina i promemoria con tre
-proiezioni (max odometro rifornimenti, max odometro manutenzioni, ultimo intervento per tipo) per
-calcolare in UI quanto manca a ogni promemoria senza un round-trip al DB. Vedi
-[08 — ViewModel](08-viewmodels.md) per i dettagli per VM.
+| Pattern | Tipo restituito | Quando usato |
+|---------|----------------|--------------|
+| Query live paginata | `Flow<PagingData<T>>` | Elenchi principali (veicoli, rifornimenti, servizi, promemoria) |
+| Query lista live | `Flow<List<T>>` | Lista completa veicoli per menu a tendina, lista tipi di servizio |
+| Query snapshot | `suspend fun → List<T>` | Calcoli di rapporto (one-shot, non live) |
+| Aggregato live | `Flow<List<VehicleMaxOdometer>>` | Odometro massimo per veicolo per il progresso dei promemoria |

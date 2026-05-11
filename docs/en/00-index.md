@@ -1,48 +1,59 @@
-# MyVehicles — Technical Documentation
+# My Vehicles — Technical Documentation
 
-A guided tour of the `my-vehicles-an` codebase for a developer who has never worked with Kotlin,
-Android, or Jetpack Compose. Every Kotlin/Android-specific term is explained inline on first use
-and collected in the [Glossary](13-glossary.md).
+> Source of truth for machine-readable project instructions: [CLAUDE.md](../../CLAUDE.md).
 
-The app is a single-Activity Android application written in Kotlin that lets a user track their
-vehicles, refuels, services, and service reminders, with optional backup/restore against a
-self-hosted HTTP agent.
+This book explains the *My Vehicles* Android application to a developer who is not yet familiar with Kotlin, Jetpack Compose, Room, or the vehicle-maintenance domain. Each chapter is self-contained but links to related chapters where concepts overlap. Every framework term is explained inline on first use (see [13 — Glossary](13-glossary.md) for a consolidated reference).
+
+The app is a single-Activity Android application that lets a user track *vehicles*, *refuels*, *maintenance services*, and *service reminders*, with optional backup and restore against a self-hosted HTTP agent.
+
+---
 
 ## Table of Contents
 
-| #  | Chapter | Contents |
-|----|---------|----------|
-| 00 | [Index](00-index.md) | This file |
-| 01 | [Overview](01-overview.md) | What the app does, runtime targets, top-level architecture |
-| 02 | [Build, Run, Test](02-build-run-test.md) | Gradle commands, scripts, signing, release flow |
-| 03 | [Module Structure](03-module-structure.md) | Folder/package map of `app/src/main` |
-| 04 | [Domain Models](04-domain-models.md) | Room entities, enums, projections |
-| 05 | [Persistence & Repositories](05-persistence-repository.md) | Room DB, DAOs, Paging, repository wrappers |
-| 06 | [Data Flow](06-data-flow.md) | DAO → Repository → ViewModel → Compose, with diagrams |
-| 07 | [UI & Navigation](07-ui-navigation.md) | `MainActivity`, `NavigationSuiteScaffold`, screens, dialogs |
-| 08 | [ViewModels](08-viewmodels.md) | Each ViewModel: state, events, sealed classes |
-| 09 | [External Integrations](09-external-integrations.md) | Retrofit `BackupApiService`, ping/backup/restore protocol |
-| 10 | [Configuration & Settings](10-configuration-env.md) | `AppSettingsDataStore`, locale, color seed, backup URL |
-| 11 | [Dependencies](11-dependencies.md) | Version catalogue contents and the role of each library |
-| 12 | [Notable Patterns](12-notable-patterns.md) | StateFlow/SharedFlow, sealed states, manual DI, deletion safety |
-| 13 | [Glossary](13-glossary.md) | Plain-language meaning of Kotlin/Compose/Room/Coroutines terms |
+| # | Chapter | Contents |
+|---|---------|----------|
+| 00 | [Index](00-index.md) | This file — table of contents and reading guide |
+| 01 | [Overview](01-overview.md) | Project purpose, architecture at a glance, tech stack summary |
+| 02 | [Build, Run & Test](02-build-run-test.md) | Gradle commands, helper scripts, signing, release flow |
+| 03 | [Module Structure](03-module-structure.md) | Package and folder layout, responsibility of each directory |
+| 04 | [Domain Models](04-domain-models.md) | Entity classes, enums, DAO projections, settings snapshot |
+| 05 | [Persistence & Repository](05-persistence-repository.md) | Room v5, migrations, 8 repositories, Paging 3 |
+| 06 | [Data Flow](06-data-flow.md) | StateFlow, SharedFlow, flatMapLatest, ViewModel → Compose |
+| 07 | [UI & Navigation](07-ui-navigation.md) | NavigationSuiteScaffold, 5 tabs, screens, dialogs, components |
+| 08 | [ViewModels](08-viewmodels.md) | MVVM layer, 7 AndroidViewModels, manual wiring in MainActivity |
+| 09 | [External Integrations](09-external-integrations.md) | Retrofit BackupApiService, backup/restore flow, version negotiation |
+| 10 | [Configuration & Env](10-configuration-env.md) | AppSettingsDataStore, locale, color seed, date format, currency, backup URL |
+| 11 | [Dependencies](11-dependencies.md) | Version catalogue walkthrough, all libraries and their roles |
+| 12 | [Notable Patterns](12-notable-patterns.md) | Manual DI, sealed states, paging filter, no-FK deletion safety |
+| 13 | [Glossary](13-glossary.md) | Framework and domain terms explained in plain language |
 
-### Chapters not included
+---
 
-- *Request Lifecycle* — there is no server-side rendering or HTTP server in this project. The
-  closest equivalent (the backup HTTP client) is covered by [09 — External Integrations](09-external-integrations.md).
+## Chapters Not Applicable
+
+- *request-lifecycle* — there is no server-side request lifecycle in this app. The equivalent topic (how data travels from the database to the screen) is covered in [06 — Data Flow](06-data-flow.md).
+- *controllers-viewmodels* — the handler layer is split across [07 — UI & Navigation](07-ui-navigation.md) (screen and component structure) and [08 — ViewModels](08-viewmodels.md) (business logic and state management).
+
+---
 
 ## How to Read This Book
 
-- Chapters can be read in order; each includes cross-references.
-- All paths are relative to the repository root.
-- Language-specific terms are explained inline on first use and collected in [13 — Glossary](13-glossary.md).
-- Project-level notes already in [`README.md`](../../README.md), [`CLAUDE.md`](../../CLAUDE.md),
-  and [`DB.md`](../../DB.md) are linked rather than duplicated.
+**If you are brand new to Android/Kotlin**: start with [01 — Overview](01-overview.md) to understand the big picture, then read [04 — Domain Models](04-domain-models.md) to learn what data the app stores, then follow the numbered order.
+
+**If you already know Android but not this codebase**: jump to [03 — Module Structure](03-module-structure.md) for a quick map of the source tree, then read whatever chapter covers the area you need.
+
+**If you are debugging a specific problem**: use the Glossary ([13](13-glossary.md)) to look up unfamiliar terms, then follow the cross-reference links at the top of each chapter.
+
+---
 
 ## Notation Conventions
 
-- `Code` → identifiers, file names, commands.
-- *italics* → domain concepts.
-- → / ⇆ → data flow direction (unidirectional / bidirectional).
-- Snippets show the file path and line range as a comment on the first line.
+| Symbol | Meaning |
+|--------|---------|
+| `Code` | Kotlin identifiers, file names, Gradle commands, SQL column names |
+| *Italics* | Domain concepts (e.g. *refuel*, *service type*, *odometer*) |
+| `→` | Unidirectional data flow (producer → consumer) |
+| `⇆` | Bidirectional relationship |
+| First use of a framework term | Written as `Term (≈ plain-language explanation)` |
+
+All file paths in code snippets are relative to the repository root. Snippets carry a comment on the first line indicating the source file and line range.

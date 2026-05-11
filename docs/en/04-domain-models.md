@@ -1,69 +1,10 @@
 # 04 — Domain Models
 
-> See also: [05 — Persistence & Repositories](05-persistence-repository.md), the [`DB.md`](../../DB.md) DBML reference at the repo root.
+> See also: [05 — Persistence & Repository](05-persistence-repository.md) | [DB.md](../../DB.md) | [03 — Module Structure](03-module-structure.md)
 
-The data model is small: five Room entities (≈ classes whose instances are rows in a SQLite
-table — Room generates the SQL schema from these declarations) plus a handful of enums and
-read-only projections. All entities live directly in `data/`, **not** under a sub-package.
+The data model consists of five `@Entity` (≈ a Kotlin class annotated so that Room generates a corresponding SQLite table) classes, two enums, one settings snapshot, and three read-only DAO projections.
 
-## The five entities
-
-```mermaid
-classDiagram
-    class Vehicle {
-        +String id (PK, UUID)
-        +String plateNumber (unique)
-        +String brand
-        +String model
-        +int year
-        +FuelType fuelType
-        +FuelUnit fuelUnit
-        +LocalDate? purchaseDate
-        +Long? purchaseOdometer
-        +String color
-    }
-    class VehicleRefuel {
-        +String id (PK)
-        +String vehicleId
-        +LocalDate date
-        +double unitPrice
-        +double liters
-        +double totalPrice
-        +Int? tankStatus  (0..100)
-        +String? place
-        +Long? odometer
-    }
-    class VehicleService {
-        +String id (PK)
-        +String vehicleId
-        +String vehicleServiceTypeId
-        +LocalDate date
-        +double amount
-        +String? place
-        +String? notes
-        +Long? odometer
-    }
-    class VehicleServiceType {
-        +String id (PK)
-        +String icon
-        +String label
-    }
-    class VehicleServiceReminder {
-        +String id (PK)
-        +String vehicleId
-        +String vehicleServiceTypeId
-        +int every
-    }
-    Vehicle "1" <.. "0..*" VehicleRefuel : logical
-    Vehicle "1" <.. "0..*" VehicleService : logical
-    Vehicle "1" <.. "0..*" VehicleServiceReminder : logical
-    VehicleServiceType "1" <.. "0..*" VehicleService : logical
-    VehicleServiceType "1" <.. "0..*" VehicleServiceReminder : logical
-```
-
-The dotted references are *logical* — there are no `FOREIGN KEY` declarations in the SQL schema.
-See [12 — Notable Patterns](12-notable-patterns.md) for how the app enforces referential integrity
-in code instead.
+## Entities
 
 ### `Vehicle`
 
@@ -74,8 +15,7 @@ in code instead.
     indices = [Index(value = ["plate_number"], unique = true)]
 )
 data class Vehicle(
-    @PrimaryKey
-    val id: String,
+    @PrimaryKey val id: String,
     @ColumnInfo(name = "plate_number") val plateNumber: String,
     val brand: String,
     val model: String,
@@ -88,82 +28,94 @@ data class Vehicle(
 )
 ```
 
-`data class` (≈ a record/POJO with auto-generated `equals`, `hashCode`, `copy`, and `toString`)
-makes value semantics free. `@Entity` and `@PrimaryKey` are Room annotations consumed by KSP at
-compile time to generate the schema and the bound queries.
+- `id` is a UUID string generated in the UI before calling `insert`.
+- `plateNumber` has a unique index — the database rejects duplicates.
+- `purchaseDate` and `purchaseOdometer` are optional; they are used as the lower bound when validating odometer readings on new *refuels* and *services*.
+- `color` is a hex string (e.g. `#FF0000`) used to colour-code list items.
 
-### `VehicleRefuel` — sample of the optional fields
+### `VehicleRefuel`
 
-```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/VehicleRefuel.kt, lines 8-20
-@Entity(tableName = "vehicle_refuels")
-data class VehicleRefuel(
-    @PrimaryKey val id: String,
-    @ColumnInfo(name = "vehicle_id") val vehicleId: String,
-    val date: LocalDate,
-    @ColumnInfo(name = "unit_price") val unitPrice: Double,
-    val liters: Double,
-    @ColumnInfo(name = "total_price") val totalPrice: Double,
-    @ColumnInfo(name = "tank_status") val tankStatus: Int? = null,
-    val place: String? = null,
-    val odometer: Long? = null
-)
-```
+Table `vehicle_refuels`. Records a single *refuel* event for a vehicle.
 
-The trailing `?` on Kotlin types denotes nullability (≈ Optional in Java/Swift) — Room maps these
-to nullable SQLite columns.
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | TEXT | UUID primary key |
+| `vehicle_id` | TEXT | app-enforced FK → `vehicles.id` |
+| `date` | INTEGER | `LocalDate` as epoch-day `Long` |
+| `unit_price` | REAL | price per litre |
+| `liters` | REAL | quantity dispensed |
+| `total_price` | REAL | total cost |
+| `tank_status` | INTEGER? | 0–100 fill percentage, nullable |
+| `place` | TEXT? | free-text location, nullable |
+| `odometer` | INTEGER? | km reading, nullable |
+
+### `VehicleServiceType`
+
+Table `vehicle_service_types`. A user-defined category of maintenance work (e.g. *Oil change*, *Tyre rotation*).
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | TEXT | UUID primary key |
+| `icon` | TEXT | Material icon name string |
+| `label` | TEXT | Human-readable name |
+
+### `VehicleService`
+
+Table `vehicle_services`. A single maintenance event.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | TEXT | UUID primary key |
+| `vehicle_id` | TEXT | app-enforced FK → `vehicles.id` |
+| `vehicle_service_type_id` | TEXT | app-enforced FK → `vehicle_service_types.id` |
+| `date` | INTEGER | epoch-day `Long` |
+| `amount` | REAL | cost of the service |
+| `place` | TEXT? | optional location |
+| `notes` | TEXT? | optional free-text notes |
+| `odometer` | INTEGER? | optional km reading |
+
+### `VehicleServiceReminder`
+
+Table `vehicle_service_reminders`. A rule that tells the user to repeat a service every N km.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `id` | TEXT | UUID primary key |
+| `vehicle_id` | TEXT | app-enforced FK → `vehicles.id` |
+| `vehicle_service_type_id` | TEXT | app-enforced FK → `vehicle_service_types.id` |
+| `every` | INTEGER | interval in km |
 
 ## Enums
 
-```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/FuelType.kt
-enum class FuelType { PETROL, DIESEL }
-
-// app/src/main/java/com/davideccia/myvehicles/data/FuelUnit.kt
-enum class FuelUnit { LITERS; fun physicalUnit(): String = "L" }
-```
-
-`FuelUnit` is currently single-valued (`LITERS`) but kept as an enum for forward compatibility.
-
-## Type converters
-
-Room only knows about primitive SQLite types (`INTEGER`, `REAL`, `TEXT`, `BLOB`). Custom Kotlin
-types must be converted via `@TypeConverter` methods registered on the database:
+### `FuelType`
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/VehicleTypeConverters.kt, lines 7-15
-class VehicleTypeConverters {
-    @TypeConverter fun fuelTypeToString(value: FuelType): String = value.name
-    @TypeConverter fun stringToFuelType(value: String): FuelType = FuelType.valueOf(value)
-    @TypeConverter fun fuelUnitToString(value: FuelUnit): String = value.name
-    @TypeConverter fun stringToFuelUnit(value: String): FuelUnit = FuelUnit.valueOf(value)
-    @TypeConverter fun localDateToLong(value: LocalDate?): Long? = value?.toEpochDay()
-    @TypeConverter fun longToLocalDate(value: Long?): LocalDate? = value?.let { LocalDate.ofEpochDay(it) }
+// app/src/main/java/com/davideccia/myvehicles/data/FuelType.kt, lines 3-4
+enum class FuelType {
+    PETROL, DIESEL
 }
 ```
 
-So `LocalDate` (≈ a date without a time, like `java.time.LocalDate` or NodaTime's `LocalDate`) is
-stored as an `INTEGER` column holding the epoch day, and the two enums become `TEXT` columns
-holding the enum name.
+Stored in SQLite as its `name` string (`"PETROL"` or `"DIESEL"`) by `VehicleTypeConverters`.
 
-## Read-only projections
-
-Some DAO queries return *projections*: small data classes that match the column shape of an
-aggregate query, not a full row. They are not annotated with `@Entity` because they are never
-written to the DB.
-
-| Class | Returned by | Shape |
-|-------|-------------|-------|
-| `VehicleMaxOdometer` | `VehicleRefuelDao.getMaxOdometerByVehicle()` | `(vehicleId, maxOdometer)` |
-| `ServiceTypeLastOdometer` | `VehicleServiceDao` | `(vehicleId, vehicleServiceTypeId, lastOdometer)` |
-| `ServiceTypeLastService` | `VehicleServiceDao` | `(vehicleId, vehicleServiceTypeId, lastOdometer, lastDate?, lastAmount?)` |
-| `RefuelReportsModels.kt` | `RefuelReportsRepository` queries | rows aggregated for charts and KPIs |
-| `ServiceReportsModels.kt` | `ServiceReportsRepository` queries | service totals, recent rows, etc. |
-
-## Settings model
+### `FuelUnit`
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/AppSettings.kt
+// app/src/main/java/com/davideccia/myvehicles/data/FuelUnit.kt, lines 3-7
+enum class FuelUnit {
+    LITERS;
+    fun physicalUnit(): String = "L"
+}
+```
+
+Currently only `LITERS` exists. `physicalUnit()` returns the display string `"L"`.
+
+## Settings Snapshot
+
+`AppSettings` is not an entity — it is a plain data class that mirrors what `AppSettingsDataStore` reads from DataStore:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/AppSettings.kt, lines 5-12
 data class AppSettings(
     val locale: String = "",
     val colorSeed: Int? = null,
@@ -174,7 +126,35 @@ data class AppSettings(
 )
 ```
 
-`AppSettings` is the snapshot type produced by `AppSettingsDataStore` — it is **not** a Room
-entity; it is persisted to a separate Preferences DataStore. See [10 — Configuration & Settings](10-configuration-env.md).
-The file also defines two extension functions: `formatDate(LocalDate): String` and
-`currencySymbol(): String`, used everywhere a value is rendered to the user.
+Two extension functions on `AppSettings` format a `LocalDate` (`formatDate`) and return the currency symbol string (`currencySymbol`) based on the stored values. See [10 — Configuration & Env](10-configuration-env.md).
+
+## DAO Projections
+
+These are read-only data classes populated by SQL `SELECT` queries; they are never persisted.
+
+| Class | Columns | Used for |
+|-------|---------|---------|
+| `VehicleMaxOdometer` | `vehicleId`, `maxOdometer` | Maximum odometer per vehicle across all refuels or services |
+| `ServiceTypeLastOdometer` | `vehicleId`, `vehicleServiceTypeId`, `lastOdometer` | Last odometer reading per service type per vehicle |
+| `ServiceTypeLastService` | `vehicleId`, `vehicleServiceTypeId`, `lastOdometer`, `lastDate?`, `lastAmount?` | Full record of the most recent service for each type/vehicle combination |
+
+`ServiceTypeLastService` is the richest projection; it powers the *service reminders* list, which computes how many km remain until the next service is due.
+
+## Entity Relationship Diagram
+
+```mermaid
+flowchart LR
+    V["vehicles\nid (PK)"]
+    R["vehicle_refuels\nvehicle_id (app-FK)"]
+    ST["vehicle_service_types\nid (PK)"]
+    SV["vehicle_services\nvehicle_id (app-FK)\nvehicle_service_type_id (app-FK)"]
+    SR["vehicle_service_reminders\nvehicle_id (app-FK)\nvehicle_service_type_id (app-FK)"]
+
+    V --> R
+    V --> SV
+    V --> SR
+    ST --> SV
+    ST --> SR
+```
+
+All references are *app-enforced* — SQLite has no `FOREIGN KEY` constraints enabled.

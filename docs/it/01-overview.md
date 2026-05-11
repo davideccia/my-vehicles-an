@@ -1,75 +1,71 @@
 # 01 — Panoramica
 
-> Vedi anche: [02 — Build, Run, Test](02-build-run-test.md), [03 — Struttura del modulo](03-module-structure.md), [06 — Flusso dei dati](06-data-flow.md).
+> Vedi anche: [00 — Indice](00-index.md) | [03 — Struttura del Modulo](03-module-structure.md) | [11 — Dipendenze](11-dependencies.md)
 
-Questo capitolo descrive cosa fa l'app, su cosa gira e come si incastrano i pezzi a livello macro.
+## Cosa Fa l'App
 
-## Cosa fa l'app
+*My Vehicles* è un tracker personale per la manutenzione dei veicoli su Android. L'utente registra uno o più *veicoli* (auto, moto, ecc.) e poi annota:
 
-*MyVehicles* è un registro personale dei propri veicoli. L'utente può:
+- *Rifornimenti* — data, litri, prezzo unitario, costo totale, lettura dell'*odometro* opzionale e livello del serbatoio.
+- *Servizi* — eventi di manutenzione (cambio olio, rotazione pneumatici, ecc.) collegati a un *tipo di servizio*.
+- *Promemoria di servizio* — regole che indicano all'utente quando ripetere un servizio in base a un intervallo in km.
+- *Rapporti* — statistiche calcolate: costo per km, consumo medio carburante, spesa per tipo di servizio e altro.
 
-- registrare uno o più *veicoli* (targa, marca, modello, anno, alimentazione, dati di acquisto, colore);
-- annotare *rifornimenti* (data, prezzo unitario, litri, totale, % livello serbatoio opzionale, luogo, contachilometri);
-- annotare *manutenzioni* (data, tipo, importo, luogo, note, contachilometri) e definire i propri *tipi di intervento*;
-- creare *promemoria* di manutenzione (ricorrenti ogni N km o N giorni);
-- visualizzare *report* aggregati per veicolo, anno, mese;
-- fare *backup* del database locale verso un agente HTTP self-hosted e ripristinarlo.
+I dati sono memorizzati localmente in un database SQLite gestito da Room. Facoltativamente, l'utente può configurare un URL verso un agente di backup self-hosted e inviare o ricevere tutti i dati via HTTP.
 
-Non c'è alcun account cloud né stato server-side gestito dall'app — l'agente di backup è
-opzionale e fornito dall'utente.
+## Architettura Generale
 
-## Target di runtime
-
-| Impostazione | Valore | Sorgente |
-|--------------|--------|----------|
-| `applicationId` | `com.davideccia.myvehicles_an` | `app/build.gradle.kts:23` |
-| `namespace` | `com.davideccia.myvehicles` | `app/build.gradle.kts:15` |
-| `minSdk` | 35 (Android 15) | `app/build.gradle.kts:24` |
-| `targetSdk` / `compileSdk` | 36 / 36.1 | `app/build.gradle.kts:17-25` |
-| `versionName` / `versionCode` | `1.3.0` / `130` | `app/build.gradle.kts:26-27` |
-| Java source/target | 11 | `app/build.gradle.kts:65-66` |
-
-Kotlin 2.2.10 con il plugin Compose Compiler e KSP (≈ un *annotation processor* nativo per
-Kotlin, equivalente moderno di `apt`/Lombok). Vedi [11 — Dipendenze](11-dependencies.md) per
-l'elenco completo.
-
-## Architettura di alto livello
-
-L'app segue il pattern **MVVM** (≈ Model–View–ViewModel: la View renderizza lo stato esposto dal
-ViewModel e ne richiama i metodi per inoltrare le intenzioni dell'utente; il ViewModel non
-referenzia mai la View) con un livello **Repository** che nasconde le sorgenti di dati al
-ViewModel.
-
-**Non è presente alcun framework di Dependency Injection** (niente Hilt, niente Koin). Il
-*wiring* è manuale: ogni ViewModel costruisce nei propri costruttori i repository di cui ha
-bisogno usando `AppDatabase.getInstance(app)`. Vedi [12 — Pattern notevoli](12-notable-patterns.md).
+Il progetto segue il pattern **MVVM + Repository** senza framework di dependency injection — tutte le dipendenze vengono collegate manualmente in `MainActivity.kt`.
 
 ```mermaid
 flowchart LR
-    UI["Composable<br/>(ui/screen/, ui/dialog/)"] -->|stato| VM["AndroidViewModel<br/>(ui/viewmodel/)"]
-    VM -->|read/write| Repo["Repository<br/>(data/repository/)"]
-    Repo -->|SQL| Room[("Database Room<br/>myvehicles.db")]
-    Repo -->|HTTP| Agent[(Agente di Backup<br/>self-hosted)]
-    Settings["AppSettingsDataStore<br/>(data/preferences/)"] -->|Flow&lt;AppSettings&gt;| VM
+    UI["Strato UI\nSchermate/dialog Composable\n(Jetpack Compose)"]
+    VM["Strato ViewModel\n7 AndroidViewModel\n(logica di business + stato)"]
+    Repo["Strato Repository\n8 repository\n(astrazione accesso dati)"]
+    Room["Room DB\n(SQLite locale)"]
+    Retrofit["Retrofit\n(backup remoto)"]
+
+    UI -- "stato (StateFlow/SharedFlow)" --> VM
+    VM -- "callback (lambda)" --> UI
+    VM -- "chiamate suspend" --> Repo
+    Repo --> Room
+    Repo --> Retrofit
 ```
 
-### Single Activity
+## Target di Esecuzione
 
-L'intera UI vive dentro una sola `Activity` (≈ il punto d'ingresso gestito dall'OS — più o meno
-una "pagina principale" sul web). `MainActivity` (`app/src/main/java/com/davideccia/myvehicles/MainActivity.kt:41-50`)
-chiama `setContent { MyVehiclesApp() }` e non possiede altra UI. Tutta la navigazione è in puro
-Compose con un `NavigationSuiteScaffold`. Vedi [07 — UI & Navigazione](07-ui-navigation.md).
+| Proprietà | Valore |
+|-----------|--------|
+| Min SDK | 35 (Android 15) |
+| Target / Compile SDK | 36 (Android 16) |
+| JDK | 11 |
+| Nome del package | `com.davideccia.myvehicles` |
+| Versione corrente | 1.4.0 (versionCode 140) |
 
-### Database singolo
+## Riepilogo dello Stack Tecnologico
 
-`AppDatabase` (`app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt`) è un
-singleton Room (≈ ORM su SQLite, simile a Hibernate ma generato a compile-time) chiamato
-`myvehicles.db` con cinque entità. **Non ci sono vincoli di foreign key a livello DB** — l'integrità
-referenziale (es. "non puoi eliminare un veicolo che ha ancora rifornimenti") è applicata nel
-ViewModel. Vedi [05 — Persistenza & Repository](05-persistence-repository.md).
+| Strato | Libreria / Strumento | Versione |
+|--------|---------------------|---------|
+| Linguaggio | Kotlin | 2.2.10 |
+| Toolkit UI | Jetpack Compose BOM | 2025.12.00 |
+| Sistema di design | Material 3 | (dalla BOM) |
+| Navigazione | `NavigationSuiteScaffold` | (dalla BOM) |
+| Database locale | Room | 2.7.1 |
+| Processore annotazioni | KSP | 2.3.2 |
+| Liste paginate | Paging 3 | 3.3.4 |
+| Persistenza impostazioni | DataStore Preferences | 1.1.1 |
+| Client HTTP | Retrofit + convertitore Gson | 2.11.0 |
+| Tematizzazione dinamica | material-kolor | 2.0.0 |
+| Runtime asincrono | Kotlin Coroutines | 1.9.0 |
 
-### Backup remoto opzionale
+## Repository Sorgente
 
-`BackupRepository` costruisce al volo un client Retrofit (≈ client HTTP tipato, simile a Refit
-su .NET o OpenFeign sulla JVM) a partire dall'URL configurato in *Impostazioni*. Il protocollo è
-documentato in [09 — Integrazioni esterne](09-external-integrations.md).
+Il progetto è ospitato su Codeberg: `codeberg.org/davideccia/my-vehicles-an`. Il server di riferimento per il backup è disponibile su `codeberg.org/davideccia/my-vehicles-an-backup-agent`.
+
+## Scelte di Design Principali
+
+- **Singola Activity**: `MainActivity` è l'unica `Activity` Android. Tutte le schermate sono funzioni Kotlin `Composable` (≈ una funzione annotata con `@Composable` che descrive parte dell'interfaccia utente in modo dichiarativo; viene rieseguita ogni volta che i suoi input cambiano — simile a un componente React) rese al suo interno.
+- **Collegamento manuale delle dipendenze**: i ViewModel ricevono i repository e i DAO direttamente da `AppDatabase.getInstance(app)` — non c'è Hilt, Koin o altro contenitore DI.
+- **Nessun vincolo FK in SQLite**: la sicurezza nell'eliminazione (un *veicolo* non può essere eliminato se ha *rifornimenti*, *servizi* o *promemoria* collegati) è gestita nel ViewModel, non nello schema del database. Vedi [12 — Pattern Notevoli](12-notable-patterns.md).
+- **`LocalDate` memorizzato come `Long` epoch-day**: Room non può memorizzare nativamente `java.time.LocalDate`, quindi `VehicleTypeConverters` lo converte da/verso un `Long` (giorni dal 1970-01-01). Vedi [04 — Modelli di Dominio](04-domain-models.md).
+- **Navigazione adattiva**: `NavigationSuiteScaffold` (≈ un componente di layout che mostra automaticamente una barra di navigazione inferiore su telefoni e una barra laterale su tablet) si adatta alla dimensione dello schermo.

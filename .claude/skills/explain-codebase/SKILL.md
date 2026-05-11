@@ -88,7 +88,9 @@ they are not applicable.
 - Index: `docs/<lang>/00-index.md`
 - Chapters: `docs/<lang>/NN-<slug>.md` where `NN` is zero-padded and consecutive.
 - If multi-language: write the primary language first, then produce translations keeping identical
-  numbering and relative links.
+  numbering and relative links. Translations must **not** be literal — adapt phrasing, idioms, and
+  sentence structure to sound natural in the target language while preserving the full technical
+  meaning. Glossary term explanations should also be rewritten naturally, not word-for-word.
 
 ### Per-file structure
 

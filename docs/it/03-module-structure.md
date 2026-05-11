@@ -1,108 +1,128 @@
-# 03 — Struttura del modulo
+# 03 — Struttura del Modulo
 
-> Vedi anche: [04 — Modelli di dominio](04-domain-models.md), [05 — Persistenza & Repository](05-persistence-repository.md), [07 — UI & Navigazione](07-ui-navigation.md).
+> Vedi anche: [04 — Modelli di Dominio](04-domain-models.md) | [05 — Persistenza e Repository](05-persistence-repository.md) | [07 — UI e Navigazione](07-ui-navigation.md)
 
-Il progetto è un **singolo modulo Gradle** chiamato `app`. Tutto fuori da `app/` è
-configurazione di build. L'albero Kotlin in `app/src/main/java/com/davideccia/myvehicles/` segue
-una separazione `data/` ↔ `ui/`.
+Il progetto è un **singolo modulo Gradle** chiamato `app`. Tutto ciò che si trova fuori da `app/` è infrastruttura di build (wrapper Gradle, catalogo versioni, file settings). Questo capitolo mappa il codice sorgente sotto `app/src/main/java/com/davideccia/myvehicles/`.
 
-## Repository top-level
-
-| Percorso | Scopo |
-|----------|-------|
-| `app/` | L'unico modulo Android — codice, risorse, manifest, script di build. |
-| `gradle/libs.versions.toml` | Catalogo versioni (≈ manifesto centralizzato di dipendenze, simile a un `requirements.txt` con gruppi nominati). Vedi [11 — Dipendenze](11-dependencies.md). |
-| `build.gradle.kts`, `settings.gradle.kts` | Configurazione Gradle top-level. |
-| `keystore.properties`, `release.jks` | Dati di firma per le build di release. |
-| `scripts/` | Script Bash di supporto (`build_and_install.sh`, `release.sh`, …). Vedi [02 — Build, Run, Test](02-build-run-test.md). |
-| `assets/`, `screenshots/` | Asset per store/marketing. Non utilizzati a runtime. |
-| `docs/` | Questa documentazione (inglese + italiano). |
-| `DB.md` | Schema DBML autoritativo del database. |
-| `CLAUDE.md` | Note per l'agente Claude Code — allineate a questa documentazione. |
-
-## Layout di `app/`
+## Layout di Primo Livello
 
 ```
 app/
-├── build.gradle.kts              # config del modulo (livelli SDK, dipendenze, firma)
-├── proguard-rules.pro            # attualmente non usato (minify disattivato)
+├── build.gradle.kts          # configurazione build del modulo
 └── src/
     ├── main/
-    │   ├── AndroidManifest.xml   # dichiara MainActivity, permessi, tema
-    │   ├── java/.../myvehicles/  # tutto il sorgente Kotlin (vedi sotto)
-    │   └── res/                  # stringhe (en/it), drawable, tema XML, icone
-    ├── test/                     # unit test JVM (un esempio)
-    └── androidTest/              # test strumentati (un esempio)
+    │   ├── AndroidManifest.xml
+    │   └── java/com/davideccia/myvehicles/
+    │       ├── MainActivity.kt       # punto di ingresso, navigazione, collegamento ViewModel
+    │       ├── data/                 # tutto il codice di dominio e persistenza
+    │       └── ui/                   # tutto il codice di presentazione
+    ├── test/                         # test unitari JVM
+    └── androidTest/                  # test strumentali
+gradle/
+└── libs.versions.toml                # catalogo versioni
 ```
 
-## Albero del sorgente Kotlin
-
-Package root: `com.davideccia.myvehicles`. I 72 file `.kt` sono organizzati così:
+## Directory `data/`
 
 ```
-com/davideccia/myvehicles/
-├── MainActivity.kt              # Activity unica + enum AppDestinations + Composable MyVehiclesApp
-│
-├── data/                        # entità, enum, proiezioni e sotto-package per lo storage
-│   ├── Vehicle.kt               # @Entity (tabella "vehicles")
-│   ├── VehicleRefuel.kt         # @Entity (tabella "vehicle_refuels")
-│   ├── VehicleService.kt        # @Entity (tabella "vehicle_services")
-│   ├── VehicleServiceType.kt    # @Entity (tabella "vehicle_service_types")
-│   ├── VehicleServiceReminder.kt# @Entity (tabella "vehicle_service_reminders")
-│   ├── FuelType.kt              # enum: PETROL, DIESEL
-│   ├── FuelUnit.kt              # enum: LITERS (con helper physicalUnit())
-│   ├── AppSettings.kt           # data class — snapshot impostazioni + helper di formattazione
-│   ├── VehicleMaxOdometer.kt    # proiezione DAO (read-only)
-│   ├── ServiceTypeLastOdometer.kt
-│   ├── ServiceTypeLastService.kt
-│   ├── DatabaseSeeder.kt        # genera dati di esempio
-│   │
-│   ├── local/                   # livello Room (SQLite)
-│   │   ├── AppDatabase.kt       # @Database, singleton, migrazioni 1→5
-│   │   ├── VehicleTypeConverters.kt
-│   │   └── dao/                 # un DAO per entità (5 file)
-│   │
-│   ├── remote/                  # DTO Retrofit e interfaccia BackupApiService
-│   │   ├── BackupApiService.kt
-│   │   ├── BackupRequest.kt     # TableBackupRequest, BackupResponse, RestoreTableResponse
-│   │   ├── PingResponse.kt
-│   │   └── DashboardStatsResponse.kt
-│   │
-│   ├── reports/                 # data class restituite dalle query report
-│   │   ├── RefuelReportsModels.kt
-│   │   └── ServiceReportsModels.kt
-│   │
-│   ├── repository/              # un repository per concern (8 file)
-│   │   ├── VehicleRepository.kt
-│   │   ├── VehicleRefuelRepository.kt
-│   │   ├── VehicleServiceRepository.kt
-│   │   ├── VehicleServiceTypeRepository.kt
-│   │   ├── VehicleServiceReminderRepository.kt
-│   │   ├── RefuelReportsRepository.kt
-│   │   ├── ServiceReportsRepository.kt
-│   │   └── BackupRepository.kt
-│   │
-│   └── preferences/
-│       └── AppSettingsDataStore.kt  # wrapper su DataStore Preferences
-│
-├── ui/                          # tutto il Composable
-│   ├── viewmodel/               # 7 AndroidViewModel (vedi capitolo 08)
-│   ├── screen/                  # 8 schermate top-level, una per tab + sotto-schermate
-│   ├── dialog/                  # modal di add/edit/delete/conferma (10 file)
-│   ├── component/               # Composable riusabili (TankStatusBar, ReportCard, …)
-│   ├── section/                 # sotto-blocchi di SettingsScreen (BackupSection, ColorSeedSection)
-│   └── theme/                   # tema Material 3 + integrazione material-kolor
-│
-└── util/
-    └── UrlUtil.kt               # piccoli helper (normalizzazione URL, …)
+data/
+├── Vehicle.kt                  # @Entity: il record principale del veicolo
+├── VehicleRefuel.kt            # @Entity: un singolo evento di rifornimento
+├── VehicleService.kt           # @Entity: un singolo servizio di manutenzione
+├── VehicleServiceType.kt       # @Entity: categoria di servizio (es. "Cambio olio")
+├── VehicleServiceReminder.kt   # @Entity: regola di servizio ricorrente
+├── FuelType.kt                 # enum: PETROL | DIESEL
+├── FuelUnit.kt                 # enum: LITERS
+├── AppSettings.kt              # data class snapshot di tutte le impostazioni utente
+├── VehicleMaxOdometer.kt       # proiezione DAO: odometro massimo per veicolo
+├── ServiceTypeLastOdometer.kt  # proiezione DAO: ultimo odometro per tipo per veicolo
+├── ServiceTypeLastService.kt   # proiezione DAO: ultimo record di servizio per tipo per veicolo
+├── DatabaseSeeder.kt           # inserisce dati demo per i test
+├── local/
+│   ├── AppDatabase.kt          # classe database Room, singleton, migrazioni 1→5
+│   ├── VehicleTypeConverters.kt # converte FuelType, FuelUnit, LocalDate ↔ tipi DB
+│   └── dao/
+│       ├── VehicleDao.kt
+│       ├── VehicleRefuelDao.kt
+│       ├── VehicleServiceDao.kt
+│       ├── VehicleServiceTypeDao.kt
+│       └── VehicleServiceReminderDao.kt
+├── remote/
+│   ├── BackupApiService.kt     # interfaccia Retrofit per l'agente di backup
+│   ├── BackupRequest.kt        # DTO di richiesta/risposta
+│   ├── PingResponse.kt
+│   └── DashboardStatsResponse.kt
+├── reports/
+│   ├── RefuelReportsModels.kt  # data class per le query dei rapporti sui rifornimenti
+│   └── ServiceReportsModels.kt # data class per le query dei rapporti sui servizi
+├── repository/
+│   ├── VehicleRepository.kt
+│   ├── VehicleRefuelRepository.kt
+│   ├── VehicleServiceRepository.kt
+│   ├── VehicleServiceTypeRepository.kt
+│   ├── VehicleServiceReminderRepository.kt
+│   ├── RefuelReportsRepository.kt
+│   ├── ServiceReportsRepository.kt
+│   └── BackupRepository.kt
+└── preferences/
+    └── AppSettingsDataStore.kt # wrapper DataStore per le preferenze utente
 ```
 
-## Da dove iniziare
+## Directory `ui/`
 
-| Per capire… | Vai a |
-|-------------|-------|
-| La forma dei dati | [04 — Modelli di dominio](04-domain-models.md) → entità in `data/` |
-| Come i dati sono memorizzati e interrogati | [05 — Persistenza & Repository](05-persistence-repository.md) → `data/local/` e `data/repository/` |
-| Come è cablata una schermata | [07 — UI & Navigazione](07-ui-navigation.md) → `MainActivity.kt` poi `ui/screen/<X>Screen.kt` |
-| Gestione di stato ed eventi | [08 — ViewModel](08-viewmodels.md) → `ui/viewmodel/` |
-| Il protocollo di backup remoto | [09 — Integrazioni esterne](09-external-integrations.md) → `data/remote/` e `BackupRepository.kt` |
+```
+ui/
+├── screen/
+│   ├── VehiclesScreen.kt
+│   ├── VehicleRefuelsScreen.kt
+│   ├── VehicleServicesScreen.kt
+│   ├── VehicleServiceListScreen.kt
+│   ├── VehicleServiceReminderListScreen.kt
+│   ├── VehicleServiceTypesScreen.kt
+│   ├── ReportsScreen.kt
+│   └── SettingsScreen.kt
+├── dialog/
+│   ├── VehicleFormDialog.kt
+│   ├── VehicleRefuelFormDialog.kt
+│   ├── VehicleServiceFormDialog.kt
+│   ├── VehicleServiceTypeFormDialog.kt
+│   ├── VehicleServiceReminderFormDialog.kt
+│   ├── DeleteConfirmationDialog.kt
+│   ├── RestoreConfirmDialog.kt
+│   ├── SeedConfirmDialog.kt
+│   ├── StepProgressDialog.kt
+│   └── IconRegistry.kt
+├── component/
+│   ├── TankStatusBar.kt        # barra di progresso visuale del livello carburante
+│   ├── ReportCard.kt           # card generica per una metrica di rapporto
+│   ├── StatusStepRow.kt        # riga di stato usata nel dialog di progresso backup/ripristino
+│   └── LabeledDropdown.kt     # menu a tendina riutilizzabile con etichetta
+├── section/
+│   ├── BackupSection.kt        # blocco UI backup/ripristino dentro SettingsScreen
+│   └── ColorSeedSection.kt     # selettore colore seed dentro SettingsScreen
+├── viewmodel/
+│   ├── VehicleViewModel.kt
+│   ├── VehicleRefuelViewModel.kt
+│   ├── VehicleServiceViewModel.kt
+│   ├── VehicleServiceTypeViewModel.kt
+│   ├── VehicleServiceReminderViewModel.kt
+│   ├── SettingsViewModel.kt
+│   ├── ReportsViewModel.kt
+│   └── SaveRecordResult.kt     # sealed class per gli esiti di aggiunta/modifica
+└── theme/
+    ├── Theme.kt                # composable MyVehiclesTheme, collegamento schema colori
+    ├── Color.kt                # definizioni di colori statici
+    ├── PredefinedColors.kt     # lista di colori seed selezionabili
+    └── Type.kt                 # scala tipografica
+```
+
+## Mappa File → Responsabilità
+
+| File / Directory | Responsabilità |
+|-----------------|----------------|
+| `MainActivity.kt` | Unica Activity: installa splash screen, crea il composable `MyVehiclesApp`, collega tutti i ViewModel |
+| `data/local/AppDatabase.kt` | Singleton Room `@Database`; contiene tutti gli script di migrazione |
+| `data/preferences/AppSettingsDataStore.kt` | Legge e scrive le impostazioni utente tramite DataStore |
+| `data/repository/BackupRepository.kt` | Costruisce Retrofit dinamicamente, esegue backup e ripristino contro l'agente remoto |
+| `ui/viewmodel/SettingsViewModel.kt` | Orchestrazione dei flussi multi-step: ping, backup e ripristino |
+| `ui/theme/Theme.kt` | Applica lo schema colori Material 3 — usa il colore dinamico di sistema o un colore seed scelto dall'utente |

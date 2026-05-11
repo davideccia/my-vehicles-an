@@ -1,18 +1,17 @@
-# 05 — Persistence & Repositories
+# 05 — Persistence & Repository
 
-> See also: [04 — Domain Models](04-domain-models.md), [06 — Data Flow](06-data-flow.md), [`DB.md`](../../DB.md).
+> See also: [04 — Domain Models](04-domain-models.md) | [06 — Data Flow](06-data-flow.md) | [DB.md](../../DB.md)
 
-The persistence stack is **Room** on top of **SQLite**, paginated with **Paging 3**, and wrapped
-by hand-written repositories. There is no ORM cache, no DI framework, and no FK constraints — all
-intentional simplifications.
+## Room Overview
 
-## `AppDatabase`
+Room (≈ an Android library that generates type-safe SQLite code from Kotlin annotations, so you never write JDBC boilerplate) is the persistence layer. The database file is named `myvehicles.db` and lives in the app's private storage directory.
+
+The single database class is `AppDatabase`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, lines 93-117
+// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, lines 93-116
 @Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class,
-                      VehicleService::class, VehicleServiceReminder::class],
-          version = 5, exportSchema = false)
+    VehicleService::class, VehicleServiceReminder::class], version = 5, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
@@ -24,128 +23,111 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile private var instance: AppDatabase? = null
         fun getInstance(context: Context): AppDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(context.applicationContext,
-                    AppDatabase::class.java, "myvehicles.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                    .build()
-                    .also { instance = it }
-            }
+            instance ?: synchronized(this) { /* double-checked singleton */ }
     }
 }
 ```
 
-Notes:
+`@Volatile` + `synchronized` implements a thread-safe singleton so only one database connection exists per process.
 
-- `companion object` (≈ a Kotlin class's static context, similar to Java `static` members) holds
-  the singleton. Double-checked locking keeps `getInstance` thread-safe.
-- The DB is named `myvehicles.db` and opened against the application context, so its lifetime
-  matches the process.
-- Schema is currently at **version 5**. Adding a new entity or column requires bumping the
-  version and adding a `Migration(N, N+1)` object alongside the existing four (lines 21-91).
-- `exportSchema = false` skips writing the JSON schema dump to a folder — appropriate for an app
-  that does not unit-test its migrations.
+## Type Converters
+
+Room stores only primitive SQLite types (TEXT, INTEGER, REAL, BLOB). `VehicleTypeConverters` handles the three non-primitive types used by the entities:
+
+| Kotlin type | SQLite type | Conversion |
+|-------------|------------|------------|
+| `FuelType` (enum) | TEXT | `.name` / `FuelType.valueOf()` |
+| `FuelUnit` (enum) | TEXT | `.name` / `FuelUnit.valueOf()` |
+| `LocalDate` | INTEGER | `toEpochDay()` / `LocalDate.ofEpochDay()` |
+
+`LocalDate` is stored as days elapsed since 1970-01-01, which makes date comparisons in SQL trivial (they reduce to integer comparisons).
+
+## Migrations
+
+The database started at schema version 1 (only `vehicles` table) and has grown to version 5 via four inline migrations. Each `Migration(from, to)` block contains raw DDL:
+
+| Migration | Change |
+|-----------|--------|
+| 1 → 2 | Add `vehicle_refuels` table |
+| 2 → 3 | Add `vehicle_service_types` table |
+| 3 → 4 | Add `vehicle_services` table |
+| 4 → 5 | Add `vehicle_service_reminders` table |
+
+All migrations live in `AppDatabase.kt` alongside the database class. To add a new migration, define a new `Migration(5, 6)` object and pass it to `addMigrations(...)`.
 
 ## DAOs
 
-The five DAOs live in `data/local/dao/`. Each one is a Kotlin `interface` annotated with `@Dao`;
-Room generates the implementation at build time. They share a small vocabulary:
+A `@Dao` (≈ a Kotlin interface annotated so that Room generates the SQL execution code — you describe what you want, Room writes the JDBC equivalent) interface exists for each entity.
 
-| Annotation | Effect |
-|------------|--------|
-| `@Insert(onConflict = OnConflictStrategy.ABORT)` | Plain insert — duplicates throw. |
-| `@Insert(onConflict = OnConflictStrategy.REPLACE)` | Bulk insert used by `restore()`. |
-| `@Update` / `@Delete` | Match on primary key. |
-| `@Query("…")` | Hand-written SQL; types are checked at compile time. |
+### Common Patterns Across All DAOs
 
-Three return shapes are used:
+| Method pattern | SQL | Conflict strategy |
+|----------------|-----|-------------------|
+| `insert(item)` | `INSERT` | `ABORT` (fails if duplicate PK) |
+| `update(item)` | `UPDATE` | — |
+| `delete(item)` | `DELETE` | — |
+| `backupData()` | `SELECT *` | — |
+| `deleteAll()` | `DELETE FROM <table>` | — |
+| `insertAll(items)` | `INSERT` | `REPLACE` (used during restore) |
 
-- `suspend fun … : T` — one-shot reads/writes, runs on the IO dispatcher (Coroutines, ≈ async/await
-  on the JVM).
-- `Flow<T>` — observable stream that re-emits when the underlying tables change (≈ a SQL
-  subscription, similar to RxJava `Observable`).
-- `PagingSource<Int, T>` — feeds the Paging 3 library; loads pages lazily as the UI scrolls.
+### `VehicleDao`
 
-Example — `VehicleRefuelDao` mixes all three plus several reports projections:
+Notable methods beyond the common pattern:
 
-```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/dao/VehicleRefuelDao.kt, lines 18-40
-@Dao
-interface VehicleRefuelDao {
-    @Query("SELECT * FROM vehicle_refuels WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId) ORDER BY date DESC")
-    fun getAllPaged(vehicleId: String?): PagingSource<Int, VehicleRefuel>
+- `getAllPaged()` → `PagingSource<Int, Vehicle>` (sorted by brand, model)
+- `getAll()` → `Flow<List<Vehicle>>` (live list for dropdowns)
+- `getById(id)` → `Vehicle?`
 
-    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(refuel: VehicleRefuel)
-    @Update suspend fun update(refuel: VehicleRefuel)
-    @Delete suspend fun delete(refuel: VehicleRefuel)
+### `VehicleRefuelDao`
 
-    @Query("SELECT COUNT(*) FROM vehicle_refuels WHERE vehicle_id = :vehicleId")
-    suspend fun countByVehicleId(vehicleId: String): Int
+- `getAllPaged(vehicleId?)` — optional vehicle filter; `NULL` means all vehicles.
+- `getMaxOdometerByVehicle()` → `Flow<List<VehicleMaxOdometer>>` — live aggregate.
+- Report queries (snapshot `suspend` functions): `getAveragePriceByFuelUnit`, `getTotalSpendByVehicle`, `getMostExpensiveRefuel`, `getRefuelDates`, `getRefuelsWithOdometer`.
 
-    @Query("SELECT vehicle_id AS vehicleId, MAX(odometer) AS maxOdometer FROM vehicle_refuels WHERE odometer IS NOT NULL GROUP BY vehicle_id")
-    fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>>
-    ...
-}
-```
+### `VehicleServiceDao`
 
-The `(:vehicleId IS NULL OR vehicle_id = :vehicleId)` idiom is used throughout to make queries
-optionally filterable by passing `null`.
+- `getAllPaged(vehicleId?)` — same optional filter as refuels.
+- `getLastServiceByVehicleAndType()` → `Flow<List<ServiceTypeLastService>>` — live; used by reminders.
+- `getLastServiceByVehicleAndTypeSnapshot()` → `List<ServiceTypeLastService>` — one-shot; used by reports.
+- Report queries: `getSpendByServiceType`, `getTotalSpendByVehicle`, `getMostExpensiveService`.
 
-### Bulk DAO methods reserved for backup/restore
+### `VehicleServiceTypeDao`
 
-Each entity DAO also exposes:
+- No paging — service types are few enough to load entirely: `getAll()` → `Flow<List<VehicleServiceType>>`.
 
-- `suspend fun backupData(): List<T>` — full table dump, used by `BackupRepository.backup()`.
-- `suspend fun deleteAll()` — table truncate, used at the start of `restore()`.
-- `suspend fun insertAll(items: List<T>)` with `REPLACE` conflict — used at the end of `restore()`.
+### `VehicleServiceReminderDao`
 
-## Repositories
+- `getAllPaged(vehicleId?)` — same optional vehicle filter.
 
-Repositories sit between the DAOs and the ViewModels. Most are thin pass-throughs; their value is
-that they (a) wrap `PagingSource` calls in a `Pager` and (b) give the rest of the code one place
-to swap data sources.
+## Paging 3
+
+`PagingSource<Int, T>` (≈ an object that Room generates to load data in pages) is used for all lists that can grow long: vehicles, refuels, services, and reminders.
+
+Repositories wrap the DAO source in a `Pager` (≈ the coordinator that requests pages from a `PagingSource` and emits a `Flow<PagingData<T>>`):
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/VehicleRepository.kt, lines 10-20
-class VehicleRepository(private val dao: VehicleDao) {
-    fun getAllPaged(): Flow<PagingData<Vehicle>> =
-        Pager(PagingConfig(pageSize = 7, initialLoadSize = 7)) { dao.getAllPaged() }.flow
-
-    fun getAll(): Flow<List<Vehicle>> = dao.getAll()
-    suspend fun getById(id: String): Vehicle? = dao.getById(id)
-    suspend fun insert(vehicle: Vehicle) = dao.insert(vehicle)
-    suspend fun update(vehicle: Vehicle) = dao.update(vehicle)
-    suspend fun delete(vehicle: Vehicle) = dao.delete(vehicle)
-}
+// app/src/main/java/com/davideccia/myvehicles/data/repository/VehicleRepository.kt, lines 11-12
+fun getAllPaged(): Flow<PagingData<Vehicle>> =
+    Pager(PagingConfig(pageSize = 7, initialLoadSize = 7)) { dao.getAllPaged() }.flow
 ```
 
-Page sizes are chosen per repository (e.g. `7` for vehicles, larger for refuels and services).
+Page size is 7 for all entity lists. `PagingData<T>` is consumed in Compose via `collectAsLazyPagingItems()` and rendered with a `LazyColumn` (≈ a vertically scrolling list that only composes items currently visible, analogous to `RecyclerView`).
 
-### Repository inventory
+`VehicleServiceTypeDao` does not use paging because service types are typically few (< 20) and are needed in full for form dropdowns.
 
-| Repository | DAO(s) wrapped | Notable methods |
-|------------|---------------|-----------------|
-| `VehicleRepository` | `VehicleDao` | `getAllPaged()`, `getAll()`, CRUD |
-| `VehicleRefuelRepository` | `VehicleRefuelDao` | filtered `getAllPaged(vehicleId?)`, `countByVehicleId()` |
-| `VehicleServiceRepository` | `VehicleServiceDao` | filtered list, max-odometer projection |
-| `VehicleServiceTypeRepository` | `VehicleServiceTypeDao` | full-list `Flow`, CRUD |
-| `VehicleServiceReminderRepository` | `VehicleServiceReminderDao` + sibling DAOs | reminders + projections needed by the UI |
-| `RefuelReportsRepository` | `VehicleRefuelDao` reports queries | KPIs and charts |
-| `ServiceReportsRepository` | `VehicleServiceDao` reports queries | service totals |
-| `BackupRepository` | All five DAOs + `BackupApiService` | covered in [09 — External Integrations](09-external-integrations.md) |
+## The 8 Repositories
 
-## Threading
+| Repository | DAO(s) used | Notes |
+|-----------|-------------|-------|
+| `VehicleRepository` | `VehicleDao` | CRUD + `getAll()` live list + `getById()` |
+| `VehicleRefuelRepository` | `VehicleRefuelDao` | CRUD + max-odometer lookup + count |
+| `VehicleServiceRepository` | `VehicleServiceDao` | CRUD + max-odometer lookup + count |
+| `VehicleServiceTypeRepository` | `VehicleServiceTypeDao` | CRUD only; no paging |
+| `VehicleServiceReminderRepository` | `VehicleServiceReminderDao` | CRUD + count |
+| `RefuelReportsRepository` | `VehicleRefuelDao` | Computed reports: cost/km, consumption, spend, interval |
+| `ServiceReportsRepository` | `VehicleServiceDao` | Computed reports: spend by type, last service, most expensive |
+| `BackupRepository` | All five DAOs + `AppDatabase` | Builds Retrofit, orchestrates backup/restore transactions |
 
-Room's `suspend` DAO methods automatically dispatch to the IO context. The repositories simply
-re-expose them, so no extra thread switching is needed. ViewModels launch their work on
-`viewModelScope` (≈ a coroutine scope tied to the ViewModel's lifecycle that is cancelled when
-the ViewModel is cleared).
+`RefuelReportsRepository` and `ServiceReportsRepository` do in-memory computation (e.g. `zipWithNext` to compute km deltas between refuels) on top of snapshot queries.
 
-`BackupRepository` calls force `Dispatchers.IO` from the ViewModel — see `SettingsViewModel`
-lines 146, 160, 181, 233, 277.
-
-## Restore is transactional
-
-`BackupRepository.restore()` wraps the truncate-then-insert sequence in `db.withTransaction { … }`
-(`BackupRepository.kt:68-80`) so a failed import cannot leave the user with an empty database. See
-[09 — External Integrations](09-external-integrations.md) for the full ordering rationale.
+`BackupRepository` is the most complex: it constructs a Retrofit instance on every call (using the URL from settings), registers a custom `Gson TypeAdapter` (≈ a class that tells Gson how to serialize/deserialize a type it cannot handle natively) for `LocalDate`, and wraps the entire restore import in a `db.withTransaction` block so that either all tables are replaced or none.
