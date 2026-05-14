@@ -2,9 +2,13 @@ package com.davideccia.myvehicles.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "attachments")
+@Entity(
+    tableName = "attachments",
+    indices = [Index(name = "idx_attachments_owner", value = ["owner_type", "owner_id", "collection"])]
+)
 data class Attachment(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "owner_type") val ownerType: String,
