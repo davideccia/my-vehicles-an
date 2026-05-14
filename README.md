@@ -56,29 +56,6 @@
 - Date format and currency symbol configurable per user
 - Backup and restore all data via a self-hosted agent over HTTP(S), authenticated with an API key, with a remote dashboard showing record counts
 
-## Screenshots
-
-<table>
-  <tr>
-    <td align="center"><img src="screenshots/vehicles_index.jpg" width="200" alt="Vehicles list"><br><sub>Vehicles</sub></td>
-    <td align="center"><img src="screenshots/vehicle_refuel_index.jpg" width="200" alt="Refuels list"><br><sub>Refuels</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_reminders_index.jpg" width="200" alt="Service reminders"><br><sub>Service Reminders</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_types_index.jpg" width="200" alt="Service types"><br><sub>Service Types</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/vehicle_form.jpg" width="200" alt="Vehicle form"><br><sub>Vehicle form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_refuel_form.jpg" width="200" alt="Refuel form"><br><sub>Refuel form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_form.jpg" width="200" alt="Service form"><br><sub>Service form</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_type_form.jpg" width="200" alt="Service type form"><br><sub>Service type form</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/vehicle_refuel_filtered_index.jpg" width="200" alt="Refuels filtered"><br><sub>Refuels (filtered)</sub></td>
-    <td align="center"><img src="screenshots/vehicle_services_filtered_index.jpg" width="200" alt="Services filtered"><br><sub>Services (filtered)</sub></td>
-    <td align="center"><img src="screenshots/vehicle_service_reminders_filtered_index.jpg" width="200" alt="Reminders filtered"><br><sub>Reminders (filtered)</sub></td>
-    <td></td>
-  </tr>
-</table>
-
 ## Getting Started
 
 ### Requirements
