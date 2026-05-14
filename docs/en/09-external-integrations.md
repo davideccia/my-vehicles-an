@@ -117,10 +117,12 @@ sequenceDiagram
 ```
 
 The restore import order respects dependencies:
-1. Delete all: reminders → services → refuels → vehicles → service types (reverse dependency order).
-2. Insert all: service types → vehicles → refuels → services → reminders (forward dependency order).
+1. Delete all (reverse dependency order): reminders → `VEHICLE_SERVICE` attachment rows → services → refuels → `VEHICLE` attachment rows → vehicles → service types.
+2. Insert all (forward dependency order): service types → vehicles → refuels → services → reminders.
 
 This ensures no orphan records exist at any point during the transaction.
+
+**Important:** attachment *files* (the binaries stored in `filesDir/attachments/`) are **not** part of the backup payload. Only the five entity tables are uploaded to / downloaded from the agent. After a restore, the `attachments` DB rows for the affected owner type are cleared, but any physical files that happened to exist locally are left in place as orphans (they will simply never be referenced again). A future backup extension could include file upload/download, but it is not implemented in the current version.
 
 ## Version Negotiation
 

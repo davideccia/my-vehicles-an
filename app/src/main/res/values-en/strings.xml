@@ -166,4 +166,14 @@
     <string name="reports_services_last_per_type">Last service per type</string>
     <string name="reports_services_most_expensive">Most expensive service</string>
     <string name="reports_services_last_odometer">%1$d km</string>
+    <string name="attachment_collection_vehicle_services_receipt">Receipt</string>
+    <string name="attachment_collection_vehicle_services_attachments">Generic</string>
+    <string name="attachment_collection_vehicles_generic">Generic</string>
+    <string name="attachments_title">%1$s - Attachments</string>
+    <string name="cd_add_attachment">Add attachment</string>
+    <string name="cd_remove_attachment">Remove attachment</string>
+    <string name="cd_attachment_more">More attachment actions</string>
+    <string name="attachment_action_open">Open</string>
+    <string name="attachment_action_save">Save to device</string>
+    <string name="cd_attachments">Attachments</string>
 </resources>

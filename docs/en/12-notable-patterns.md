@@ -54,7 +54,7 @@ When the user selects a different vehicle in the filter dropdown, `_vehicleFilte
 SQLite foreign key constraints are not enabled. Instead, the `VehicleViewModel` checks for linked records before deleting a vehicle:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 47-57
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
         refuelRepository.countByVehicleId(vehicle.id) > 0 ->
@@ -63,7 +63,10 @@ fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
             _deleteError.emit(DeleteVehicleError.HasServices)
         serviceReminderRepository.countByVehicleId(vehicle.id) > 0 ->
             _deleteError.emit(DeleteVehicleError.HasServiceReminders)
-        else -> repository.delete(vehicle)
+        else -> {
+            attachmentRepository.removeAllForOwner(AttachmentOwnerType.VEHICLE.name, vehicle.id)
+            repository.delete(vehicle)
+        }
     }
 }
 ```
@@ -91,11 +94,13 @@ If validation fails, `SaveRecordResult.OdometerTooLow(maxOdometer)` is emitted, 
 The restore operation is wrapped in a Room transaction to ensure atomicity. If any step fails, the entire database is left unchanged:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 68-82
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 71-85
 db.withTransaction {
     vehicleServiceReminderDao.deleteAll()
+    attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE_SERVICE.name)
     vehicleServiceDao.deleteAll()
     vehicleRefuelDao.deleteAll()
+    attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE.name)
     vehicleDao.deleteAll()
     vehicleServiceTypeDao.deleteAll()
 
@@ -107,7 +112,28 @@ db.withTransaction {
 }
 ```
 
-Delete order is reverse-dependency (reminders → services → refuels → vehicles → types). Insert order is forward-dependency (types → vehicles → refuels → services → reminders). `REPLACE` conflict strategy in `insertAll` handles duplicate IDs gracefully.
+Delete order is reverse-dependency (reminders → service attachments → services → refuels → vehicle attachments → vehicles → types). Insert order is forward-dependency (types → vehicles → refuels → services → reminders). `REPLACE` conflict strategy in `insertAll` handles duplicate IDs gracefully.
+
+## Polymorphic Ownership Without Foreign Keys
+
+The `attachments` table is designed to serve multiple entity types without schema-level foreign keys. Instead of a separate attachment table per entity, a single table uses a `(owner_type, owner_id)` pair:
+
+| Column | Example value | Meaning |
+|--------|--------------|---------|
+| `owner_type` | `"VEHICLE_SERVICE"` | The `name()` of the `AttachmentOwnerType` enum value |
+| `owner_id` | `"3fa85f64-…"` | UUID of the owning record |
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/AttachmentOwnerType.kt, lines 3-6
+enum class AttachmentOwnerType(val collections: List<AttachmentCollection>) {
+    VEHICLE(Vehicle.attachmentCollections),
+    VEHICLE_SERVICE(VehicleService.attachmentCollections)
+}
+```
+
+This is a worked example of the pattern: both `VEHICLE` and `VEHICLE_SERVICE` are now registered, each pointing to the `attachmentCollections` companion object list of its entity. No schema changes were needed to add `VEHICLE` support — only the new enum value and the companion list in `Vehicle.kt`.
+
+The "no CASCADE DELETE" rule applies here too: when a `Vehicle` is deleted, `VehicleViewModel.deleteVehicle` calls `attachmentRepository.removeAllForOwner(VEHICLE.name, id)` before removing the record. When a `VehicleService` is deleted, `VehicleServiceViewModel` does the equivalent for `VEHICLE_SERVICE`.
 
 ## Callback-Based Screen Interface
 

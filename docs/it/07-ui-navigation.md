@@ -57,16 +57,67 @@ flowchart LR
 
 | File | Tab | Contenuto |
 |------|-----|-----------|
-| `VehiclesScreen.kt` | VEHICLES | Lista paginata di veicoli; FAB per aggiungere; pulsanti modifica/elimina per riga |
+| `VehiclesScreen.kt` | VEHICLES | Lista paginata di veicoli; FAB per aggiungere; pulsanti modifica/elimina/allegati per riga |
 | `VehicleRefuelsScreen.kt` | REFUELS | Lista paginata di rifornimenti; menu a tendina filtro veicolo; FAB per aggiungere |
 | `VehicleServicesScreen.kt` | SERVICES | Host tab per lista servizi, lista promemoria e lista tipi di servizio |
-| `VehicleServiceListScreen.kt` | (sotto) | Lista paginata degli eventi di servizio |
+| `VehicleServiceListScreen.kt` | (sotto) | Lista paginata degli eventi di servizio; ogni riga ha un pulsante per gli allegati |
 | `VehicleServiceReminderListScreen.kt` | (sotto) | Lista paginata dei promemoria con indicatori di progresso |
 | `VehicleServiceTypesScreen.kt` | (sotto) | Lista delle categorie di tipi di servizio |
+| `AttachmentsScreen.kt` | (annidato in VEHICLES o SERVICES) | Lista allegati per un singolo record owner; controlli per aggiungere, aprire, salvare e cancellare |
 | `ReportsScreen.kt` | REPORTS | Cluster espandibili (Rifornimenti, Servizi) con statistiche calcolate |
 | `SettingsScreen.kt` | SETTINGS | Lingua, seed colore, formato data, valuta, URL e API key backup |
 
 Ogni schermata `Composable` riceve tutti i dati necessari come parametri — non accede direttamente ai ViewModel. Questo mantiene le schermate pure e testabili.
+
+### `AttachmentsScreen` e Navigazione Annidata
+
+`AttachmentsScreen` è una *schermata annidata* usata sia nel tab VEHICLES che nel tab SERVICES. Viene mostrata quando l'utente tocca l'icona di allegato su una riga veicolo o su una riga servizio. La navigazione è gestita da una variabile di stato locale in ciascuna schermata host. Entrambe seguono lo stesso schema:
+
+**In `VehiclesScreen`** (tab VEHICLES):
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/screen/VehiclesScreen.kt, lines 77-110
+var vehicleForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
+
+BackHandler(enabled = vehicleForAttachmentsId != null) {
+    vehicleForAttachmentsId = null
+}
+
+vehicleForAttachmentsId?.let { id ->
+    AttachmentsScreen(
+        ownerType = AttachmentOwnerType.VEHICLE,
+        ownerId = id,
+        title = stringResource(R.string.attachments_title, stringResource(R.string.nav_vehicles)),
+        onBack = { vehicleForAttachmentsId = null },
+        modifier = modifier
+    )
+    return
+}
+```
+
+**In `VehicleServicesScreen`** (tab SERVICES):
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/screen/VehicleServicesScreen.kt, lines 104-128
+var serviceForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
+
+BackHandler(enabled = serviceForAttachmentsId != null) {
+    serviceForAttachmentsId = null
+}
+
+serviceForAttachmentsId?.let { id ->
+    AttachmentsScreen(
+        ownerType = AttachmentOwnerType.VEHICLE_SERVICE,
+        ownerId = id,
+        …
+        onBack = { serviceForAttachmentsId = null }
+    )
+}
+```
+
+Quando la variabile di stato è non-null, `AttachmentsScreen` viene sovrapposta alla lista host. La pressione del tasto Indietro (intercettata da `BackHandler`) azzera lo stato e ritorna alla lista. Non è coinvolto il componente Jetpack Navigation — la sovrapposizione guidata dallo stato è coerente con il resto dell'app.
+
+`AttachmentsScreen` mantiene una variabile di stato `pendingSave: Attachment?` e un launcher `ActivityResultContracts.CreateDocument("*/*")` per il flusso di salvataggio. Quando l'utente sceglie **Salva** dal menu del chip, la schermata salva l'allegato target in `pendingSave`, avvia il dialogo "Salva come" e all'arrivo dell'URI chiama `AttachmentViewModel.exportTo(att, uri)`.
 
 ### Esempio: Firma di `VehiclesScreen`
 
@@ -108,6 +159,7 @@ Funzioni `Composable` riutilizzabili usate in più schermate:
 | `ReportCard.kt` | Una `Card` Material 3 con titolo e slot per il contenuto, usata per ogni metrica di rapporto |
 | `StatusStepRow.kt` | Una riga con icona (in esecuzione/successo/errore) e etichetta, usata in `StepProgressDialog` |
 | `LabeledDropdown.kt` | Un `ExposedDropdownMenuBox` con etichetta iniziale, usato per i filtri veicolo |
+| `AttachmentChip.kt` | Una card che rappresenta un allegato: mostra nome, dimensione e anteprima o icona del tipo di file; un menu `MoreVert` offre le azioni **Apri** (visualizzatore di sistema) e **Salva** (esporta nella posizione scelta); un pulsante di chiusura separato avvia la cancellazione |
 
 ## Sezioni
 

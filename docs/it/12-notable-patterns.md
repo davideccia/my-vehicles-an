@@ -54,7 +54,7 @@ Quando l'utente seleziona un veicolo diverso nel menu a tendina del filtro, `_ve
 I vincoli di chiave esterna SQLite non sono abilitati. Invece, `VehicleViewModel` controlla la presenza di record collegati prima di eliminare un veicolo:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 47-57
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
         refuelRepository.countByVehicleId(vehicle.id) > 0 ->
@@ -63,7 +63,10 @@ fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
             _deleteError.emit(DeleteVehicleError.HasServices)
         serviceReminderRepository.countByVehicleId(vehicle.id) > 0 ->
             _deleteError.emit(DeleteVehicleError.HasServiceReminders)
-        else -> repository.delete(vehicle)
+        else -> {
+            attachmentRepository.removeAllForOwner(AttachmentOwnerType.VEHICLE.name, vehicle.id)
+            repository.delete(vehicle)
+        }
     }
 }
 ```
@@ -91,11 +94,13 @@ Se la validazione fallisce, viene emesso `SaveRecordResult.OdometerTooLow(maxOdo
 L'operazione di ripristino è avvolta in una transazione Room per garantire l'atomicità. Se qualsiasi passo fallisce, il database rimane invariato:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 68-82
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 71-85
 db.withTransaction {
     vehicleServiceReminderDao.deleteAll()
+    attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE_SERVICE.name)
     vehicleServiceDao.deleteAll()
     vehicleRefuelDao.deleteAll()
+    attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE.name)
     vehicleDao.deleteAll()
     vehicleServiceTypeDao.deleteAll()
 
@@ -107,7 +112,28 @@ db.withTransaction {
 }
 ```
 
-L'ordine di eliminazione è inverso alle dipendenze (promemoria → servizi → rifornimenti → veicoli → tipi). L'ordine di inserimento è diretto alle dipendenze (tipi → veicoli → rifornimenti → servizi → promemoria). La strategia `REPLACE` in `insertAll` gestisce correttamente gli ID duplicati.
+L'ordine di eliminazione è inverso alle dipendenze (promemoria → allegati servizi → servizi → rifornimenti → allegati veicoli → veicoli → tipi). L'ordine di inserimento è diretto alle dipendenze (tipi → veicoli → rifornimenti → servizi → promemoria). La strategia `REPLACE` in `insertAll` gestisce correttamente gli ID duplicati.
+
+## Ownership Polimorfica Senza Chiavi Esterne
+
+La tabella `attachments` è progettata per servire più tipi di entity senza chiavi esterne a livello di schema. Invece di una tabella allegati separata per ogni entity, un'unica tabella usa la coppia `(owner_type, owner_id)`:
+
+| Colonna | Valore esempio | Significato |
+|---------|---------------|-------------|
+| `owner_type` | `"VEHICLE_SERVICE"` | Il `name()` del valore dell'enum `AttachmentOwnerType` |
+| `owner_id` | `"3fa85f64-…"` | UUID del record owner |
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/AttachmentOwnerType.kt, lines 3-6
+enum class AttachmentOwnerType(val collections: List<AttachmentCollection>) {
+    VEHICLE(Vehicle.attachmentCollections),
+    VEHICLE_SERVICE(VehicleService.attachmentCollections)
+}
+```
+
+Questo è un esempio concreto del pattern: sia `VEHICLE` che `VEHICLE_SERVICE` sono ora registrati, ciascuno punta alla lista `attachmentCollections` del companion object della propria entity. Non sono state necessarie modifiche allo schema per aggiungere il supporto a `VEHICLE` — solo il nuovo valore dell'enum e la lista companion in `Vehicle.kt`.
+
+La politica "no CASCADE DELETE" si applica anche qui: quando un `Vehicle` viene eliminato, `VehicleViewModel.deleteVehicle` chiama `attachmentRepository.removeAllForOwner(VEHICLE.name, id)` prima di cancellare il record. Quando un `VehicleService` viene eliminato, `VehicleServiceViewModel` fa l'equivalente per `VEHICLE_SERVICE`.
 
 ## Interfaccia delle Schermate Basata su Callback
 

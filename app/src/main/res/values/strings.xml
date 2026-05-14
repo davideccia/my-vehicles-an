@@ -166,4 +166,14 @@
     <string name="reports_services_last_per_type">Ultima manutenzione per tipo</string>
     <string name="reports_services_most_expensive">Manutenzione più costosa</string>
     <string name="reports_services_last_odometer">%1$d km</string>
+    <string name="attachment_collection_vehicle_services_receipt">Ricevuta</string>
+    <string name="attachment_collection_vehicle_services_attachments">Generici</string>
+    <string name="attachment_collection_vehicles_generic">Generici</string>
+    <string name="attachments_title">%1$s - Allegati</string>
+    <string name="cd_add_attachment">Aggiungi allegato</string>
+    <string name="cd_remove_attachment">Rimuovi allegato</string>
+    <string name="cd_attachment_more">Altre azioni allegato</string>
+    <string name="attachment_action_open">Apri</string>
+    <string name="attachment_action_save">Salva sul dispositivo</string>
+    <string name="cd_attachments">Allegati</string>
 </resources>

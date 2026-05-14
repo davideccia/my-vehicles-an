@@ -51,7 +51,7 @@ fun VehicleServiceFormDialog(
     settings: AppSettings,
     odometerTooLowError: Long? = null,
     onConfirm: (VehicleService) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val isEditing = service != null
 

@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
@@ -52,6 +54,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
@@ -71,6 +74,7 @@ fun VehiclesScreen(
     deleteError: SharedFlow<DeleteVehicleError>? = null,
     modifier: Modifier = Modifier
 ) {
+    var vehicleForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var vehicleToEdit by remember { mutableStateOf<Vehicle?>(null) }
     var vehicleToDelete by remember { mutableStateOf<Vehicle?>(null) }
@@ -88,6 +92,21 @@ fun VehiclesScreen(
             }
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    BackHandler(enabled = vehicleForAttachmentsId != null) {
+        vehicleForAttachmentsId = null
+    }
+
+    vehicleForAttachmentsId?.let { id ->
+        AttachmentsScreen(
+            ownerType = AttachmentOwnerType.VEHICLE,
+            ownerId = id,
+            title = stringResource(R.string.attachments_title, stringResource(R.string.nav_vehicles)),
+            onBack = { vehicleForAttachmentsId = null },
+            modifier = modifier
+        )
+        return
     }
 
     if (showAddDialog) {
@@ -187,7 +206,8 @@ fun VehiclesScreen(
                             VehicleItem(
                                 vehicle = v,
                                 onEdit = { vehicleToEdit = v },
-                                onDelete = { vehicleToDelete = v }
+                                onDelete = { vehicleToDelete = v },
+                                onAttachments = { vehicleForAttachmentsId = v.id }
                             )
                         }
                     }
@@ -210,7 +230,7 @@ fun VehiclesScreen(
 }
 
 @Composable
-private fun VehicleItem(vehicle: Vehicle, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun VehicleItem(vehicle: Vehicle, onEdit: () -> Unit, onDelete: () -> Unit, onAttachments: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
@@ -235,6 +255,9 @@ private fun VehicleItem(vehicle: Vehicle, onEdit: () -> Unit, onDelete: () -> Un
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                IconButton(onClick = onAttachments) {
+                    Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.cd_add_attachment))
                 }
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_vehicle))

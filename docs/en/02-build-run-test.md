@@ -93,7 +93,7 @@ buildFeatures {
 | Type | Command | Notes |
 |------|---------|-------|
 | Unit tests | `./gradlew test` | Run on the JVM; no Android device needed. Cover ViewModel logic and repository calculations. |
-| Instrumented tests | `./gradlew connectedAndroidTest` | Run on a real device or emulator. Test Room DAOs against an in-memory database. |
+| Instrumented tests | `./gradlew connectedAndroidTest` | Run on a real device or emulator. Test Room DAOs and repositories against an in-memory database. Includes `AttachmentRepositoryTest` (file copy, single-file replacement, deletion, export) and `AttachmentViewModelTest` (add/remove/export delegation, error emission). |
 
 ## Debug vs Release
 

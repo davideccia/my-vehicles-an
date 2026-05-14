@@ -6,8 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.data.repository.AttachmentRepository
 import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
 import com.davideccia.myvehicles.data.repository.VehicleRepository
 import com.davideccia.myvehicles.data.repository.VehicleServiceRepository
@@ -26,6 +28,7 @@ class VehicleServiceViewModel(app: Application) : AndroidViewModel(app) {
     private var repository = VehicleServiceRepository(AppDatabase.getInstance(app).vehicleServiceDao())
     private var refuelRepository = VehicleRefuelRepository(AppDatabase.getInstance(app).vehicleRefuelDao())
     private var vehicleRepository = VehicleRepository(AppDatabase.getInstance(app).vehicleDao())
+    private var attachmentRepository = AttachmentRepository(app, AppDatabase.getInstance(app).attachmentDao())
 
     @VisibleForTesting
     internal constructor(
@@ -65,7 +68,10 @@ class VehicleServiceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun editService(service: VehicleService) = viewModelScope.launch { repository.update(service) }
-    fun deleteService(service: VehicleService) = viewModelScope.launch { repository.delete(service) }
+    fun deleteService(service: VehicleService) = viewModelScope.launch {
+        attachmentRepository.removeAllForOwner(AttachmentOwnerType.VEHICLE_SERVICE.name, service.id)
+        repository.delete(service)
+    }
 
     private suspend fun maxOdometerForVehicle(vehicleId: String): Long? {
         val vehicle = vehicleRepository.getById(vehicleId)

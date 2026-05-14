@@ -2,7 +2,7 @@
 
 > Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md) | [DB.md](../../DB.md) | [03 — Struttura del Modulo](03-module-structure.md)
 
-Il modello dati è composto da cinque classi `@Entity` (≈ una classe Kotlin annotata in modo che Room generi la tabella SQLite corrispondente), due enumerazioni, uno snapshot delle impostazioni e tre proiezioni DAO in sola lettura.
+Il modello dati è composto da sei classi `@Entity` (≈ una classe Kotlin annotata in modo che Room generi la tabella SQLite corrispondente), due enumerazioni, uno snapshot delle impostazioni e tre proiezioni DAO in sola lettura.
 
 ## Entity
 
@@ -85,6 +85,75 @@ Tabella `vehicle_service_reminders`. Una regola che indica all'utente di ripeter
 | `vehicle_service_type_id` | TEXT | FK app-enforced → `vehicle_service_types.id` |
 | `every` | INTEGER | intervallo in km |
 
+### `Attachment`
+
+Tabella `attachments`. Un file associato a un record owner (un `Vehicle` o un `VehicleService`).
+
+| Colonna | Tipo | Note |
+|---------|------|------|
+| `id` | TEXT | UUID chiave primaria |
+| `owner_type` | TEXT | `AttachmentOwnerType.name` — identifica il tipo di entity owner |
+| `owner_id` | TEXT | UUID del record owner (nessuna FK a livello DB) |
+| `collection` | TEXT | Chiave della collection, es. `"vehicle_services:attachments"` |
+| `file_name` | TEXT | Nome visualizzato del file originale |
+| `mime_type` | TEXT | Stringa MIME type, es. `"application/pdf"` |
+| `size_bytes` | INTEGER | Dimensione del file in byte |
+| `local_path` | TEXT | Percorso relativo dentro `filesDir/attachments/`, es. `"<uuid>.pdf"` |
+| `created_at` | INTEGER | Millisecondi Unix epoch |
+
+Il trio `owner_type` + `owner_id` + `collection` è coperto dall'indice `idx_attachments_owner` per ricerche veloci. Non esiste alcuna `FOREIGN KEY` SQLite — la pulizia è responsabilità dell'applicazione (vedi [12 — Pattern Notevoli](12-notable-patterns.md)).
+
+### `AttachmentOwnerType`
+
+Un enum che associa ogni tipo di entity owner alle proprie *collection* nominate:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/AttachmentOwnerType.kt, lines 3-6
+enum class AttachmentOwnerType(val collections: List<AttachmentCollection>) {
+    VEHICLE(Vehicle.attachmentCollections),
+    VEHICLE_SERVICE(VehicleService.attachmentCollections)
+}
+```
+
+Ogni valore fa riferimento alla lista `attachmentCollections` definita nel companion object dell'entity corrispondente. Il sistema allegati è completamente polimorfico: aggiungere supporto per un nuovo tipo di entity richiede solo un nuovo valore dell'enum e la lista nel companion — nessuna modifica allo schema.
+
+### `AttachmentCollection`
+
+Una data class che descrive un gruppo logico di file all'interno di un owner:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/AttachmentCollection.kt, lines 4-8
+data class AttachmentCollection(
+    @StringRes val label: Int,  // ID risorsa stringa per la visualizzazione
+    val key: String,            // salvato nella colonna del DB
+    val singleFile: Boolean     // true → il repository sostituisce il file esistente all'aggiunta
+)
+```
+
+`VehicleService` dichiara due collection:
+
+| Chiave | `singleFile` | Significato |
+|--------|-------------|-------------|
+| `"vehicle_services:receipt"` | `true` | Slot per una singola ricevuta; aggiungere un nuovo file sostituisce quello esistente |
+| `"vehicle_services:attachments"` | `false` | Slot multi-file per allegati generici |
+
+`Vehicle` dichiara una collection:
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/Vehicle.kt, lines 27-35
+companion object {
+    val attachmentCollections = listOf(
+        AttachmentCollection(
+            label = R.string.attachment_collection_vehicles_generic,
+            key = "vehicles:generic",
+            singleFile = false
+        )
+    )
+}
+```
+
+La collection `vehicles:generic` è multi-file e funge da archivio documenti generico per il record del veicolo.
+
 ## Enumerazioni
 
 ### `FuelType`
@@ -149,12 +218,15 @@ flowchart LR
     ST["vehicle_service_types\nid (PK)"]
     SV["vehicle_services\nvehicle_id (app-FK)\nvehicle_service_type_id (app-FK)"]
     SR["vehicle_service_reminders\nvehicle_id (app-FK)\nvehicle_service_type_id (app-FK)"]
+    AT["attachments\nowner_type + owner_id (app-FK, polimorfico)"]
 
     V --> R
     V --> SV
     V --> SR
     ST --> SV
     ST --> SR
+    SV --> AT
+    V --> AT
 ```
 
-Tutti i riferimenti sono *gestiti dall'applicazione* — SQLite non ha vincoli `FOREIGN KEY` abilitati.
+Tutti i riferimenti sono *gestiti dall'applicazione* — SQLite non ha vincoli `FOREIGN KEY` abilitati. La tabella `attachments` è *polimorfica*: `owner_type` contiene il nome del tipo di entity come stringa, e `owner_id` il suo UUID. Qualsiasi entity registrata in `AttachmentOwnerType` può avere allegati.

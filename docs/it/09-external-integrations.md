@@ -117,10 +117,12 @@ sequenceDiagram
 ```
 
 L'ordine di import nel ripristino rispetta le dipendenze:
-1. Elimina tutto: promemoria → servizi → rifornimenti → veicoli → tipi di servizio (ordine inverso delle dipendenze).
-2. Inserisci tutto: tipi di servizio → veicoli → rifornimenti → servizi → promemoria (ordine diretto delle dipendenze).
+1. Elimina tutto (ordine inverso delle dipendenze): promemoria → righe allegati `VEHICLE_SERVICE` → servizi → rifornimenti → righe allegati `VEHICLE` → veicoli → tipi di servizio.
+2. Inserisci tutto (ordine diretto delle dipendenze): tipi di servizio → veicoli → rifornimenti → servizi → promemoria.
 
 Questo garantisce che non esistano record orfani in nessun momento durante la transazione.
+
+**Importante:** i *file* degli allegati (i binari salvati in `filesDir/attachments/`) **non fanno parte** del payload di backup. Solo le cinque tabelle entity vengono caricate/scaricate dall'agente. Dopo un ripristino, le righe `attachments` del tipo owner interessato vengono azzerate, ma gli eventuali file fisici presenti in locale rimangono come orfani (non saranno più referenziati). Un'estensione futura del backup potrebbe includere l'upload/download dei file, ma non è implementata nella versione corrente.
 
 ## Negoziazione della Versione
 

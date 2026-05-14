@@ -5,8 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.data.repository.AttachmentRepository
 import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
 import com.davideccia.myvehicles.data.repository.VehicleRepository
 import com.davideccia.myvehicles.data.repository.VehicleServiceReminderRepository
@@ -30,6 +32,7 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
     private val refuelRepository = VehicleRefuelRepository(AppDatabase.getInstance(app).vehicleRefuelDao())
     private val serviceRepository = VehicleServiceRepository(AppDatabase.getInstance(app).vehicleServiceDao())
     private val serviceReminderRepository = VehicleServiceReminderRepository(AppDatabase.getInstance(app).vehicleServiceReminderDao())
+    private val attachmentRepository = AttachmentRepository(app, AppDatabase.getInstance(app).attachmentDao())
 
     val vehicles: Flow<PagingData<Vehicle>> = repository.getAllPaged().cachedIn(viewModelScope)
 
@@ -46,7 +49,10 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
             refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)
             serviceRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServices)
             serviceReminderRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasServiceReminders)
-            else -> repository.delete(vehicle)
+            else -> {
+                attachmentRepository.removeAllForOwner(AttachmentOwnerType.VEHICLE.name, vehicle.id)
+                repository.delete(vehicle)
+            }
         }
     }
 }

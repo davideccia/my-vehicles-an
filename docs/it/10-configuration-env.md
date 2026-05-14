@@ -104,3 +104,15 @@ Sono supportati due formati:
 ## Configurazione Backup
 
 `backupAgentUrl` e `backupApiKey` vengono passati direttamente a `BackupRepository.buildService()` a ogni operazione di backup o ripristino. Modificare uno dei due resetta tutti gli stati ping/backup/ripristino a `Idle` (vedi `SettingsViewModel.setBackupAgentUrl` e `setBackupApiKey`).
+
+## FileProvider per l'Accesso agli Allegati
+
+I file allegati risiedono in `context.filesDir/attachments/`, una directory privata non accessibile ad altre app tramite URI `file://` diretti. Per aprire un file in un visualizzatore esterno (es. un lettore PDF), `AttachmentRepository.resolveContentUri()` usa `FileProvider` (dichiarato nell'`AndroidManifest.xml`) per generare un URI `content://` temporaneo con permesso di lettura.
+
+| Elemento di configurazione | Valore |
+|---------------------------|--------|
+| Authority | `${applicationId}.fileprovider` |
+| Configurazione percorsi | `app/src/main/res/xml/file_paths.xml` |
+| Percorso esposto | `files-path` → `filesDir/attachments/` |
+
+Non è necessaria alcuna impostazione configurabile dall'utente; si tratta di una dichiarazione statica nell'AndroidManifest.

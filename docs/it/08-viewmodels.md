@@ -2,12 +2,12 @@
 
 > Vedi anche: [05 — Persistenza e Repository](05-persistence-repository.md) | [06 — Flusso dei Dati](06-data-flow.md) | [09 — Integrazioni Esterne](09-external-integrations.md)
 
-Ci sono sette `AndroidViewModel` (≈ una sottoclasse di ViewModel che riceve l'oggetto `Application` Android come argomento del costruttore, consentendo l'accesso al singleton del database e ad altre risorse a livello di applicazione senza perdere un contesto `Activity`) subclasses. Tutti vengono istanziati una sola volta in `MyVehiclesApp` tramite `viewModel()` e passati verso il basso come parametri.
+Ci sono otto `AndroidViewModel` (≈ una sottoclasse di ViewModel che riceve l'oggetto `Application` Android come argomento del costruttore, consentendo l'accesso al singleton del database e ad altre risorse a livello di applicazione senza perdere un contesto `Activity`) subclasses. Tutti vengono istanziati una sola volta in `MyVehiclesApp` tramite `viewModel()` e passati verso il basso come parametri.
 
 ## Collegamento in `MainActivity`
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 64-72
+// app/src/main/java/com/davideccia/myvehicles/MainActivity.kt, lines 64-73
 @Composable
 fun MyVehiclesApp(
     vehicleViewModel: VehicleViewModel = viewModel(),
@@ -15,6 +15,7 @@ fun MyVehiclesApp(
     serviceTypeViewModel: VehicleServiceTypeViewModel = viewModel(),
     serviceViewModel: VehicleServiceViewModel = viewModel(),
     reminderViewModel: VehicleServiceReminderViewModel = viewModel(),
+    attachmentViewModel: AttachmentViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel(),
     reportsViewModel: ReportsViewModel = viewModel(),
 )
@@ -31,15 +32,16 @@ La chiamata `viewModel()` predefinita (da `lifecycle-viewmodel-compose`) crea og
 | `VehicleServiceViewModel` | `services: Flow<PagingData<VehicleService>>`, `vehicleFilter: StateFlow<String?>` | `addServiceResult: SharedFlow<SaveRecordResult>` |
 | `VehicleServiceTypeViewModel` | `serviceTypes: StateFlow<List<VehicleServiceType>>` | — |
 | `VehicleServiceReminderViewModel` | `reminders: Flow<PagingData<VehicleServiceReminder>>`, flow odometro | — |
+| `AttachmentViewModel` | senza stato fisso — ogni chiamata a `observe(type, id)` restituisce un nuovo `Flow<List<Attachment>>` | `error: SharedFlow<Throwable>` |
 | `SettingsViewModel` | `settings: StateFlow<AppSettings>`, `pingState`, `backupState`, `restoreState`, `dashboardStatsState` | — |
 | `ReportsViewModel` | `state: StateFlow<ReportsUiState>`, `vehicles`, `serviceTypes` | — |
 
 ## `VehicleViewModel`
 
-Gestisce la lista dei veicoli e la sicurezza nell'eliminazione. Prima di eliminare un veicolo conta i rifornimenti, i servizi e i promemoria collegati:
+Gestisce la lista dei veicoli e la sicurezza nell'eliminazione. Prima di eliminare un veicolo conta i rifornimenti, i servizi e i promemoria collegati. Se non ne esistono, rimuove anche gli allegati del veicolo prima di cancellare il record:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 44-51
+// app/src/main/java/com/davideccia/myvehicles/ui/viewmodel/VehicleViewModel.kt, lines 47-57
 fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
     when {
         refuelRepository.countByVehicleId(vehicle.id) > 0 ->
@@ -48,7 +50,10 @@ fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
             _deleteError.emit(DeleteVehicleError.HasServices)
         serviceReminderRepository.countByVehicleId(vehicle.id) > 0 ->
             _deleteError.emit(DeleteVehicleError.HasServiceReminders)
-        else -> repository.delete(vehicle)
+        else -> {
+            attachmentRepository.removeAllForOwner(AttachmentOwnerType.VEHICLE.name, vehicle.id)
+            repository.delete(vehicle)
+        }
     }
 }
 ```
@@ -96,6 +101,22 @@ Oltre al filtro con `flatMapLatest`, questo ViewModel espone tre aggregati live 
 | `lastServiceByVehicleAndType` | `VehicleServiceDao.getLastServiceByVehicleAndType()` | Data e odometro dell'ultimo servizio per tipo |
 
 L'interfaccia combina questi tre flow per calcolare i "km rimanenti" per ogni promemoria.
+
+## `AttachmentViewModel`
+
+`AttachmentViewModel` è più semplice degli altri: non mantiene uno stato persistente proprio. Funge da ponte sottile tra l'interfaccia utente e `AttachmentRepository`.
+
+| Metodo | Descrizione |
+|--------|-------------|
+| `observe(type, id)` | Restituisce `Flow<List<Attachment>>` — chi chiama raccoglie questo flow per restare aggiornato |
+| `add(type, ownerId, collection, uri)` | Lancia una coroutine I/O; gli errori vengono emessi su `error` |
+| `remove(att)` | Cancella un allegato (file + riga DB) |
+| `removeAllForOwner(type, ownerId)` | Cancella tutti gli allegati per un owner; chiamato quando l'owner viene eliminato |
+| `exportTo(att, dest)` | Copia il file allegato in un URI di destinazione su `Dispatchers.IO`; gli errori vengono emessi su `error` |
+| `resolveContentUri(att)` | Restituisce un URI `content://` per aprire il file in un'app esterna |
+| `resolveFile(att)` | Restituisce il riferimento `File` grezzo (usato internamente) |
+
+Gli errori vengono emessi su `error: SharedFlow<Throwable>`. Il costruttore secondario `@VisibleForTesting` accetta un `AttachmentRepository` iniettato, seguendo lo stesso schema di testabilità usato da `VehicleRefuelViewModel` e `VehicleServiceViewModel`.
 
 ## `SettingsViewModel`
 

@@ -9,9 +9,10 @@ Room (≈ an Android library that generates type-safe SQLite code from Kotlin an
 The single database class is `AppDatabase`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, lines 93-116
+// app/src/main/java/com/davideccia/myvehicles/data/local/AppDatabase.kt, lines 117-126
 @Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class,
-    VehicleService::class, VehicleServiceReminder::class], version = 5, exportSchema = false)
+    VehicleService::class, VehicleServiceReminder::class, Attachment::class],
+    version = 6, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
@@ -19,6 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleServiceTypeDao(): VehicleServiceTypeDao
     abstract fun vehicleServiceDao(): VehicleServiceDao
     abstract fun vehicleServiceReminderDao(): VehicleServiceReminderDao
+    abstract fun attachmentDao(): AttachmentDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -44,7 +46,7 @@ Room stores only primitive SQLite types (TEXT, INTEGER, REAL, BLOB). `VehicleTyp
 
 ## Migrations
 
-The database started at schema version 1 (only `vehicles` table) and has grown to version 5 via four inline migrations. Each `Migration(from, to)` block contains raw DDL:
+The database started at schema version 1 (only `vehicles` table) and has grown to version 6 via five inline migrations. Each `Migration(from, to)` block contains raw DDL:
 
 | Migration | Change |
 |-----------|--------|
@@ -52,8 +54,9 @@ The database started at schema version 1 (only `vehicles` table) and has grown t
 | 2 → 3 | Add `vehicle_service_types` table |
 | 3 → 4 | Add `vehicle_services` table |
 | 4 → 5 | Add `vehicle_service_reminders` table |
+| 5 → 6 | Add `attachments` table + `idx_attachments_owner` index |
 
-All migrations live in `AppDatabase.kt` alongside the database class. To add a new migration, define a new `Migration(5, 6)` object and pass it to `addMigrations(...)`.
+All migrations live in `AppDatabase.kt` alongside the database class. To add a new migration, define a new `Migration(6, 7)` object and pass it to `addMigrations(...)`.
 
 ## DAOs
 
@@ -99,6 +102,21 @@ Notable methods beyond the common pattern:
 
 - `getAllPaged(vehicleId?)` — same optional vehicle filter.
 
+### `AttachmentDao`
+
+Unlike the entity DAOs, `AttachmentDao` does not expose `PagingSource` — attachment lists are always loaded in full because they are bounded by a single owner record:
+
+| Method | Description |
+|--------|-------------|
+| `observeByOwner(type, id)` | `Flow<List<Attachment>>` — live list for a specific owner |
+| `listByCollection(type, id, collection)` | `suspend` — all attachments in a collection (used before replacing a `singleFile` collection) |
+| `listByOwner(type, id)` | `suspend` — all attachments for an owner (used before physical file deletion) |
+| `listByType(type)` | `suspend` — all attachments of an owner type (used on restore) |
+| `insert(item)` | `ABORT` conflict strategy |
+| `delete(item)` | Delete one record |
+| `deleteByOwner(type, id)` | Bulk delete for one owner |
+| `deleteByType(type)` | Bulk delete for one owner type |
+
 ## Paging 3
 
 `PagingSource<Int, T>` (≈ an object that Room generates to load data in pages) is used for all lists that can grow long: vehicles, refuels, services, and reminders.
@@ -115,7 +133,7 @@ Page size is 7 for all entity lists. `PagingData<T>` is consumed in Compose via 
 
 `VehicleServiceTypeDao` does not use paging because service types are typically few (< 20) and are needed in full for form dropdowns.
 
-## The 8 Repositories
+## The 9 Repositories
 
 | Repository | DAO(s) used | Notes |
 |-----------|-------------|-------|
@@ -126,8 +144,57 @@ Page size is 7 for all entity lists. `PagingData<T>` is consumed in Compose via 
 | `VehicleServiceReminderRepository` | `VehicleServiceReminderDao` | CRUD + count |
 | `RefuelReportsRepository` | `VehicleRefuelDao` | Computed reports: cost/km, consumption, spend, interval |
 | `ServiceReportsRepository` | `VehicleServiceDao` | Computed reports: spend by type, last service, most expensive |
-| `BackupRepository` | All five DAOs + `AppDatabase` | Builds Retrofit, orchestrates backup/restore transactions |
+| `AttachmentRepository` | `AttachmentDao` + `Application` | File storage in `filesDir/attachments/`, content URIs via `FileProvider` |
+| `BackupRepository` | All five entity DAOs + `AttachmentDao` + `AppDatabase` | Builds Retrofit, orchestrates backup/restore transactions |
 
 `RefuelReportsRepository` and `ServiceReportsRepository` do in-memory computation (e.g. `zipWithNext` to compute km deltas between refuels) on top of snapshot queries.
 
-`BackupRepository` is the most complex: it constructs a Retrofit instance on every call (using the URL from settings), registers a custom `Gson TypeAdapter` (≈ a class that tells Gson how to serialize/deserialize a type it cannot handle natively) for `LocalDate`, and wraps the entire restore import in a `db.withTransaction` block so that either all tables are replaced or none.
+`BackupRepository` is the most complex: it constructs a Retrofit instance on every call (using the URL from settings), registers a custom `Gson TypeAdapter` (≈ a class that tells Gson how to serialize/deserialize a type it cannot handle natively) for `LocalDate`, and wraps the entire restore import in a `db.withTransaction` block so that either all tables are replaced or none. During restore, attachment rows for both `VEHICLE_SERVICE` and `VEHICLE` owner types are deleted before their respective entity tables are cleared
+(`app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 71-78`).
+
+## `AttachmentRepository` — File Storage
+
+`AttachmentRepository` is the only repository that manages binary files in addition to database rows. It stores all attachment binaries in `context.filesDir/attachments/<uuid>.<ext>`.
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/repository/AttachmentRepository.kt, lines 16-18
+private fun dir(): File = File(app.filesDir, "attachments").apply { mkdirs() }
+```
+
+### Adding an attachment
+
+1. If `collection.singleFile == true`, all existing files for that collection are deleted first (physical file + DB row).
+2. The MIME type is resolved from the system's `ContentResolver`.
+3. The source file is copied from the URI (obtained via Android's Storage Access Framework) into `filesDir/attachments/<uuid>.<ext>`.
+4. A new `Attachment` row is inserted into the database.
+
+### Opening an attachment
+
+`resolveContentUri(att)` returns a `content://` URI (≈ a URI scheme that lets apps share files securely via the Android `FileProvider` mechanism, without exposing raw file paths) using `FileProvider` (≈ an Android component that grants temporary, permission-scoped access to private files by generating a `content://` URI instead of a `file://` URI). The authority is `${applicationId}.fileprovider` declared in `AndroidManifest.xml`. The accessible paths are configured in `app/src/main/res/xml/file_paths.xml`.
+
+### Exporting an attachment
+
+`exportTo(att, dest)` copies the stored file to a caller-supplied destination URI
+(`app/src/main/java/com/davideccia/myvehicles/data/repository/AttachmentRepository.kt, lines 90-95`):
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/data/repository/AttachmentRepository.kt, lines 90-95
+fun exportTo(att: Attachment, dest: Uri) {
+    val src = File(dir(), att.localPath)
+    app.contentResolver.openOutputStream(dest)?.use { out ->
+        src.inputStream().use { it.copyTo(out) }
+    }
+}
+```
+
+The `dest` URI is obtained via `ActivityResultContracts.CreateDocument` (the system "Save as" picker). This copies bytes directly via `ContentResolver.openOutputStream` without granting any persistent permission to the destination URI.
+
+### Deletion helpers
+
+| Method | What it deletes |
+|--------|----------------|
+| `remove(att)` | Physical file + single DB row |
+| `removeAllForOwner(type, id)` | All physical files + all DB rows for one owner |
+| `removeAllOfType(type)` | All physical files + all DB rows for an owner type |
+
+These helpers mirror the "no CASCADE DELETE" policy of the rest of the app: the caller is responsible for triggering cleanup.

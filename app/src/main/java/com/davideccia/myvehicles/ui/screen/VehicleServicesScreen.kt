@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -57,6 +58,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
@@ -99,6 +101,7 @@ fun VehicleServicesScreen(
 ) {
     var showServiceTypes by rememberSaveable { mutableStateOf(false) }
     var showReminders by rememberSaveable { mutableStateOf(false) }
+    var serviceForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var addOdometerError by remember { mutableStateOf<Long?>(null) }
     var serviceToEdit by remember { mutableStateOf<VehicleService?>(null) }
@@ -119,9 +122,10 @@ fun VehicleServicesScreen(
         }
     }
 
-    BackHandler(enabled = showServiceTypes || showReminders) {
+    BackHandler(enabled = showServiceTypes || showReminders || serviceForAttachmentsId != null) {
         showServiceTypes = false
         showReminders = false
+        serviceForAttachmentsId = null
     }
 
     if (showServiceTypes) {
@@ -131,6 +135,17 @@ fun VehicleServicesScreen(
             onEdit = onEditServiceType,
             onDelete = onDeleteServiceType,
             onBack = { showServiceTypes = false },
+            modifier = modifier
+        )
+        return
+    }
+
+    serviceForAttachmentsId?.let { id ->
+        AttachmentsScreen(
+            ownerType = AttachmentOwnerType.VEHICLE_SERVICE,
+            ownerId = id,
+            title = stringResource(R.string.attachments_title, stringResource(R.string.nav_services)),
+            onBack = { serviceForAttachmentsId = null },
             modifier = modifier
         )
         return
@@ -341,7 +356,8 @@ fun VehicleServicesScreen(
                                     serviceType = serviceType,
                                     settings = settings,
                                     onEdit = { serviceToEdit = s },
-                                    onDelete = { serviceToDelete = s }
+                                    onDelete = { serviceToDelete = s },
+                                    onAttachments = { serviceForAttachmentsId = s.id }
                                 )
                             }
                         }
@@ -370,7 +386,8 @@ private fun ServiceItem(
     serviceType: VehicleServiceType?,
     settings: AppSettings,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onAttachments: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -411,6 +428,9 @@ private fun ServiceItem(
                         maxLines = 1
                     )
                 }
+            }
+            IconButton(onClick = onAttachments) {
+                Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.cd_attachments))
             }
             IconButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service))

@@ -57,16 +57,67 @@ flowchart LR
 
 | File | Tab | Displays |
 |------|-----|---------|
-| `VehiclesScreen.kt` | VEHICLES | Paged list of vehicles; FAB to add; edit/delete buttons per row |
+| `VehiclesScreen.kt` | VEHICLES | Paged list of vehicles; FAB to add; edit/delete/attachments buttons per row |
 | `VehicleRefuelsScreen.kt` | REFUELS | Paged list of refuels; vehicle filter dropdown; FAB to add |
 | `VehicleServicesScreen.kt` | SERVICES | Tab host for services list, reminders list, and service types list |
-| `VehicleServiceListScreen.kt` | (sub) | Paged list of service events |
+| `VehicleServiceListScreen.kt` | (sub) | Paged list of service events; each row has an attachments action button |
 | `VehicleServiceReminderListScreen.kt` | (sub) | Paged list of reminders with progress indicators |
 | `VehicleServiceTypesScreen.kt` | (sub) | List of service type categories |
+| `AttachmentsScreen.kt` | (nested in VEHICLES or SERVICES) | List of attachments for a single owner record; add, open, save, and delete controls |
 | `ReportsScreen.kt` | REPORTS | Expandable clusters (Refuels, Services) with computed statistics |
 | `SettingsScreen.kt` | SETTINGS | Locale, color seed, date format, currency, backup URL/API key |
 
 Each screen `Composable` receives all data it needs as parameters — it does not access ViewModels directly. This keeps screens pure and testable.
+
+### `AttachmentsScreen` and Nested Navigation
+
+`AttachmentsScreen` is a *nested screen* used in both the VEHICLES tab and the SERVICES tab. It is shown when the user taps the attach icon on a vehicle row or a service row. Navigation is driven by a local state variable in each host screen. Both follow the same pattern:
+
+**In `VehiclesScreen`** (VEHICLES tab):
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/screen/VehiclesScreen.kt, lines 77-110
+var vehicleForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
+
+BackHandler(enabled = vehicleForAttachmentsId != null) {
+    vehicleForAttachmentsId = null
+}
+
+vehicleForAttachmentsId?.let { id ->
+    AttachmentsScreen(
+        ownerType = AttachmentOwnerType.VEHICLE,
+        ownerId = id,
+        title = stringResource(R.string.attachments_title, stringResource(R.string.nav_vehicles)),
+        onBack = { vehicleForAttachmentsId = null },
+        modifier = modifier
+    )
+    return
+}
+```
+
+**In `VehicleServicesScreen`** (SERVICES tab):
+
+```kotlin
+// app/src/main/java/com/davideccia/myvehicles/ui/screen/VehicleServicesScreen.kt, lines 104-128
+var serviceForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
+
+BackHandler(enabled = serviceForAttachmentsId != null) {
+    serviceForAttachmentsId = null
+}
+
+serviceForAttachmentsId?.let { id ->
+    AttachmentsScreen(
+        ownerType = AttachmentOwnerType.VEHICLE_SERVICE,
+        ownerId = id,
+        …
+        onBack = { serviceForAttachmentsId = null }
+    )
+}
+```
+
+When the state variable is non-null, `AttachmentsScreen` is rendered over the host list. Pressing the system back button (intercepted by `BackHandler`) clears the state and returns to the list. There is no Jetpack Navigation component involved — state-driven overlay is consistent with the rest of the app.
+
+`AttachmentsScreen` maintains a `pendingSave: Attachment?` state variable and a `CreateDocument("*/*")` ActivityResult launcher for the save flow. When the user chooses **Save** from the chip dropdown, the screen stores the target attachment in `pendingSave`, launches the "Save as" dialog, and on URI result calls `AttachmentViewModel.exportTo(att, uri)`.
 
 ### Example: `VehiclesScreen` Signature
 
@@ -108,6 +159,7 @@ Reusable `Composable` functions used across multiple screens:
 | `ReportCard.kt` | A Material 3 `Card` with a title and a content slot, used for each report metric |
 | `StatusStepRow.kt` | A row with an icon (running/success/error) and a label, used in `StepProgressDialog` |
 | `LabeledDropdown.kt` | An `ExposedDropdownMenuBox` with a leading label, used for vehicle filter dropdowns |
+| `AttachmentChip.kt` | A card representing one attachment: shows file name, size, and a thumbnail or file-type icon; a `MoreVert` dropdown offers **Open** (system viewer) and **Save** (export to a user-chosen location) actions; a separate close button triggers deletion |
 
 ## Sections
 

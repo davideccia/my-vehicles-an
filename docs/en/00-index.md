@@ -17,10 +17,10 @@ The app is a single-Activity Android application that lets a user track *vehicle
 | 02 | [Build, Run & Test](02-build-run-test.md) | Gradle commands, helper scripts, signing, release flow |
 | 03 | [Module Structure](03-module-structure.md) | Package and folder layout, responsibility of each directory |
 | 04 | [Domain Models](04-domain-models.md) | Entity classes, enums, DAO projections, settings snapshot |
-| 05 | [Persistence & Repository](05-persistence-repository.md) | Room v5, migrations, 8 repositories, Paging 3 |
+| 05 | [Persistence & Repository](05-persistence-repository.md) | Room v6, migrations, 9 repositories, Paging 3 |
 | 06 | [Data Flow](06-data-flow.md) | StateFlow, SharedFlow, flatMapLatest, ViewModel → Compose |
 | 07 | [UI & Navigation](07-ui-navigation.md) | NavigationSuiteScaffold, 5 tabs, screens, dialogs, components |
-| 08 | [ViewModels](08-viewmodels.md) | MVVM layer, 7 AndroidViewModels, manual wiring in MainActivity |
+| 08 | [ViewModels](08-viewmodels.md) | MVVM layer, 8 AndroidViewModels, manual wiring in MainActivity |
 | 09 | [External Integrations](09-external-integrations.md) | Retrofit BackupApiService, backup/restore flow, version negotiation |
 | 10 | [Configuration & Env](10-configuration-env.md) | AppSettingsDataStore, locale, color seed, date format, currency, backup URL |
 | 11 | [Dependencies](11-dependencies.md) | Version catalogue walkthrough, all libraries and their roles |

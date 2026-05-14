@@ -6,6 +6,8 @@ This table contains every framework and domain term that is explained inline on 
 
 | Term | Plain-language meaning |
 |------|------------------------|
+| `ActivityResultContracts.CreateDocument` | A type-safe contract from the Jetpack Activity library that opens the system "Save as" dialog, lets the user choose a name and destination, and returns a writable `content://` URI. Used by `AttachmentsScreen` to export (save) an attachment to a user-chosen location. |
+| `ActivityResultContracts.GetContent` | A type-safe contract from the Jetpack Activity library that starts the system file picker and returns a `content://` URI for the chosen file. Part of the *Storage Access Framework* — the app never needs direct filesystem access to the picked file. |
 | `@Dao` | Kotlin interface annotation telling Room to generate the SQL execution code for the methods declared inside it. You describe what you want; Room writes the JDBC equivalent. |
 | `@Entity` | Kotlin class annotation telling Room to create a corresponding SQLite table whose columns match the class's properties. |
 | `AndroidViewModel` | A `ViewModel` subclass that receives the Android `Application` object in its constructor, enabling access to the database singleton and other app-level resources without leaking an `Activity` context. |
@@ -13,6 +15,7 @@ This table contains every framework and domain term that is explained inline on 
 | `Composable` | A Kotlin function annotated with `@Composable` that describes part of the UI declaratively. Whenever its inputs change, Compose re-executes the function and updates only what changed — similar to a React component. |
 | `coroutine` | A lightweight concurrent task managed by the Kotlin runtime. It can be paused and resumed without blocking a thread, making it ideal for async I/O such as database queries and HTTP calls. |
 | `DataStore` | An Android Jetpack library for persistent key-value storage that replaces `SharedPreferences`. It is coroutine-based, type-safe, and transactional — writes are atomic. |
+| `FileProvider` | An Android component declared in `AndroidManifest.xml` that generates secure `content://` URIs for private files, granting temporary read access to other apps without exposing raw file paths. |
 | `flatMapLatest` | A Kotlin `Flow` operator that, when a new value arrives from the upstream, cancels any ongoing downstream collection and immediately starts a new one using the transform function. Used here to restart paged queries when a filter changes. |
 | `Flow` | A Kotlin coroutine primitive representing a stream of values emitted over time. Like a pipe that delivers new data whenever the source changes — similar to RxJava `Observable` or a JavaScript async iterator. |
 | `Gson TypeAdapter` | A class that teaches Gson how to serialize and deserialize a type it cannot handle by default. In this app it serializes `LocalDate` as an ISO-8601 string over the wire. |
@@ -30,6 +33,7 @@ This table contains every framework and domain term that is explained inline on 
 | `StateFlow` | A live-value container that always holds the latest value and notifies observers when it changes. It is a `Flow` that also exposes `.value` for synchronous reads. |
 | `suspend` | A Kotlin keyword marking a function that can pause its execution without blocking the calling thread. Only callable from a coroutine or another suspend function. |
 | `viewModelScope` | A `CoroutineScope` tied to the ViewModel's lifecycle. Coroutines launched in this scope are automatically cancelled when the ViewModel is cleared (typically when the screen is permanently gone). |
+| `content://` URI | An Android URI scheme that references a file through a `ContentProvider` rather than a direct filesystem path. It allows controlled, permission-scoped sharing of private files between apps. |
 | *odometer* | The cumulative km (or miles) reading on a vehicle's dashboard. The app records optional odometer values on refuels and services to compute consumption and cost-per-km reports. |
 | *refuel* | A single fuelling event: date, litres dispensed, unit price, total cost, and optionally the tank fill percentage and odometer reading. |
 | *seed database* | Demo data inserted by `DatabaseSeeder.kt` to populate the app for testing or demonstration purposes. |

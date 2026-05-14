@@ -116,11 +116,63 @@ AppSettingsDataStore.settings (Flow<AppSettings>)
 
 L'oggetto `AppSettings` viene raccolto nel composable radice `MyVehiclesApp` e passato verso il basso come parametro semplice, così le schermate non dipendono direttamente da `SettingsViewModel`.
 
+## Flusso degli Allegati
+
+Gli allegati seguono un percorso diverso rispetto al resto dei dati, poiché comportano I/O su file binari in aggiunta al database. Il sistema allegati si applica sia ai record `Vehicle` che ai record `VehicleService`.
+
+### Aggiunta di un allegato
+
+```mermaid
+flowchart LR
+    SAF["Selettore file\n(GetContent / SAF)"]
+    VM["AttachmentViewModel\n.add(type, ownerId, collection, uri)"]
+    Repo["AttachmentRepository\n(copia file + dao.insert)"]
+    FS["filesDir/attachments/\n<uuid>.<ext>"]
+    DB["AttachmentDao\nobserveByOwner()"]
+    UI["AttachmentsScreen\nFlow<List<Attachment>>"]
+
+    SAF -- "URI content://" --> VM
+    VM -- "Dispatchers.IO" --> Repo
+    Repo -- "inputStream → file" --> FS
+    Repo -- "dao.insert()" --> DB
+    DB -- "Flow<List<Attachment>>" --> UI
+```
+
+1. L'utente tocca il pulsante "aggiungi" in `AttachmentsScreen`, che avvia il selettore file di sistema tramite `ActivityResultContracts.GetContent` (≈ un contratto type-safe che avvia un intent Android per far scegliere un file all'utente e ne restituisce l'URI `content://`).
+2. L'URI viene passato ad `AttachmentViewModel.add`, che lancia una coroutine su `Dispatchers.IO` (≈ un dispatcher ottimizzato per I/O bloccante, che evita di bloccare il thread principale/UI).
+3. `AttachmentRepository` copia i byte del file in `filesDir/attachments/` e inserisce una riga in `AttachmentDao`.
+4. `AttachmentsScreen` osserva `AttachmentViewModel.observe(type, id)`, che chiama `dao.observeByOwner()` restituendo un `Flow<List<Attachment>>` live. La schermata si ricompone automaticamente al cambiamento della lista.
+
+### Esportazione (salvataggio) di un allegato
+
+```mermaid
+flowchart LR
+    Chip["AttachmentChip\nMoreVert → Salva"]
+    Screen["AttachmentsScreen\nlauncher CreateDocument"]
+    VM2["AttachmentViewModel\n.exportTo(att, destUri)"]
+    Repo2["AttachmentRepository\n.exportTo(att, dest)"]
+    Dest["Destinazione scelta\n(Download, Drive, …)"]
+
+    Chip -- "onSave(att)" --> Screen
+    Screen -- "launch(att.fileName)" --> Screen
+    Screen -- "destUri" --> VM2
+    VM2 -- "Dispatchers.IO" --> Repo2
+    Repo2 -- "outputStream → byte" --> Dest
+```
+
+1. L'utente tocca l'icona `MoreVert` su un chip allegato e seleziona **Salva**.
+2. `AttachmentsScreen` salva l'`Attachment` scelto in `pendingSave` e avvia `ActivityResultContracts.CreateDocument("*/*")` (≈ un contratto type-safe che apre il dialogo "Salva come" del sistema e restituisce un URI `content://` scrivibile per la destinazione scelta).
+3. All'arrivo dell'URI risultato, viene chiamato `AttachmentViewModel.exportTo(att, dest)`, in esecuzione su `Dispatchers.IO`.
+4. `AttachmentRepository.exportTo` apre uno stream di output sull'URI di destinazione tramite `ContentResolver.openOutputStream` e vi copia i byte del file archiviato.
+
+Gli errori (es. fallimento I/O) vengono emessi su `AttachmentViewModel.error: SharedFlow<Throwable>` e mostrati come snackbar.
+
 ## Query Live vs Snapshot
 
 | Pattern | Tipo restituito | Quando usato |
 |---------|----------------|--------------|
 | Query live paginata | `Flow<PagingData<T>>` | Elenchi principali (veicoli, rifornimenti, servizi, promemoria) |
 | Query lista live | `Flow<List<T>>` | Lista completa veicoli per menu a tendina, lista tipi di servizio |
+| Lista allegati live | `Flow<List<Attachment>>` | Lista allegati per un singolo record owner |
 | Query snapshot | `suspend fun → List<T>` | Calcoli di rapporto (one-shot, non live) |
 | Aggregato live | `Flow<List<VehicleMaxOdometer>>` | Odometro massimo per veicolo per il progresso dei promemoria |

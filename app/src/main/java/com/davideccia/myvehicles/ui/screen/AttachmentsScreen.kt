@@ -1,0 +1,172 @@
+package com.davideccia.myvehicles.ui.screen
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.data.Attachment
+import com.davideccia.myvehicles.data.AttachmentCollection
+import com.davideccia.myvehicles.data.AttachmentOwnerType
+import com.davideccia.myvehicles.ui.component.AddAttachmentChip
+import com.davideccia.myvehicles.ui.component.AttachmentChip
+import com.davideccia.myvehicles.ui.component.SingleFileAttachmentSlot
+import com.davideccia.myvehicles.ui.viewmodel.AttachmentViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AttachmentsScreen(
+    ownerType: AttachmentOwnerType,
+    ownerId: String,
+    title: String,
+    onBack: () -> Unit,
+    attachmentViewModel: AttachmentViewModel = viewModel(),
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val attachments by attachmentViewModel.observe(ownerType.name, ownerId).collectAsState(initial = emptyList())
+
+    val launchers = ownerType.collections.map { collection ->
+        collection.key to rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { attachmentViewModel.add(ownerType, ownerId, collection, it) }
+        }
+    }.toMap()
+
+    var pendingSave by remember { mutableStateOf<Attachment?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val att = pendingSave
+        if (uri != null && att != null) {
+            attachmentViewModel.exportTo(att, uri)
+        }
+        pendingSave = null
+    }
+
+    fun openAttachment(att: Attachment) {
+        val uri = attachmentViewModel.resolveContentUri(att)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, att.mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+
+    fun saveAttachment(att: Attachment) {
+        pendingSave = att
+        saveLauncher.launch(att.fileName)
+    }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back)
+                        )
+                    }
+                }
+            )
+        },
+        modifier = modifier
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            items(ownerType.collections) { collection ->
+                val collectionAttachments = attachments.filter { it.collection == collection.key }
+                val launcher = launchers[collection.key]
+
+                AttachmentCollectionSection(
+                    collection = collection,
+                    attachments = collectionAttachments,
+                    onAdd = { launcher?.launch(arrayOf("*/*")) },
+                    onOpen = ::openAttachment,
+                    onSave = ::saveAttachment,
+                    onRemove = { attachmentViewModel.remove(it) },
+                    resolveFile = { attachmentViewModel.resolveFile(it) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentCollectionSection(
+    collection: AttachmentCollection,
+    attachments: List<Attachment>,
+    onAdd: () -> Unit,
+    onOpen: (Attachment) -> Unit,
+    onSave: (Attachment) -> Unit,
+    onRemove: (Attachment) -> Unit,
+    resolveFile: (Attachment) -> java.io.File
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(collection.label),
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        if (collection.singleFile) {
+            val att = attachments.firstOrNull()
+            SingleFileAttachmentSlot(
+                att = att,
+                file = att?.let { resolveFile(it) },
+                onAdd = onAdd,
+                onOpen = { att?.let { onOpen(it) } },
+                onSave = { att?.let { onSave(it) } },
+                onRemove = { att?.let { onRemove(it) } }
+            )
+        } else {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                attachments.forEach { att ->
+                    AttachmentChip(
+                        att = att,
+                        file = resolveFile(att),
+                        onOpen = { onOpen(att) },
+                        onSave = { onSave(att) },
+                        onRemove = { onRemove(att) }
+                    )
+                }
+                AddAttachmentChip(onClick = onAdd)
+            }
+        }
+    }
+}

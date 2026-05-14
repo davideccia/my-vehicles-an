@@ -1,5 +1,7 @@
 package com.davideccia.myvehicles.data.repository
 
+import com.davideccia.myvehicles.data.AttachmentOwnerType
+import com.davideccia.myvehicles.data.local.dao.AttachmentDao
 import com.davideccia.myvehicles.data.local.dao.VehicleDao
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
@@ -31,7 +33,8 @@ class BackupRepository(
     private val vehicleRefuelDao: VehicleRefuelDao,
     private val vehicleServiceDao: VehicleServiceDao,
     private val vehicleServiceTypeDao: VehicleServiceTypeDao,
-    private val vehicleServiceReminderDao: VehicleServiceReminderDao
+    private val vehicleServiceReminderDao: VehicleServiceReminderDao,
+    private val attachmentDao: AttachmentDao
 ) {
     suspend fun ping(baseUrl: String, apiKey: String): Result<PingResponse> = runCatching {
         buildService(baseUrl, apiKey).ping()
@@ -67,8 +70,10 @@ class BackupRepository(
 
         db.withTransaction {
             vehicleServiceReminderDao.deleteAll()
+            attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE_SERVICE.name)
             vehicleServiceDao.deleteAll()
             vehicleRefuelDao.deleteAll()
+            attachmentDao.deleteByType(AttachmentOwnerType.VEHICLE.name)
             vehicleDao.deleteAll()
             vehicleServiceTypeDao.deleteAll()
 

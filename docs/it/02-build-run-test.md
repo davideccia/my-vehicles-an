@@ -93,7 +93,7 @@ buildFeatures {
 | Tipo | Comando | Note |
 |------|---------|------|
 | Test unitari | `./gradlew test` | Eseguiti sulla JVM; non serve un dispositivo Android. Coprono la logica dei ViewModel e i calcoli dei repository. |
-| Test strumentali | `./gradlew connectedAndroidTest` | Eseguiti su dispositivo reale o emulatore. Testano i DAO Room con un database in memoria. |
+| Test strumentali | `./gradlew connectedAndroidTest` | Eseguiti su dispositivo reale o emulatore. Testano i DAO Room e i repository con un database in memoria. Include `AttachmentRepositoryTest` (copia file, sostituzione single-file, cancellazione, esportazione) e `AttachmentViewModelTest` (delega add/remove/export, emissione errori). |
 
 ## Debug vs Release
 

@@ -78,7 +78,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         vehicleRefuelDao = db.vehicleRefuelDao(),
         vehicleServiceDao = db.vehicleServiceDao(),
         vehicleServiceTypeDao = db.vehicleServiceTypeDao(),
-        vehicleServiceReminderDao = db.vehicleServiceReminderDao()
+        vehicleServiceReminderDao = db.vehicleServiceReminderDao(),
+        attachmentDao = db.attachmentDao()
     )
 
     val settings: StateFlow<AppSettings> = dataStore.settings

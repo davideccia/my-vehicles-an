@@ -12,6 +12,8 @@ import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
+import com.davideccia.myvehicles.data.Attachment
+import com.davideccia.myvehicles.data.local.dao.AttachmentDao
 import com.davideccia.myvehicles.data.local.dao.VehicleDao
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
@@ -90,7 +92,29 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
-@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class, VehicleServiceReminder::class], version = 5, exportSchema = false)
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `attachments` (
+                `id` TEXT NOT NULL,
+                `owner_type` TEXT NOT NULL,
+                `owner_id` TEXT NOT NULL,
+                `collection` TEXT NOT NULL,
+                `file_name` TEXT NOT NULL,
+                `mime_type` TEXT NOT NULL,
+                `size_bytes` INTEGER NOT NULL,
+                `local_path` TEXT NOT NULL,
+                `created_at` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `idx_attachments_owner` ON `attachments`(`owner_type`, `owner_id`, `collection`)")
+    }
+}
+
+@Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class, VehicleServiceReminder::class, Attachment::class], version = 6, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleDao(): VehicleDao
@@ -98,6 +122,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicleServiceTypeDao(): VehicleServiceTypeDao
     abstract fun vehicleServiceDao(): VehicleServiceDao
     abstract fun vehicleServiceReminderDao(): VehicleServiceReminderDao
+    abstract fun attachmentDao(): AttachmentDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -109,7 +134,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "myvehicles.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

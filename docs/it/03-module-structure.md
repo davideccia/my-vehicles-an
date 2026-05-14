@@ -34,19 +34,23 @@ data/
 ├── FuelType.kt                 # enum: PETROL | DIESEL
 ├── FuelUnit.kt                 # enum: LITERS
 ├── AppSettings.kt              # data class snapshot di tutte le impostazioni utente
+├── Attachment.kt               # @Entity: un file allegato a un record owner
+├── AttachmentOwnerType.kt      # enum: associa i tipi owner alle proprie collection
+├── AttachmentCollection.kt     # data class: etichetta + chiave + flag singleFile
 ├── VehicleMaxOdometer.kt       # proiezione DAO: odometro massimo per veicolo
 ├── ServiceTypeLastOdometer.kt  # proiezione DAO: ultimo odometro per tipo per veicolo
 ├── ServiceTypeLastService.kt   # proiezione DAO: ultimo record di servizio per tipo per veicolo
 ├── DatabaseSeeder.kt           # inserisce dati demo per i test
 ├── local/
-│   ├── AppDatabase.kt          # classe database Room, singleton, migrazioni 1→5
+│   ├── AppDatabase.kt          # classe database Room, singleton, migrazioni 1→6
 │   ├── VehicleTypeConverters.kt # converte FuelType, FuelUnit, LocalDate ↔ tipi DB
 │   └── dao/
 │       ├── VehicleDao.kt
 │       ├── VehicleRefuelDao.kt
 │       ├── VehicleServiceDao.kt
 │       ├── VehicleServiceTypeDao.kt
-│       └── VehicleServiceReminderDao.kt
+│       ├── VehicleServiceReminderDao.kt
+│       └── AttachmentDao.kt
 ├── remote/
 │   ├── BackupApiService.kt     # interfaccia Retrofit per l'agente di backup
 │   ├── BackupRequest.kt        # DTO di richiesta/risposta
@@ -63,6 +67,7 @@ data/
 │   ├── VehicleServiceReminderRepository.kt
 │   ├── RefuelReportsRepository.kt
 │   ├── ServiceReportsRepository.kt
+│   ├── AttachmentRepository.kt
 │   └── BackupRepository.kt
 └── preferences/
     └── AppSettingsDataStore.kt # wrapper DataStore per le preferenze utente
@@ -79,6 +84,7 @@ ui/
 │   ├── VehicleServiceListScreen.kt
 │   ├── VehicleServiceReminderListScreen.kt
 │   ├── VehicleServiceTypesScreen.kt
+│   ├── AttachmentsScreen.kt
 │   ├── ReportsScreen.kt
 │   └── SettingsScreen.kt
 ├── dialog/
@@ -96,7 +102,8 @@ ui/
 │   ├── TankStatusBar.kt        # barra di progresso visuale del livello carburante
 │   ├── ReportCard.kt           # card generica per una metrica di rapporto
 │   ├── StatusStepRow.kt        # riga di stato usata nel dialog di progresso backup/ripristino
-│   └── LabeledDropdown.kt     # menu a tendina riutilizzabile con etichetta
+│   ├── LabeledDropdown.kt      # menu a tendina riutilizzabile con etichetta
+│   └── AttachmentChip.kt       # chip per visualizzare e gestire un singolo allegato
 ├── section/
 │   ├── BackupSection.kt        # blocco UI backup/ripristino dentro SettingsScreen
 │   └── ColorSeedSection.kt     # selettore colore seed dentro SettingsScreen
@@ -106,6 +113,7 @@ ui/
 │   ├── VehicleServiceViewModel.kt
 │   ├── VehicleServiceTypeViewModel.kt
 │   ├── VehicleServiceReminderViewModel.kt
+│   ├── AttachmentViewModel.kt
 │   ├── SettingsViewModel.kt
 │   ├── ReportsViewModel.kt
 │   └── SaveRecordResult.kt     # sealed class per gli esiti di aggiunta/modifica

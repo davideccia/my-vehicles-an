@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.davideccia.myvehicles.R
 import java.time.LocalDate
 
 @Entity(
@@ -22,4 +23,14 @@ data class Vehicle(
     @ColumnInfo(name = "purchase_date") val purchaseDate: LocalDate? = null,
     @ColumnInfo(name = "purchase_odometer") val purchaseOdometer: Long? = null,
     val color: String = "#4CAF50"
-)
+) {
+    companion object {
+        val attachmentCollections = listOf(
+            AttachmentCollection(
+                label = R.string.attachment_collection_vehicles_generic,
+                key = "vehicles:generic",
+                singleFile = false
+            )
+        )
+    }
+}
