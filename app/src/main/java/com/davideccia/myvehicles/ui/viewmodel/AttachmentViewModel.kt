@@ -11,6 +11,7 @@ import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.repository.AttachmentRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,7 +25,7 @@ class AttachmentViewModel(app: Application) : AndroidViewModel(app) {
         repository = repo
     }
 
-    private val _error = MutableSharedFlow<Throwable>()
+    private val _error = MutableSharedFlow<Throwable>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val error: SharedFlow<Throwable> = _error
 
     fun observe(type: String, id: String): Flow<List<Attachment>> = repository.observe(type, id)

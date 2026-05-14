@@ -1,9 +1,13 @@
 package com.davideccia.myvehicles.ui.screen
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,10 +22,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +59,16 @@ fun AttachmentsScreen(
 ) {
     val context = LocalContext.current
     val attachments by attachmentViewModel.observe(ownerType.name, ownerId).collectAsState(initial = emptyList())
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorOpenLabel = stringResource(R.string.attachments_error_open)
+    var openError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(openError) {
+        openError?.let {
+            snackbarHostState.showSnackbar(it)
+            openError = null
+        }
+    }
 
     val launchers = ownerType.collections.map { collection ->
         collection.key to rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -67,13 +85,23 @@ fun AttachmentsScreen(
         pendingSave = null
     }
 
+    LaunchedEffect(Unit) {
+        attachmentViewModel.error.collect {
+            snackbarHostState.showSnackbar(it.localizedMessage ?: it.message ?: "Error")
+        }
+    }
+
     fun openAttachment(att: Attachment) {
         val uri = attachmentViewModel.resolveContentUri(att)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, att.mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, null))
+        try {
+            context.startActivity(Intent.createChooser(intent, null))
+        } catch (_: ActivityNotFoundException) {
+            openError = errorOpenLabel
+        }
     }
 
     fun saveAttachment(att: Attachment) {
@@ -95,6 +123,7 @@ fun AttachmentsScreen(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { innerPadding ->
         LazyColumn(
@@ -122,6 +151,7 @@ fun AttachmentsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AttachmentCollectionSection(
     collection: AttachmentCollection,
@@ -132,7 +162,7 @@ private fun AttachmentCollectionSection(
     onRemove: (Attachment) -> Unit,
     resolveFile: (Attachment) -> java.io.File
 ) {
-    androidx.compose.foundation.layout.Column(
+    Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -143,27 +173,38 @@ private fun AttachmentCollectionSection(
 
         if (collection.singleFile) {
             val att = attachments.firstOrNull()
+            val file = remember(att?.id, att?.localPath) { att?.let { resolveFile(it) } }
             SingleFileAttachmentSlot(
                 att = att,
-                file = att?.let { resolveFile(it) },
+                file = file,
                 onAdd = onAdd,
                 onOpen = { att?.let { onOpen(it) } },
                 onSave = { att?.let { onSave(it) } },
                 onRemove = { att?.let { onRemove(it) } }
             )
         } else {
-            androidx.compose.foundation.layout.FlowRow(
+            if (attachments.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.attachments_collection_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 attachments.forEach { att ->
-                    AttachmentChip(
-                        att = att,
-                        file = resolveFile(att),
-                        onOpen = { onOpen(att) },
-                        onSave = { onSave(att) },
-                        onRemove = { onRemove(att) }
-                    )
+                    key(att.id) {
+                        val file = remember(att.localPath) { resolveFile(att) }
+                        AttachmentChip(
+                            att = att,
+                            file = file,
+                            onOpen = { onOpen(att) },
+                            onSave = { onSave(att) },
+                            onRemove = { onRemove(att) }
+                        )
+                    }
                 }
                 AddAttachmentChip(onClick = onAdd)
             }

@@ -237,7 +237,10 @@ private fun VehicleItem(vehicle: Vehicle, onEdit: () -> Unit, onDelete: () -> Un
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(Color(android.graphics.Color.parseColor(vehicle.color)))
+                    .background(
+                        runCatching { Color(android.graphics.Color.parseColor(vehicle.color)) }
+                            .getOrElse { MaterialTheme.colorScheme.primary }
+                    )
             )
             Row(
                 modifier = Modifier

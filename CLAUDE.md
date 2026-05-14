@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) in this repo.
 
 ## Project Overview
 Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Compose.
 - **Min SDK**: 35 | **Target/Compile SDK**: 36
 - **Package**: `com.davideccia.myvehicles`
 - **Toolchain**: JDK 11, Android Studio Meerkat (2024.1) or newer
-- **Origin**: hosted on Codeberg (`codeberg.org/davideccia/my-vehicles-an`), not GitHub — avoid GitHub-specific tooling suggestions
+- **Origin**: Codeberg (`codeberg.org/davideccia/my-vehicles-an`), not GitHub — avoid GitHub-specific tooling
 
 ## Commands
 ```bash
@@ -40,24 +40,25 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 
 ## Architecture
 
-**MVVM + Repository**, no DI framework — dependencies are wired manually.
+**MVVM + Repository**, no DI — deps wired manually.
 
 ```
 app/src/main/java/com/davideccia/myvehicles/
 ├── MainActivity.kt                 # single Activity, AppDestinations enum, MyVehiclesApp Composable
 ├── data/
 │   ├── Vehicle.kt, VehicleRefuel.kt, VehicleService.kt,
-│   ├── VehicleServiceType.kt, VehicleServiceReminder.kt   # @Entity classes (live at data/ root)
+│   ├── VehicleServiceType.kt, VehicleServiceReminder.kt, Attachment.kt   # @Entity classes (live at data/ root)
+│   ├── AttachmentOwnerType.kt, AttachmentCollection.kt    # attachment ownership model
 │   ├── FuelType.kt, FuelUnit.kt, AppSettings.kt           # enums + settings snapshot data class
 │   ├── VehicleMaxOdometer.kt, ServiceTypeLast*.kt         # DAO projections
 │   ├── DatabaseSeeder.kt                                  # demo data
 │   ├── local/
-│   │   ├── AppDatabase.kt          # Room DB (v5), singleton, migrations 1→5 inline
+│   │   ├── AppDatabase.kt          # Room DB (v6), singleton, migrations 1→6 inline
 │   │   ├── VehicleTypeConverters.kt
 │   │   └── dao/                    # one DAO per entity
 │   ├── remote/                     # Retrofit interface + DTOs (BackupApiService, BackupRequest, ...)
 │   ├── reports/                    # data classes returned by report SQL queries
-│   ├── repository/                 # one repository per concern (8 files, including BackupRepository)
+│   ├── repository/                 # one repository per concern (9 files, including BackupRepository, AttachmentRepository)
 │   └── preferences/
 │       └── AppSettingsDataStore.kt # DataStore-based settings (locale, color seed, backup URL, ...)
 └── ui/
@@ -71,42 +72,43 @@ app/src/main/java/com/davideccia/myvehicles/
 ```
 
 ### Navigation
-`MainActivity.kt` owns all navigation. `AppDestinations` enum drives a `NavigationSuiteScaffold` (adaptive bottom/rail nav) with four tabs: VEHICLES, REFUELS, SERVICES, SETTINGS. All ViewModels are created once at the Activity level and passed down as parameters.
+`MainActivity.kt` owns nav. `AppDestinations` enum → `NavigationSuiteScaffold` (adaptive bottom/rail nav), 4 tabs: VEHICLES, REFUELS, SERVICES, SETTINGS. ViewModels created once @ Activity level, passed down as params.
 
 ### Data Layer
-- **Room** database with 5 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`. Full schema in `DB.md`.
-- Paginated queries return `PagingSource<Int, T>`; repositories wrap them with `Pager(PagingConfig(pageSize = 20))`.
-- Filtering (e.g. refuels by vehicle) is done via `flatMapLatest` on a `StateFlow<String?>` filter in the ViewModel.
-- `VehicleTypeConverters.kt` handles `FuelType`, `FuelUnit`, and `LocalDate` ↔ epoch-day Long conversions.
-- Database is currently at **schema version 5**; add new migrations in `AppDatabase.kt` alongside the existing four.
-- **No CASCADE DELETE** and no FK constraints at DB level — deletion safety is enforced in the app (a vehicle cannot be deleted while it has linked refuels, services, or reminders).
+- **Room** DB, 6 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`, `Attachment`. Schema in `DB.md`.
+- Paginated queries return `PagingSource<Int, T>`; repositories wrap with `Pager(PagingConfig(pageSize = 20))`.
+- Filtering (e.g. refuels by vehicle) via `flatMapLatest` on `StateFlow<String?>` filter in ViewModel.
+- `VehicleTypeConverters.kt` handles `FuelType`, `FuelUnit`, & `LocalDate` ↔ epoch-day Long conversions.
+- DB at **schema v6**; add migrations in `AppDatabase.kt` alongside existing five.
+- **No CASCADE DELETE**, no FK constraints at DB level — deletion safety enforced in app (vehicle ⊥ deleted while linked refuels/services/reminders exist).
+- `Attachment` uses generic owner model (`owner_type`, `owner_id`, `collection`) — `AttachmentOwnerType` enum lists entity types supporting attachments & their collections.
 
 ### Backup / Restore
-`SettingsViewModel` orchestrates a multi-step backup and restore flow:
-1. Ping the configured remote URL (`BackupApiService.ping()`).
-2. For backup: POST each table's data. For restore: GET each table then clear-and-reimport in dependency order (types → vehicles → refuels → services → reminders).
-- `BackupRepository` builds a Retrofit instance dynamically from the URL stored in DataStore.
-- Version negotiation uses `BuildConfig.VERSION_NAME`; HTTP 409 signals a version mismatch.
-- `LocalDate` is serialized over the wire by a Gson `TypeAdapter` registered inline in `BackupRepository.kt`.
-- Reference server implementation: `codeberg.org/davideccia/my-vehicles-an-backup-agent` — defines the API contract that `BackupApiService` expects.
+`SettingsViewModel` orchestrates backup/restore flow:
+1. Ping configured remote URL (`BackupApiService.ping()`).
+2. Backup: POST each table. Restore: GET each table → clear-and-reimport in dep order (types → vehicles → refuels → services → reminders).
+- `BackupRepository` builds Retrofit instance dynamically from URL in DataStore.
+- Version negotiation via `BuildConfig.VERSION_NAME`; HTTP 409 → version mismatch.
+- `LocalDate` serialized via Gson `TypeAdapter` registered inline in `BackupRepository.kt`.
+- Reference server: `codeberg.org/davideccia/my-vehicles-an-backup-agent` — defines API contract `BackupApiService` expects.
 
 ### State Management Patterns
 - `StateFlow` for screen state (settings, filter selection, derived data).
 - `SharedFlow` for one-shot events (e.g. `deleteError` in `VehicleViewModel`).
 - Sealed classes (`DeleteVehicleError`, `PingState`, `BackupState`, `RestoreState`) for typed multi-step states.
-- Screens receive callbacks (`onAdd`, `onEdit`, `onDelete`) rather than calling ViewModels directly.
+- Screens receive callbacks (`onAdd`, `onEdit`, `onDelete`); ⊥ call ViewModels directly.
 
 ### Settings
-`AppSettingsDataStore` persists: locale, `colorSeed` (Material 3 dynamic color), date format, currency symbol, and `backupAgentUrl`. Locale switching uses `LocaleManager` (API 34+).
+`AppSettingsDataStore` persists: locale, `colorSeed` (M3 dynamic color), date format, currency symbol, `backupAgentUrl`. Locale switching via `LocaleManager` (API 34+).
 
 ## Key Files
-- `app/build.gradle.kts` — module config; BuildConfig is enabled (used for `VERSION_NAME` in backup).
-- `gradle/libs.versions.toml` — version catalog; add new dependencies here.
+- `app/build.gradle.kts` — module config; BuildConfig enabled (used for `VERSION_NAME` in backup).
+- `gradle/libs.versions.toml` — version catalog; add new deps here.
 - `data/local/AppDatabase.kt` — Room DB setup, all migrations, entity list.
 - `data/preferences/AppSettingsDataStore.kt` — DataStore wrapper for user settings.
 - `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
-- `DB.md` — full DB schema reference (entities, relationships, query projections, constraints).
-- `docs/en/00-index.md` — entry point to the in-depth technical documentation (data flow, UI/navigation, ViewModels, patterns); Italian translation under `docs/it/`.
+- `DB.md` — full DB schema (entities, relationships, query projections, constraints).
+- `docs/en/00-index.md` — in-depth technical docs entry point (data flow, UI/nav, ViewModels, patterns); Italian: `docs/it/`.
 
 ## Tech Stack
 - Kotlin 2.2.10, KSP for Room annotation processing

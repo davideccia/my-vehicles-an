@@ -3,7 +3,7 @@
   <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
+  [![Version](https://img.shields.io/badge/version-1.5.1-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
   [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -42,6 +42,12 @@
 - Refuel analytics: total spend, average price, consumption, and per-vehicle breakdown
 - Maintenance analytics: total spend, spend by service type, last service per type with odometer, and most expensive service
 - All reports filterable by vehicle
+
+**Attachments**
+
+- Attach files (photos, PDFs, documents) to vehicles and service records
+- Organized into named collections: vehicle documents, service receipts, and general attachments
+- Stored locally on device; displayed as chips with preview support
 
 **Settings**
 
@@ -119,7 +125,7 @@ Compose Screens & Dialogs
          ↕                              ↕
   Room DAOs                   BackupApiService (Retrofit)
          ↕
-  AppDatabase (SQLite v8)     AppSettingsDataStore (DataStore)
+  AppDatabase (SQLite v6)     AppSettingsDataStore (DataStore)
 ```
 
 Lists are paginated with Paging 3 (page size 20). Filter state is held in a `StateFlow` and composed with `flatMapLatest` to re-emit a fresh `PagingData` stream on every change. Multi-step async flows (backup, restore) are modeled with sealed classes so the UI reacts to each step individually.

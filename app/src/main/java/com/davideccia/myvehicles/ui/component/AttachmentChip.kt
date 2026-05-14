@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
@@ -86,27 +85,16 @@ fun AttachmentChip(
                     }
                 }
             }
-            IconButton(
-                onClick = { showDeleteConfirm = true },
-                modifier = Modifier
-                    .size(24.dp)
-                    .align(Alignment.TopEnd)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_remove_attachment),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            // Single overflow button — touch target 32dp, acceptable for a 80dp chip overlay
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.cd_attachment_more),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 DropdownMenu(
@@ -121,6 +109,10 @@ fun AttachmentChip(
                         text = { Text(stringResource(R.string.attachment_action_save)) },
                         onClick = { menuExpanded = false; onSave() }
                     )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.attachment_action_remove)) },
+                        onClick = { menuExpanded = false; showDeleteConfirm = true }
+                    )
                 }
             }
         }
@@ -128,7 +120,7 @@ fun AttachmentChip(
         Text(
             text = att.fileName,
             style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -217,7 +209,7 @@ fun SingleFileAttachmentSlot(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp),
+                        .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 56.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (att.mimeType.startsWith("image/")) {
@@ -243,38 +235,32 @@ fun SingleFileAttachmentSlot(
                         text = att.fileName,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(
-                    modifier = Modifier.align(Alignment.TopEnd)
-                ) {
-                    Box {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.cd_attachment_more)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.attachment_action_open)) },
-                                onClick = { menuExpanded = false; onOpen() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.attachment_action_save)) },
-                                onClick = { menuExpanded = false; onSave() }
-                            )
-                        }
-                    }
-                    IconButton(onClick = { showDeleteConfirm = true }) {
+                // Single overflow button at TopEnd — 48dp standard touch target
+                Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                    IconButton(onClick = { menuExpanded = true }) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.cd_remove_attachment)
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.cd_attachment_more)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.attachment_action_open)) },
+                            onClick = { menuExpanded = false; onOpen() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.attachment_action_save)) },
+                            onClick = { menuExpanded = false; onSave() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.attachment_action_remove)) },
+                            onClick = { menuExpanded = false; showDeleteConfirm = true }
                         )
                     }
                 }

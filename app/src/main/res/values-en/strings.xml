@@ -169,11 +169,15 @@
     <string name="attachment_collection_vehicle_services_receipt">Receipt</string>
     <string name="attachment_collection_vehicle_services_attachments">Generic</string>
     <string name="attachment_collection_vehicles_generic">Generic</string>
-    <string name="attachments_title">%1$s - Attachments</string>
+    <string name="attachments_title">Attachments · %1$s</string>
     <string name="cd_add_attachment">Add attachment</string>
     <string name="cd_remove_attachment">Remove attachment</string>
     <string name="cd_attachment_more">More attachment actions</string>
     <string name="attachment_action_open">Open</string>
     <string name="attachment_action_save">Save to device</string>
+    <string name="attachment_action_remove">Remove</string>
+    <string name="attachment_action_share">Share</string>
+    <string name="attachments_collection_empty">No attachments</string>
+    <string name="attachments_error_open">Cannot open file</string>
     <string name="cd_attachments">Attachments</string>
 </resources>

@@ -43,6 +43,11 @@ class AttachmentChipTest {
         composeTestRule.waitForIdle()
     }
 
+    private fun openOverflowAndClickRemove() {
+        composeTestRule.onNodeWithContentDescription("More attachment actions").performClick()
+        composeTestRule.onNodeWithText("Remove").performClick()
+    }
+
     @Test
     fun chip_removeIcon_showsConfirmDialogAndDoesNotRemoveImmediately() {
         var removed = false
@@ -57,7 +62,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Confirm deletion").assertIsDisplayed()
         assert(!removed) { "onRemove must not be called before confirmation" }
     }
@@ -76,7 +81,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Delete").performClick()
         assert(removed) { "onRemove must be invoked after Delete is tapped" }
     }
@@ -95,7 +100,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Cancel").performClick()
         assert(!removed) { "onRemove must not be invoked after Cancel" }
     }
@@ -115,7 +120,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Confirm deletion").assertIsDisplayed()
         assert(!removed) { "onRemove must not be called before confirmation" }
     }
@@ -135,7 +140,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Delete").performClick()
         assert(removed) { "onRemove must be invoked after Delete is tapped" }
     }
@@ -155,7 +160,7 @@ class AttachmentChipTest {
                 )
             }
         }
-        composeTestRule.onNodeWithContentDescription("Remove attachment").performClick()
+        openOverflowAndClickRemove()
         composeTestRule.onNodeWithText("Cancel").performClick()
         assert(!removed) { "onRemove must not be invoked after Cancel" }
     }

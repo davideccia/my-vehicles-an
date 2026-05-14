@@ -395,7 +395,10 @@ private fun ServiceItem(
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(Color(android.graphics.Color.parseColor(vehicleColor)))
+                    .background(
+                        runCatching { Color(android.graphics.Color.parseColor(vehicleColor)) }
+                            .getOrElse { MaterialTheme.colorScheme.primary }
+                    )
             )
             Row(
                 modifier = Modifier
