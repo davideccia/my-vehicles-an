@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -14,9 +15,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -36,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -50,73 +55,6 @@ import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
 
 @Composable
-fun BackupStatsSection(
-    state: DashboardStatsState,
-    inputsValid: Boolean,
-    onReload: () -> Unit,
-) {
-    if (state is DashboardStatsState.Idle) return
-
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.settings_backup_stats_section),
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            when (state) {
-                is DashboardStatsState.Loading -> {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Text(
-                            text = stringResource(R.string.settings_backup_stats_loading),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                is DashboardStatsState.Success -> {
-                    DashboardStatsCards(data = state.data)
-                }
-                is DashboardStatsState.Error -> {
-                    Text(
-                        text = stringResource(R.string.settings_backup_stats_error, state.message),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                is DashboardStatsState.Idle -> Unit
-            }
-
-            Button(
-                onClick = onReload,
-                enabled = inputsValid && state !is DashboardStatsState.Loading,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state is DashboardStatsState.Loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                } else {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(stringResource(R.string.settings_backup_stats_reload))
-            }
-        }
-    }
-}
-
-@Composable
 fun BackupSection(
     urlInput: String,
     urlIsValid: Boolean,
@@ -126,6 +64,7 @@ fun BackupSection(
     pingState: PingState,
     backupState: BackupState,
     restoreState: RestoreState,
+    dashboardStatsState: DashboardStatsState,
     onUrlChange: (String) -> Unit,
     onClearUrl: () -> Unit,
     onApiKeyChange: (String) -> Unit,
@@ -133,6 +72,7 @@ fun BackupSection(
     onPing: () -> Unit,
     onBackup: () -> Unit,
     onRestoreRequested: () -> Unit,
+    onReloadDashboardStats: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val inputsValid = urlIsValid && apiKeyInput.isNotBlank()
@@ -232,6 +172,12 @@ fun BackupSection(
             }
 
             when (val state = pingState) {
+                is PingState.Idle -> PingResultBanner(
+                    icon = Icons.Default.Circle,
+                    message = stringResource(R.string.settings_backup_ping_not_executed),
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                )
                 is PingState.Success -> PingResultBanner(
                     icon = Icons.Default.CheckCircle,
                     message = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
@@ -246,6 +192,45 @@ fun BackupSection(
                 )
                 else -> Unit
             }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_backup_stats_section),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                IconButton(
+                    onClick = onReloadDashboardStats,
+                    enabled = inputsValid && dashboardStatsState !is DashboardStatsState.Loading
+                ) {
+                    if (dashboardStatsState is DashboardStatsState.Loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.settings_backup_stats_reload)
+                        )
+                    }
+                }
+            }
+
+            val statsData = if (dashboardStatsState is DashboardStatsState.Success)
+                dashboardStatsState.data
+            else
+                DashboardStatsData(0, 0, 0, 0, 0)
+            DashboardStatsCards(
+                data = statsData,
+                enabled = dashboardStatsState is DashboardStatsState.Success
+            )
 
             HorizontalDivider()
 
@@ -269,47 +254,84 @@ fun BackupSection(
 }
 
 @Composable
-private fun DashboardStatsCards(data: DashboardStatsData) {
-    val items = listOf(
-        stringResource(R.string.settings_backup_stats_label_vehicles) to data.vehicles,
-        stringResource(R.string.settings_backup_stats_label_refuels) to data.refuels,
-        stringResource(R.string.settings_backup_stats_label_services) to data.services,
-        stringResource(R.string.settings_backup_stats_label_service_types) to data.serviceTypes,
-        stringResource(R.string.settings_backup_stats_label_service_reminders) to data.serviceReminders,
-    )
+private fun DashboardStatsCards(data: DashboardStatsData, enabled: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        items.forEach { (label, count) ->
-            ElevatedCard(
-                modifier = Modifier.weight(1f),
-                colors = CardDefaults.elevatedCardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(vertical = 8.dp, horizontal = 4.dp)
-                        .fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
-                    )
-                }
-            }
+        StatMiniCard(modifier = Modifier.weight(1f), count = data.vehicles, enabled = enabled) { tint ->
+            Icon(
+                painter = painterResource(R.drawable.ic_car),
+                contentDescription = stringResource(R.string.settings_backup_stats_label_vehicles),
+                modifier = Modifier.size(20.dp),
+                tint = tint
+            )
+        }
+        StatMiniCard(modifier = Modifier.weight(1f), count = data.refuels, enabled = enabled) { tint ->
+            Icon(
+                painter = painterResource(R.drawable.ic_gas_station),
+                contentDescription = stringResource(R.string.settings_backup_stats_label_refuels),
+                modifier = Modifier.size(20.dp),
+                tint = tint
+            )
+        }
+        StatMiniCard(modifier = Modifier.weight(1f), count = data.services, enabled = enabled) { tint ->
+            Icon(
+                painter = painterResource(R.drawable.ic_car_wrench),
+                contentDescription = stringResource(R.string.settings_backup_stats_label_services),
+                modifier = Modifier.size(20.dp),
+                tint = tint
+            )
+        }
+        StatMiniCard(modifier = Modifier.weight(1f), count = data.serviceTypes, enabled = enabled) { tint ->
+            Icon(
+                imageVector = Icons.Default.Category,
+                contentDescription = stringResource(R.string.settings_backup_stats_label_service_types),
+                modifier = Modifier.size(20.dp),
+                tint = tint
+            )
+        }
+        StatMiniCard(modifier = Modifier.weight(1f), count = data.serviceReminders, enabled = enabled) { tint ->
+            Icon(
+                painter = painterResource(R.drawable.ic_wrench_clock),
+                contentDescription = stringResource(R.string.settings_backup_stats_label_service_reminders),
+                modifier = Modifier.size(20.dp),
+                tint = tint
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatMiniCard(
+    modifier: Modifier = Modifier,
+    count: Int,
+    enabled: Boolean = true,
+    icon: @Composable (tint: Color) -> Unit,
+) {
+    val contentColor = if (enabled) MaterialTheme.colorScheme.primary
+                       else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    ElevatedCard(
+        modifier = modifier,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(vertical = 8.dp, horizontal = 4.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            icon(contentColor)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

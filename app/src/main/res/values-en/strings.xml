@@ -31,6 +31,7 @@
     <string name="cd_edit_vehicle">Edit vehicle</string>
     <string name="error_required_field">Required field</string>
     <string name="error_invalid_year">Invalid year</string>
+    <string name="error_odometer_too_low">Odometer must be at least %1$d km</string>
     <string name="nav_refuels">Refuels</string>
     <string name="label_date">Date</string>
     <string name="label_unit_price">Unit price (€/L)</string>
@@ -180,4 +181,5 @@
     <string name="attachments_collection_empty">No attachments</string>
     <string name="attachments_error_open">Cannot open file</string>
     <string name="cd_attachments">Attachments</string>
+    <string name="settings_backup_ping_not_executed">Ping not executed yet</string>
 </resources>

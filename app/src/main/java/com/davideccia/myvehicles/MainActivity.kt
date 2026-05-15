@@ -54,10 +54,10 @@ enum class AppDestinations(
     @DrawableRes val icon: Int,
 ) {
     VEHICLES(R.string.nav_vehicles, R.drawable.ic_car),
-    REFUELS(R.string.nav_refuels, R.drawable.ic_local_gas_station),
-    SERVICES(R.string.nav_services, R.drawable.ic_build),
-    REPORTS(R.string.nav_reports, R.drawable.ic_assessment),
-    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
+    REFUELS(R.string.nav_refuels, R.drawable.ic_gas_station),
+    SERVICES(R.string.nav_services, R.drawable.ic_car_wrench),
+    REPORTS(R.string.nav_reports, R.drawable.ic_chart_areaspline),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_cogs),
 }
 
 @Composable
