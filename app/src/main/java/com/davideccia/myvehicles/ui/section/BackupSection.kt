@@ -285,7 +285,7 @@ private fun DashboardStatsCards(data: DashboardStatsData, enabled: Boolean) {
         }
         StatMiniCard(modifier = Modifier.weight(1f), count = data.serviceTypes, enabled = enabled) { tint ->
             Icon(
-                imageVector = Icons.Default.Category,
+                painter = painterResource(R.drawable.ic_wrench_cog),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_service_types),
                 modifier = Modifier.size(20.dp),
                 tint = tint
