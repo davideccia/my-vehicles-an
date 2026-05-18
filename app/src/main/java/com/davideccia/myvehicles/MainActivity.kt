@@ -165,7 +165,14 @@ fun MyVehiclesApp(
                     vehicles = reportsVehicles,
                     serviceTypes = reportsServiceTypes,
                     settings = settings,
-                    onVehicleSelected = reportsViewModel::setVehicleFilter,
+                    reminders = reminders,
+                    maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
+                    maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
+                    lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+                    onVehicleSelected = { id ->
+                        reportsViewModel.setVehicleFilter(id)
+                        reminderViewModel.setVehicleFilter(id)
+                    },
                     onYearSelected = reportsViewModel::setYearFilter,
                     onMonthSelected = reportsViewModel::setMonthFilter,
                     onToggleCluster = reportsViewModel::toggleCluster,

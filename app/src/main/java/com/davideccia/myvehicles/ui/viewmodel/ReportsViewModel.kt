@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ReportCluster { REFUELS, SERVICES }
+enum class ReportCluster { REMINDERS, REFUELS, SERVICES }
 
 sealed interface ReportSection<out T> {
     data object Idle : ReportSection<Nothing>
@@ -112,8 +112,9 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun loadCluster(cluster: ReportCluster, filters: ReportFilters) {
         when (cluster) {
-            ReportCluster.REFUELS  -> loadRefuelsCluster(filters)
-            ReportCluster.SERVICES -> loadServicesCluster(filters)
+            ReportCluster.REMINDERS -> Unit
+            ReportCluster.REFUELS   -> loadRefuelsCluster(filters)
+            ReportCluster.SERVICES  -> loadServicesCluster(filters)
         }
     }
 

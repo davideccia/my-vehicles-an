@@ -159,6 +159,8 @@
     <string name="reports_km_in_range">%1$s km nel periodo</string>
     <string name="reports_avg_interval_days">%1$s gg</string>
     <string name="reports_avg_interval_sample">(%1$d rif.)</string>
+    <string name="reports_cluster_reminders">Promemoria manutenzioni</string>
+    <string name="reminder_overdue_badge">Scaduto</string>
     <string name="reports_cluster_refuels">Rifornimenti</string>
     <string name="reports_cluster_services">Manutenzioni</string>
     <string name="reports_services_total_spend">Spesa totale manutenzioni</string>

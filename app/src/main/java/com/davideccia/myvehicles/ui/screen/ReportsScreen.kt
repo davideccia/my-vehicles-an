@@ -44,10 +44,13 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleMaxOdometer
+import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
@@ -61,6 +64,9 @@ import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
 import com.davideccia.myvehicles.ui.component.ReportCard
+import com.davideccia.myvehicles.ui.report.OverdueBanner
+import com.davideccia.myvehicles.ui.report.ReminderReportCard
+import com.davideccia.myvehicles.ui.report.computeReminderProgress
 import com.davideccia.myvehicles.ui.viewmodel.ReportCluster
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
 import com.davideccia.myvehicles.data.currencySymbol
@@ -83,6 +89,10 @@ fun ReportsScreen(
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
     settings: AppSettings,
+    reminders: LazyPagingItems<VehicleServiceReminder>,
+    maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
+    maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
+    lastServiceByVehicleAndType: List<ServiceTypeLastService>,
     onVehicleSelected: (String?) -> Unit,
     onYearSelected: (Int?) -> Unit,
     onMonthSelected: (Int?) -> Unit,
@@ -123,6 +133,26 @@ fun ReportsScreen(
 
             item {
                 ClusterHeader(
+                    title = stringResource(R.string.reports_cluster_reminders),
+                    expanded = ReportCluster.REMINDERS in state.expandedClusters,
+                    onClick = { onToggleCluster(ReportCluster.REMINDERS) },
+                )
+            }
+
+            if (ReportCluster.REMINDERS in state.expandedClusters) {
+                remindersClusterItems(
+                    reminders = reminders,
+                    vehicles = vehicles,
+                    serviceTypes = serviceTypes,
+                    settings = settings,
+                    maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
+                    maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
+                    lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+                )
+            }
+
+            item {
+                ClusterHeader(
                     title = stringResource(R.string.reports_cluster_refuels),
                     expanded = ReportCluster.REFUELS in state.expandedClusters,
                     onClick = { onToggleCluster(ReportCluster.REFUELS) },
@@ -149,6 +179,70 @@ fun ReportsScreen(
                     settings = settings,
                 )
             }
+        }
+    }
+}
+
+private fun LazyListScope.remindersClusterItems(
+    reminders: LazyPagingItems<VehicleServiceReminder>,
+    vehicles: List<Vehicle>,
+    serviceTypes: List<VehicleServiceType>,
+    settings: AppSettings,
+    maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
+    maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
+    lastServiceByVehicleAndType: List<ServiceTypeLastService>,
+) {
+    if (reminders.itemCount == 0) {
+        item {
+            Text(
+                text = stringResource(R.string.service_reminders_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+
+    val anyOverdue = reminders.itemSnapshotList.items.any { r ->
+        val currentOdometer = maxOf(
+            maxRefuelOdometerByVehicle.find { it.vehicleId == r.vehicleId }?.maxOdometer ?: 0L,
+            maxServiceOdometerByVehicle.find { it.vehicleId == r.vehicleId }?.maxOdometer ?: 0L
+        )
+        val lastServiceOdometer = lastServiceByVehicleAndType
+            .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
+            ?.lastOdometer ?: 0L
+        currentOdometer >= lastServiceOdometer + r.every
+    }
+
+    if (anyOverdue) {
+        item { OverdueBanner() }
+    }
+
+    items(count = reminders.itemCount) { index ->
+        reminders[index]?.let { r ->
+            val vehicle = vehicles.find { it.id == r.vehicleId }
+            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+            val plate = vehicle?.plateNumber
+            val serviceType = serviceTypes.find { it.id == r.vehicleServiceTypeId }
+            val lastService = lastServiceByVehicleAndType
+                .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
+            val prog = computeReminderProgress(
+                maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType, r
+            )
+            ReminderReportCard(
+                reminder = r,
+                vehicleName = vehicleName,
+                vehicleColor = vehicle?.color ?: "#4CAF50",
+                plate = plate,
+                serviceType = serviceType,
+                lastService = lastService,
+                settings = settings,
+                currentOdometer = prog.currentOdometer,
+                lastServiceOdometer = prog.lastServiceOdometer,
+                recommendedOdometer = prog.recommendedOdometer,
+                progress = prog.progress,
+                isOverdue = prog.isOverdue,
+            )
         }
     }
 }
