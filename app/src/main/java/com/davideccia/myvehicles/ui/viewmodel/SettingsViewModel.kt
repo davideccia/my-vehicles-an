@@ -73,6 +73,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val dataStore = AppSettingsDataStore(application)
     private val db = AppDatabase.getInstance(application)
     private val backupRepository = BackupRepository(
+        context = application,
         db = db,
         vehicleDao = db.vehicleDao(),
         vehicleRefuelDao = db.vehicleRefuelDao(),

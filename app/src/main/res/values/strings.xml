@@ -183,4 +183,7 @@
     <string name="attachments_error_open">Impossibile aprire il file</string>
     <string name="cd_attachments">Allegati</string>
     <string name="settings_backup_ping_not_executed">Ping non ancora eseguito</string>
+    <string name="error_backup_version_mismatch">Versione payload non compatibile con il server</string>
+    <string name="error_backup_server">Errore server: %1$s</string>
+    <string name="error_backup_empty_response">Risposta vuota dal server</string>
 </resources>
