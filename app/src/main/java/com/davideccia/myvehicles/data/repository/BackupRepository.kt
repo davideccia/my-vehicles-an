@@ -7,8 +7,8 @@ import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceReminderDao
 import com.davideccia.myvehicles.data.local.dao.VehicleServiceTypeDao
-import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.data.local.AppDatabase
+import com.davideccia.myvehicles.data.local.DB_SCHEMA_VERSION
 import com.davideccia.myvehicles.data.remote.BackupApiService
 import com.davideccia.myvehicles.data.remote.BackupResponse
 import com.davideccia.myvehicles.data.remote.DashboardStatsResponse
@@ -46,7 +46,7 @@ class BackupRepository(
 
     suspend fun backup(baseUrl: String, apiKey: String): Result<BackupResponse> = runCatching {
         val service = buildService(baseUrl, apiKey)
-        val version = BuildConfig.VERSION_NAME
+        val version = DB_SCHEMA_VERSION.toString()
         var totalUpserted = 0
 
         totalUpserted += postTable(service.backupVehicles(TableBackupRequest(version, vehicleDao.backupData())))
@@ -60,7 +60,7 @@ class BackupRepository(
 
     suspend fun restore(baseUrl: String, apiKey: String): Result<Int> = runCatching {
         val service = buildService(baseUrl, apiKey)
-        val version = BuildConfig.VERSION_NAME
+        val version = DB_SCHEMA_VERSION.toString()
 
         val vehicles  = getTable(service.restoreVehicles(version))
         val refuels   = getTable(service.restoreVehicleRefuels(version))

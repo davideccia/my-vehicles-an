@@ -38,6 +38,7 @@ import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreStepKey
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
+import com.davideccia.myvehicles.data.local.DB_SCHEMA_VERSION
 import com.davideccia.myvehicles.util.isValidUrl
 
 @Composable
@@ -242,7 +243,7 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
             )
 
             Text(
-                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME, DB_SCHEMA_VERSION),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
