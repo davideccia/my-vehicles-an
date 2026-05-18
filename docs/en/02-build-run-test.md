@@ -86,7 +86,7 @@ buildFeatures {
 }
 ```
 
-`BuildConfig.VERSION_NAME` is used by `BackupRepository` when posting data to the backup agent to negotiate API compatibility. See [09 — External Integrations](09-external-integrations.md).
+`BuildConfig` is enabled so that constants such as `VERSION_NAME` are accessible at runtime. Note: the backup agent's version negotiation uses `DB_SCHEMA_VERSION` (the Room schema integer) rather than `VERSION_NAME`. See [09 — External Integrations](09-external-integrations.md).
 
 ## Test Types
 

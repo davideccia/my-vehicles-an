@@ -86,7 +86,7 @@ buildFeatures {
 }
 ```
 
-`BuildConfig.VERSION_NAME` viene usato da `BackupRepository` per negoziare la compatibilità API con il server di backup. Vedi [09 — Integrazioni Esterne](09-external-integrations.md).
+`BuildConfig` è abilitato in modo che costanti come `VERSION_NAME` siano accessibili a runtime. Nota: la negoziazione della versione con l'agente di backup usa `DB_SCHEMA_VERSION` (il numero intero dello schema Room) anziché `VERSION_NAME`. Vedi [09 — Integrazioni Esterne](09-external-integrations.md).
 
 ## Tipi di Test
 

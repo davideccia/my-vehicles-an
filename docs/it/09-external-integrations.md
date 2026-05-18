@@ -9,21 +9,29 @@ L'app comunica con **un solo** sistema esterno: un *agente di backup* self-hoste
 Retrofit (≈ un client HTTP type-safe per Android e Java che genera il codice di implementazione a partire da metodi di interfaccia annotati, così si descrivono gli endpoint API come firme di funzione) è la libreria HTTP. L'interfaccia è `BackupApiService`:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/remote/BackupApiService.kt, lines 14-50
+// app/src/main/java/com/davideccia/myvehicles/data/remote/BackupApiService.kt
 interface BackupApiService {
     @GET("ping")
-    suspend fun ping(): PingResponse
+    suspend fun ping(@Query("version") version: String): Response<PingResponse>
 
-    @POST("backup/vehicles")
-    suspend fun backupVehicles(@Body request: TableBackupRequest): Response<BackupResponse>
+    @GET("dashboard/stats")
+    suspend fun dashboardStats(@Query("version") version: String): Response<DashboardStatsResponse>
 
-    @GET("backup/vehicles")
-    suspend fun restoreVehicles(@Query("version") version: String): Response<RestoreTableResponse<Vehicle>>
-    // … un POST e un GET per tabella
+    @POST
+    suspend fun backupTable(
+        @Url path: String,
+        @Body request: TableBackupRequest
+    ): Response<BackupResponse>
+
+    @GET
+    suspend fun restoreTable(
+        @Url path: String,
+        @Query("version") version: String
+    ): Response<RestoreTableResponse<JsonElement>>
 }
 ```
 
-L'interfaccia ha undici metodi: un ping, cinque endpoint POST (uno per tabella per il backup) e cinque endpoint GET (uno per tabella per il ripristino).
+L'interfaccia ha quattro metodi: `ping` e `dashboardStats` per lo stato/info del server, più un generico `backupTable` (POST) e un generico `restoreTable` (GET). Il percorso della tabella — ad es. `"backup/vehicles"` — viene passato dinamicamente tramite l'annotazione `@Url` di Retrofit, eliminando la necessità di un metodo separato per tabella.
 
 ## DTO
 
@@ -40,17 +48,9 @@ L'interfaccia ha undici metodi: un ping, cinque endpoint POST (uno per tabella p
 Poiché l'URL di backup è configurabile dall'utente, `BackupRepository` costruisce una nuova istanza `Retrofit` a ogni chiamata anziché mantenerne una singleton:
 
 ```kotlin
-// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 101-126
+// app/src/main/java/com/davideccia/myvehicles/data/repository/BackupRepository.kt, lines 135-152
 private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
     val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
-    val gson = GsonBuilder()
-        .registerTypeAdapter(LocalDate::class.java, JsonSerializer<LocalDate> { src, _, _ ->
-            if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toString())
-        })
-        .registerTypeAdapter(LocalDate::class.java, JsonDeserializer<LocalDate> { json, _, _ ->
-            if (json.isJsonNull) null else LocalDate.parse(json.asString)
-        })
-        .create()
     val client = OkHttpClient.Builder()
         .addInterceptor { chain ->
             chain.proceed(
@@ -63,7 +63,7 @@ private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
     return Retrofit.Builder()
         .baseUrl(normalizedUrl)
         .client(client)
-        .addConverterFactory(GsonConverterFactory.create(gson))
+        .addConverterFactory(GsonConverterFactory.create(buildGson()))
         .build()
         .create(BackupApiService::class.java)
 }
@@ -71,7 +71,7 @@ private fun buildService(baseUrl: String, apiKey: String): BackupApiService {
 
 Punti chiave:
 - Se manca, viene aggiunto uno slash finale all'URL base (Retrofit lo richiede).
-- Un `Gson TypeAdapter` (≈ una classe che insegna a Gson come serializzare/deserializzare un tipo che non sa gestire nativamente) serializza `LocalDate` come stringa ISO-8601 (`"2024-05-15"`).
+- Un `Gson TypeAdapter` (≈ una classe che insegna a Gson come serializzare/deserializzare un tipo che non sa gestire nativamente) serializza `LocalDate` come stringa ISO-8601 (`"2024-05-15"`). L'istanza Gson è costruita da una funzione privata separata `buildGson()`, condivisa dai percorsi di backup e ripristino.
 - Un interceptor `OkHttpClient` inietta l'header `x-api-key` in ogni richiesta.
 
 ## Flusso di Backup
@@ -126,7 +126,9 @@ Questo garantisce che non esistano record orfani in nessun momento durante la tr
 
 ## Negoziazione della Versione
 
-Ogni richiesta include il `BuildConfig.VERSION_NAME` dell'app (≈ la stringa di versione leggibile come `"1.4.0"`, generata a tempo di build dal plugin Gradle Android e accessibile a runtime tramite `BuildConfig`) come campo `version` nel corpo della richiesta o nel parametro query.
+Ogni richiesta include la `DB_SCHEMA_VERSION` dell'app (≈ il numero intero della versione dello schema Room, attualmente `6`, definito come costante di livello superiore in `AppDatabase.kt` e usato da `BackupRepository` come `DB_SCHEMA_VERSION.toString()`) come parametro query o campo nel corpo della richiesta.
+
+Usare la versione dello schema — anziché la stringa di rilascio leggibile dall'utente — permette all'agente di backup di rilevare modifiche strutturali al formato dei dati indipendentemente dai rilasci intermedi dell'app.
 
 Se il server non può gestire la versione, risponde con HTTP **409 Conflict**. `BackupRepository` rileva il codice 409 e lancia un'eccezione con un messaggio descrittivo, che si propaga come `Result.failure` al `SettingsViewModel`.
 
