@@ -31,8 +31,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ReportCluster { REMINDERS, REFUELS, SERVICES }
-
 sealed interface ReportSection<out T> {
     data object Idle : ReportSection<Nothing>
     data object Loading : ReportSection<Nothing>
@@ -43,8 +41,6 @@ sealed interface ReportSection<out T> {
 
 data class ReportsUiState(
     val filters: ReportFilters = ReportFilters(),
-    val expandedClusters: Set<ReportCluster> = emptySet(),
-    val loadedFiltersByCluster: Map<ReportCluster, ReportFilters> = emptyMap(),
     // Refuels cluster
     val costPerKm: ReportSection<List<CostPerKmRow>> = ReportSection.Idle,
     val avgConsumption: ReportSection<List<ConsumptionRow>> = ReportSection.Idle,
@@ -74,64 +70,47 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(ReportsUiState())
     val state: StateFlow<ReportsUiState> = _state.asStateFlow()
 
-    private val loadJobs: MutableMap<ReportCluster, Job> = mutableMapOf()
+    private var loadJob: Job? = null
 
-    fun toggleCluster(cluster: ReportCluster) {
-        val current = _state.value
-        val isExpanded = cluster in current.expandedClusters
-        val newExpanded = if (isExpanded) current.expandedClusters - cluster else current.expandedClusters + cluster
-        _state.update { it.copy(expandedClusters = newExpanded) }
-        if (!isExpanded && current.loadedFiltersByCluster[cluster] != current.filters) {
-            loadCluster(cluster, current.filters)
-        }
+    init {
+        reload()
     }
 
     fun setVehicleFilter(id: String?) {
         _state.update { it.copy(filters = it.filters.copy(vehicleId = id)) }
-        reloadExpandedClusters()
+        reload()
     }
 
     fun setYearFilter(year: Int?) {
         _state.update { it.copy(filters = it.filters.copy(year = year)) }
-        reloadExpandedClusters()
+        reload()
     }
 
     fun setMonthFilter(month: Int?) {
         _state.update { it.copy(filters = it.filters.copy(month = month)) }
-        reloadExpandedClusters()
+        reload()
     }
 
-    fun refresh() {
-        reloadExpandedClusters()
-    }
+    fun refresh() = reload()
 
-    private fun reloadExpandedClusters() {
-        val current = _state.value
-        current.expandedClusters.forEach { cluster -> loadCluster(cluster, current.filters) }
-    }
-
-    private fun loadCluster(cluster: ReportCluster, filters: ReportFilters) {
-        when (cluster) {
-            ReportCluster.REMINDERS -> Unit
-            ReportCluster.REFUELS   -> loadRefuelsCluster(filters)
-            ReportCluster.SERVICES  -> loadServicesCluster(filters)
-        }
-    }
-
-    private fun loadRefuelsCluster(filters: ReportFilters) {
-        loadJobs[ReportCluster.REFUELS]?.cancel()
+    private fun reload() {
+        val filters = _state.value.filters
+        loadJob?.cancel()
         _state.update {
             it.copy(
-                loadedFiltersByCluster = it.loadedFiltersByCluster + (ReportCluster.REFUELS to filters),
                 costPerKm = ReportSection.Loading,
                 avgConsumption = ReportSection.Loading,
                 avgPriceByFuelUnit = ReportSection.Loading,
                 totalSpend = ReportSection.Loading,
                 mostExpensive = ReportSection.Loading,
                 avgInterval = ReportSection.Loading,
+                serviceTotalSpend = ReportSection.Loading,
+                spendByServiceType = ReportSection.Loading,
+                lastServicePerType = ReportSection.Loading,
+                mostExpensiveService = ReportSection.Loading,
             )
         }
-        loadJobs[ReportCluster.REFUELS] = viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val costPerKm = runCatching { repo.costPerKm(filters) }
             _state.update { it.copy(costPerKm = costPerKm.toListSection()) }
 
@@ -149,23 +128,9 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
 
             val avgInterval = runCatching { repo.averageRefuelInterval(filters.vehicleId) }
             _state.update { it.copy(avgInterval = avgInterval.toListSection()) }
-        }
-    }
 
-    private fun loadServicesCluster(filters: ReportFilters) {
-        loadJobs[ReportCluster.SERVICES]?.cancel()
-        _state.update {
-            it.copy(
-                loadedFiltersByCluster = it.loadedFiltersByCluster + (ReportCluster.SERVICES to filters),
-                serviceTotalSpend = ReportSection.Loading,
-                spendByServiceType = ReportSection.Loading,
-                lastServicePerType = ReportSection.Loading,
-                mostExpensiveService = ReportSection.Loading,
-            )
-        }
-        loadJobs[ReportCluster.SERVICES] = viewModelScope.launch {
-            val totalSpend = runCatching { serviceRepo.totalSpendByVehicle(filters.year, filters.month) }
-            _state.update { it.copy(serviceTotalSpend = totalSpend.toListSection()) }
+            val serviceTotalSpend = runCatching { serviceRepo.totalSpendByVehicle(filters.year, filters.month) }
+            _state.update { it.copy(serviceTotalSpend = serviceTotalSpend.toListSection()) }
 
             val byType = runCatching { serviceRepo.spendByServiceType(filters) }
             _state.update { it.copy(spendByServiceType = byType.toListSection()) }
@@ -173,8 +138,8 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             val lastPerType = runCatching { serviceRepo.lastServicePerType(filters.vehicleId) }
             _state.update { it.copy(lastServicePerType = lastPerType.toListSection()) }
 
-            val mostExpensive = runCatching { serviceRepo.mostExpensiveService(filters.vehicleId) }
-            _state.update { it.copy(mostExpensiveService = mostExpensive.toNullableSection()) }
+            val mostExpensiveService = runCatching { serviceRepo.mostExpensiveService(filters.vehicleId) }
+            _state.update { it.copy(mostExpensiveService = mostExpensiveService.toNullableSection()) }
         }
     }
 

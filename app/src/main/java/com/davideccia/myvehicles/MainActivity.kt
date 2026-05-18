@@ -175,7 +175,6 @@ fun MyVehiclesApp(
                     },
                     onYearSelected = reportsViewModel::setYearFilter,
                     onMonthSelected = reportsViewModel::setMonthFilter,
-                    onToggleCluster = reportsViewModel::toggleCluster,
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
             }

@@ -1,8 +1,6 @@
 package com.davideccia.myvehicles.ui.screen
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,15 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,7 +22,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -40,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,7 +60,6 @@ import com.davideccia.myvehicles.ui.component.ReportCard
 import com.davideccia.myvehicles.ui.report.OverdueBanner
 import com.davideccia.myvehicles.ui.report.ReminderReportCard
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
-import com.davideccia.myvehicles.ui.viewmodel.ReportCluster
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
 import com.davideccia.myvehicles.data.currencySymbol
 import java.time.LocalDate
@@ -96,7 +88,6 @@ fun ReportsScreen(
     onVehicleSelected: (String?) -> Unit,
     onYearSelected: (Int?) -> Unit,
     onMonthSelected: (Int?) -> Unit,
-    onToggleCluster: (ReportCluster) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
@@ -131,54 +122,30 @@ fun ReportsScreen(
                 )
             }
 
-            item {
-                ClusterHeader(
-                    title = stringResource(R.string.reports_cluster_reminders),
-                    expanded = ReportCluster.REMINDERS in state.expandedClusters,
-                    onClick = { onToggleCluster(ReportCluster.REMINDERS) },
-                )
-            }
+            item { ClusterHeader(title = stringResource(R.string.reports_cluster_reminders)) }
 
-            if (ReportCluster.REMINDERS in state.expandedClusters) {
-                remindersClusterItems(
-                    reminders = reminders,
-                    vehicles = vehicles,
-                    serviceTypes = serviceTypes,
-                    settings = settings,
-                    maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
-                    maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
-                    lastServiceByVehicleAndType = lastServiceByVehicleAndType,
-                )
-            }
+            remindersClusterItems(
+                reminders = reminders,
+                vehicles = vehicles,
+                serviceTypes = serviceTypes,
+                settings = settings,
+                maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
+                maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
+                lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+            )
 
-            item {
-                ClusterHeader(
-                    title = stringResource(R.string.reports_cluster_refuels),
-                    expanded = ReportCluster.REFUELS in state.expandedClusters,
-                    onClick = { onToggleCluster(ReportCluster.REFUELS) },
-                )
-            }
+            item { ClusterHeader(title = stringResource(R.string.reports_cluster_refuels)) }
 
-            if (ReportCluster.REFUELS in state.expandedClusters) {
-                refuelsClusterItems(state = state, vehicleById = vehicleById, settings = settings)
-            }
+            refuelsClusterItems(state = state, vehicleById = vehicleById, settings = settings)
 
-            item {
-                ClusterHeader(
-                    title = stringResource(R.string.reports_cluster_services),
-                    expanded = ReportCluster.SERVICES in state.expandedClusters,
-                    onClick = { onToggleCluster(ReportCluster.SERVICES) },
-                )
-            }
+            item { ClusterHeader(title = stringResource(R.string.reports_cluster_services)) }
 
-            if (ReportCluster.SERVICES in state.expandedClusters) {
-                servicesClusterItems(
-                    state = state,
-                    vehicleById = vehicleById,
-                    serviceTypeById = serviceTypeById,
-                    settings = settings,
-                )
-            }
+            servicesClusterItems(
+                state = state,
+                vehicleById = vehicleById,
+                serviceTypeById = serviceTypeById,
+                settings = settings,
+            )
         }
     }
 }
@@ -318,26 +285,14 @@ private fun LazyListScope.refuelsClusterItems(
 }
 
 @Composable
-private fun ClusterHeader(title: String, expanded: Boolean, onClick: () -> Unit) {
-    val rotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "chevron")
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+private fun ClusterHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = Icons.Default.ExpandMore,
-            contentDescription = null,
-            modifier = Modifier.rotate(rotation),
-        )
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
