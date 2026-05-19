@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +43,7 @@ import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
 import com.davideccia.myvehicles.data.local.DB_SCHEMA_VERSION
 import com.davideccia.myvehicles.util.isValidUrl
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val settings by settingsViewModel.settings.collectAsState()
@@ -149,7 +152,24 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
         )
     }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.nav_settings),
+                        modifier = Modifier.clickable {
+                            titleTapCount++
+                            if (titleTapCount >= 5) {
+                                showSeedDialog = true
+                                titleTapCount = 0
+                            }
+                        }
+                    )
+                }
+            )
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -158,20 +178,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.nav_settings),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        titleTapCount++
-                        if (titleTapCount >= 5) {
-                            showSeedDialog = true
-                            titleTapCount = 0
-                        }
-                    }
-            )
-
             Text(stringResource(R.string.settings_language_section), style = MaterialTheme.typography.titleMedium)
             LabeledDropdown(
                 selectedLabel = selectedLocaleName,
