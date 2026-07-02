@@ -3,9 +3,9 @@
   <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.5.1-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
+  [![Version](https://img.shields.io/badge/version-1.8.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
   [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+  [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
   [Features](#features) • [Screenshots](#screenshots) • [Getting Started](#getting-started) • [Architecture](#architecture) • [Backup Agent](#backup-agent) • [Documentation](#documentation) • [Tech Stack](#tech-stack)
@@ -102,7 +102,7 @@ Compose Screens & Dialogs
          ↕                              ↕
   Room DAOs                   BackupApiService (Retrofit)
          ↕
-  AppDatabase (SQLite v6)     AppSettingsDataStore (DataStore)
+  AppDatabase (SQLite v8)     AppSettingsDataStore (DataStore)
 ```
 
 Lists are paginated with Paging 3 (page size 20). Filter state is held in a `StateFlow` and composed with `flatMapLatest` to re-emit a fresh `PagingData` stream on every change. Multi-step async flows (backup, restore) are modeled with sealed classes so the UI reacts to each step individually.
@@ -148,17 +148,18 @@ In-depth technical documentation is available in English and Italian:
 
 | Layer           | Technology                                    | Version        |
 |-----------------|-----------------------------------------------|----------------|
-| Language        | Kotlin                                        | 2.2.10         |
-| UI              | Jetpack Compose                               | BOM 2025.12.00 |
+| Language        | Kotlin                                        | 2.4.0          |
+| UI              | Jetpack Compose                               | BOM 2026.06.01 |
 | Design system   | Material Design 3 + Adaptive Navigation Suite | —              |
 | Architecture    | MVVM + Repository                             | —              |
-| Database        | Room (SQLite)                                 | 2.7.1          |
-| Async           | Kotlin Coroutines + Flow                      | 1.9.0          |
-| Pagination      | Paging 3                                      | 3.3.4          |
-| Preferences     | DataStore Preferences                         | 1.1.1          |
-| Remote backup   | Retrofit + Gson                               | 2.11.0         |
+| Database        | Room (SQLite)                                 | 2.8.4          |
+| Async           | Kotlin Coroutines + Flow                      | 1.10.2         |
+| Pagination      | Paging 3                                      | 3.5.0          |
+| Preferences     | DataStore Preferences                         | 1.2.1          |
+| Remote backup   | Retrofit + Gson                               | 3.0.0          |
+| Image loading   | Coil                                          | 3.5.0          |
 | Dynamic theming | Material Kolor                                | 2.0.0          |
-| Build tooling   | Gradle / AGP / KSP                            | 9.2.1 / 2.3.2  |
+| Build tooling   | AGP / KSP                                     | 9.2.1 / 2.3.9  |
 
 ## License
 
