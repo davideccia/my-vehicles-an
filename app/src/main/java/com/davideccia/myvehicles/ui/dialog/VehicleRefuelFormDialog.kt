@@ -44,7 +44,10 @@ import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.formatDate
+import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import com.davideccia.myvehicles.ui.component.TankStatusBar
+import com.davideccia.myvehicles.util.formatDecimal
+import com.davideccia.myvehicles.util.parseDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -63,16 +66,15 @@ fun VehicleRefuelFormDialog(
     val isEditing = refuel != null
 
     var selectedVehicleId by remember { mutableStateOf(refuel?.vehicleId ?: vehicles.firstOrNull()?.id ?: "") }
-    var vehicleDropdownExpanded by remember { mutableStateOf(false) }
 
     val initialDateMillis = (refuel?.date ?: LocalDate.now()).toEpochDay() * 86400000L
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(refuel?.date ?: LocalDate.now()) }
 
-    var unitPriceStr by remember { mutableStateOf(refuel?.unitPrice?.let { "%.3f".format(it) } ?: "") }
-    var litersStr by remember { mutableStateOf(refuel?.liters?.let { "%.2f".format(it) } ?: "") }
-    var totalPriceStr by remember { mutableStateOf(refuel?.totalPrice?.let { "%.2f".format(it) } ?: "") }
+    var unitPriceStr by remember { mutableStateOf(refuel?.unitPrice?.let { formatDecimal(it, 3) } ?: "") }
+    var litersStr by remember { mutableStateOf(refuel?.liters?.let { formatDecimal(it, 2) } ?: "") }
+    var totalPriceStr by remember { mutableStateOf(refuel?.totalPrice?.let { formatDecimal(it, 2) } ?: "") }
     var userEditedTotal by remember { mutableStateOf(false) }
 
     var tankStatusEnabled by remember { mutableStateOf(refuel?.tankStatus != null) }
@@ -86,18 +88,18 @@ fun VehicleRefuelFormDialog(
 
     LaunchedEffect(unitPriceStr, litersStr) {
         if (!userEditedTotal) {
-            val up = unitPriceStr.toDoubleOrNull()
-            val lt = litersStr.toDoubleOrNull()
+            val up = unitPriceStr.parseDecimal()
+            val lt = litersStr.parseDecimal()
             if (up != null && lt != null) {
-                totalPriceStr = "%.2f".format(up * lt)
+                totalPriceStr = formatDecimal(up * lt, 2)
             }
         }
     }
 
     val vehicleIdError = submitAttempted && selectedVehicleId.isBlank()
-    val unitPriceError = submitAttempted && unitPriceStr.toDoubleOrNull() == null
-    val litersError = submitAttempted && litersStr.toDoubleOrNull() == null
-    val totalPriceError = submitAttempted && totalPriceStr.toDoubleOrNull() == null
+    val unitPriceError = submitAttempted && unitPriceStr.parseDecimal() == null
+    val litersError = submitAttempted && litersStr.parseDecimal() == null
+    val totalPriceError = submitAttempted && totalPriceStr.parseDecimal() == null
     val odometerError = submitAttempted && odometerStr.toLongOrNull() == null
     val odometerTooLow = odometerTooLowError != null
 
@@ -134,45 +136,17 @@ fun VehicleRefuelFormDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ExposedDropdownMenuBox(
-                    expanded = vehicleDropdownExpanded,
-                    onExpandedChange = { vehicleDropdownExpanded = it },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val selectedLabel = vehicles.find { it.id == selectedVehicleId }
+                LabeledDropdown(
+                    selectedLabel = vehicles.find { it.id == selectedVehicleId }
                         ?.let { "${it.brand} ${it.model} (${it.plateNumber})" }
-                        ?: stringResource(R.string.label_vehicle)
-                    OutlinedTextField(
-                        value = selectedLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.label_vehicle)) },
-                        isError = vehicleIdError,
-                        supportingText = if (vehicleIdError) {
-                            { Text(stringResource(R.string.error_required_field)) }
-                        } else null,
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleDropdownExpanded)
-                        },
-                        modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = vehicleDropdownExpanded,
-                        onDismissRequest = { vehicleDropdownExpanded = false }
-                    ) {
-                        vehicles.forEach { v ->
-                            DropdownMenuItem(
-                                text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
-                                onClick = {
-                                    selectedVehicleId = v.id
-                                    vehicleDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                        ?: stringResource(R.string.label_vehicle),
+                    options = vehicles.map { v -> v.id to "${v.brand} ${v.model} (${v.plateNumber})" },
+                    onSelected = { selectedVehicleId = it },
+                    label = stringResource(R.string.label_vehicle),
+                    isError = vehicleIdError,
+                    errorText = stringResource(R.string.error_required_field),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = settings.formatDate(selectedDate),
@@ -284,9 +258,9 @@ fun VehicleRefuelFormDialog(
                 onClick = {
                     submitAttempted = true
                     if (selectedVehicleId.isBlank()) return@TextButton
-                    val up = unitPriceStr.toDoubleOrNull() ?: return@TextButton
-                    val lt = litersStr.toDoubleOrNull() ?: return@TextButton
-                    val tp = totalPriceStr.toDoubleOrNull() ?: return@TextButton
+                    val up = unitPriceStr.parseDecimal() ?: return@TextButton
+                    val lt = litersStr.parseDecimal() ?: return@TextButton
+                    val tp = totalPriceStr.parseDecimal() ?: return@TextButton
                     val odometer = odometerStr.toLongOrNull() ?: return@TextButton
                     onConfirm(
                         VehicleRefuel(

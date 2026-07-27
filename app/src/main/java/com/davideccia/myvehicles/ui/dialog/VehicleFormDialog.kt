@@ -51,6 +51,7 @@ import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_HEX_LIST
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -151,7 +152,7 @@ fun VehicleFormDialog(
                         modifier = Modifier
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(Color(android.graphics.Color.parseColor(selectedColor)))
+                            .background(rememberVehicleColor(selectedColor))
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     )
                 }
@@ -177,7 +178,7 @@ fun VehicleFormDialog(
                                 modifier = Modifier
                                     .size(if (isSelected) 30.dp else 36.dp)
                                     .clip(CircleShape)
-                                    .background(Color(android.graphics.Color.parseColor(colorHex)))
+                                    .background(rememberVehicleColor(colorHex))
                             )
                             if (isSelected) {
                                 Icon(

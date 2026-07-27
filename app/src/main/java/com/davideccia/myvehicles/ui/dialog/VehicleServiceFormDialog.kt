@@ -37,6 +37,8 @@ import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.formatDate
+import com.davideccia.myvehicles.util.formatDecimal
+import com.davideccia.myvehicles.util.parseDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -74,7 +76,7 @@ fun VehicleServiceFormDialog(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDate by remember { mutableStateOf(service?.date ?: LocalDate.now()) }
 
-    var amountStr by remember { mutableStateOf(service?.amount?.let { "%.2f".format(it) } ?: "") }
+    var amountStr by remember { mutableStateOf(service?.amount?.let { formatDecimal(it, 2) } ?: "") }
     var placeStr by remember { mutableStateOf(service?.place ?: "") }
     var notesStr by remember { mutableStateOf(service?.notes ?: "") }
     var odometerStr by remember { mutableStateOf(service?.odometer?.toString() ?: "") }
@@ -83,7 +85,7 @@ fun VehicleServiceFormDialog(
 
     val vehicleIdError = submitAttempted && selectedVehicleId.isBlank()
     val serviceTypeIdError = submitAttempted && selectedServiceTypeId.isBlank()
-    val amountError = submitAttempted && amountStr.toDoubleOrNull() == null
+    val amountError = submitAttempted && amountStr.parseDecimal() == null
     val odometerError = submitAttempted && odometerStr.toLongOrNull() == null
     val odometerTooLow = odometerTooLowError != null
 
@@ -270,7 +272,7 @@ fun VehicleServiceFormDialog(
                     submitAttempted = true
                     if (selectedVehicleId.isBlank()) return@TextButton
                     if (selectedServiceTypeId.isBlank()) return@TextButton
-                    val amount = amountStr.toDoubleOrNull() ?: return@TextButton
+                    val amount = amountStr.parseDecimal() ?: return@TextButton
                     val odometer = odometerStr.toLongOrNull() ?: return@TextButton
                     onConfirm(
                         VehicleService(

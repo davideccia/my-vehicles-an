@@ -123,7 +123,7 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             val totalSpend = runCatching { repo.totalSpendByVehicle(filters.year, filters.month) }
             _state.update { it.copy(totalSpend = totalSpend.toListSection()) }
 
-            val mostExpensive = runCatching { repo.mostExpensiveRefuel(null) }
+            val mostExpensive = runCatching { repo.mostExpensiveRefuel(filters) }
             _state.update { it.copy(mostExpensive = mostExpensive.toNullableSection()) }
 
             val avgInterval = runCatching { repo.averageRefuelInterval(filters.vehicleId) }
@@ -138,7 +138,7 @@ class ReportsViewModel(app: Application) : AndroidViewModel(app) {
             val lastPerType = runCatching { serviceRepo.lastServicePerType(filters.vehicleId) }
             _state.update { it.copy(lastServicePerType = lastPerType.toListSection()) }
 
-            val mostExpensiveService = runCatching { serviceRepo.mostExpensiveService(filters.vehicleId) }
+            val mostExpensiveService = runCatching { serviceRepo.mostExpensiveService(filters) }
             _state.update { it.copy(mostExpensiveService = mostExpensiveService.toNullableSection()) }
         }
     }

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
@@ -62,6 +63,7 @@ import com.davideccia.myvehicles.ui.report.ReminderReportCard
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
 import com.davideccia.myvehicles.data.currencySymbol
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
@@ -126,8 +128,8 @@ fun ReportsScreen(
 
             remindersClusterItems(
                 reminders = reminders,
-                vehicles = vehicles,
-                serviceTypes = serviceTypes,
+                vehicleById = vehicleById,
+                serviceTypeById = serviceTypeById,
                 settings = settings,
                 maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
                 maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
@@ -152,8 +154,8 @@ fun ReportsScreen(
 
 private fun LazyListScope.remindersClusterItems(
     reminders: LazyPagingItems<VehicleServiceReminder>,
-    vehicles: List<Vehicle>,
-    serviceTypes: List<VehicleServiceType>,
+    vehicleById: Map<String, Vehicle>,
+    serviceTypeById: Map<String, VehicleServiceType>,
     settings: AppSettings,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
@@ -185,12 +187,12 @@ private fun LazyListScope.remindersClusterItems(
         item { OverdueBanner() }
     }
 
-    items(count = reminders.itemCount) { index ->
+    items(count = reminders.itemCount, key = reminders.itemKey { it.id }) { index ->
         reminders[index]?.let { r ->
-            val vehicle = vehicles.find { it.id == r.vehicleId }
+            val vehicle = vehicleById[r.vehicleId]
             val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
             val plate = vehicle?.plateNumber
-            val serviceType = serviceTypes.find { it.id == r.vehicleServiceTypeId }
+            val serviceType = serviceTypeById[r.vehicleServiceTypeId]
             val lastService = lastServiceByVehicleAndType
                 .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
             val prog = computeReminderProgress(
@@ -421,7 +423,7 @@ private fun VehicleColorDot(color: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(10.dp)
             .clip(CircleShape)
-            .background(Color(android.graphics.Color.parseColor(color))),
+            .background(rememberVehicleColor(color)),
     )
 }
 

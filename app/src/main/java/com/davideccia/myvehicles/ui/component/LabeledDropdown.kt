@@ -22,6 +22,9 @@ fun <T> LabeledDropdown(
     options: List<Pair<T, String>>,
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
+    label: String? = null,
+    isError: Boolean = false,
+    errorText: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
@@ -33,6 +36,11 @@ fun <T> LabeledDropdown(
             value = selectedLabel,
             onValueChange = {},
             readOnly = true,
+            label = label?.let { { Text(it) } },
+            isError = isError,
+            supportingText = if (isError && errorText != null) {
+                { Text(errorText) }
+            } else null,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)

@@ -10,6 +10,7 @@ import com.davideccia.myvehicles.data.AttachmentCollection
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.repository.AttachmentRepository
+import com.davideccia.myvehicles.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -36,22 +37,22 @@ class AttachmentViewModel(app: Application) : AndroidViewModel(app) {
         collection: AttachmentCollection,
         uri: Uri
     ) = viewModelScope.launch(Dispatchers.IO) {
-        runCatching { repository.add(type, ownerId, collection, uri) }
+        runCatchingCancellable { repository.add(type, ownerId, collection, uri) }
             .onFailure { _error.emit(it) }
     }
 
     fun remove(att: Attachment) = viewModelScope.launch(Dispatchers.IO) {
-        runCatching { repository.remove(att) }
+        runCatchingCancellable { repository.remove(att) }
             .onFailure { _error.emit(it) }
     }
 
     fun removeAllForOwner(type: String, ownerId: String) = viewModelScope.launch(Dispatchers.IO) {
-        runCatching { repository.removeAllForOwner(type, ownerId) }
+        runCatchingCancellable { repository.removeAllForOwner(type, ownerId) }
             .onFailure { _error.emit(it) }
     }
 
     fun exportTo(att: Attachment, dest: Uri) = viewModelScope.launch(Dispatchers.IO) {
-        runCatching { repository.exportTo(att, dest) }
+        runCatchingCancellable { repository.exportTo(att, dest) }
             .onFailure { _error.emit(it) }
     }
 

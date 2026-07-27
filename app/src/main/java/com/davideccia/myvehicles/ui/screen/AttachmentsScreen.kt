@@ -85,9 +85,10 @@ fun AttachmentsScreen(
         pendingSave = null
     }
 
+    val errorUnknown = stringResource(R.string.error_unknown)
     LaunchedEffect(Unit) {
         attachmentViewModel.error.collect {
-            snackbarHostState.showSnackbar(it.localizedMessage ?: it.message ?: "Error")
+            snackbarHostState.showSnackbar(it.localizedMessage ?: it.message ?: errorUnknown)
         }
     }
 

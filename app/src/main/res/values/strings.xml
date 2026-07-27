@@ -48,6 +48,8 @@
     <string name="error_vehicle_has_refuels">Impossibile eliminare: il veicolo ha rifornimenti associati</string>
     <string name="error_vehicle_has_services">Impossibile eliminare: il veicolo ha manutenzioni associate</string>
     <string name="error_vehicle_has_service_reminders">Impossibile eliminare: il veicolo ha promemoria associati</string>
+    <string name="error_vehicle_duplicate_plate">Esiste già un veicolo con questa targa</string>
+    <string name="error_unknown">Errore sconosciuto</string>
     <string name="nav_services">Manutenzioni</string>
     <string name="nav_service_types">Tipologie</string>
     <string name="action_add_service_type">Aggiungi tipologia</string>

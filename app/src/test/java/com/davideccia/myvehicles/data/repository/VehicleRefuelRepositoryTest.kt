@@ -116,8 +116,11 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
     override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow> =
         emptyList()
 
-    override suspend fun getMostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow? =
-        null
+    override suspend fun getMostExpensiveRefuel(
+        vehicleId: String?,
+        fromEpochDay: Long?,
+        toEpochDay: Long?,
+    ): MostExpensiveRefuelRow? = null
 
     override suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow> =
         emptyList()

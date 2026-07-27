@@ -8,11 +8,16 @@ import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
+import com.davideccia.myvehicles.data.reports.toEpochDayRange
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
 
+    // Note: costPerKm/averageConsumption deliberately fetch refuels *unfiltered by date*.
+    // A km delta needs the previous refuel even when it falls outside the selected period,
+    // so the range filter is applied to `curr.date` only and the whole delta is attributed
+    // to the period the later refuel belongs to. Filtering in SQL would drop the anchor row.
     suspend fun costPerKm(filters: ReportFilters): List<CostPerKmRow> {
         return dao.getRefuelsWithOdometer(filters.vehicleId)
             .groupBy { it.vehicleId }
@@ -78,8 +83,13 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
         )
     }
 
-    suspend fun mostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow? {
-        return dao.getMostExpensiveRefuel(vehicleId)
+    suspend fun mostExpensiveRefuel(filters: ReportFilters): MostExpensiveRefuelRow? {
+        val range = filters.toEpochDayRange()
+        return dao.getMostExpensiveRefuel(
+            vehicleId = filters.vehicleId,
+            fromEpochDay = range?.first,
+            toEpochDay = range?.second,
+        )
     }
 
     suspend fun averageRefuelInterval(vehicleId: String?): List<AverageIntervalRow> {
@@ -103,16 +113,4 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
         return true
     }
 
-    private fun toEpochDayRange(year: Int?, month: Int?): Pair<Long, Long>? {
-        if (year == null) return null
-        return if (month != null) {
-            val from = LocalDate.of(year, month, 1)
-            val to = from.plusMonths(1).minusDays(1)
-            from.toEpochDay() to to.toEpochDay()
-        } else {
-            val from = LocalDate.of(year, 1, 1)
-            val to = LocalDate.of(year, 12, 31)
-            from.toEpochDay() to to.toEpochDay()
-        }
-    }
 }

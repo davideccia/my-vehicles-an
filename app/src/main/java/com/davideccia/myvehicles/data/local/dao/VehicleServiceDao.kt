@@ -14,6 +14,7 @@ import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
 import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 @Dao
 interface VehicleServiceDao {
@@ -89,27 +90,16 @@ interface VehicleServiceDao {
         SELECT vehicle_id AS vehicleId, vehicle_service_type_id AS vehicleServiceTypeId, date, place, amount
         FROM vehicle_services
         WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+          AND (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
         ORDER BY amount DESC
         LIMIT 1
     """)
-    suspend fun getMostExpensiveService(vehicleId: String?): MostExpensiveServiceRow?
+    suspend fun getMostExpensiveService(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveServiceRow?
 
-    @Query("""
-        SELECT vs.vehicle_id AS vehicleId,
-               vs.vehicle_service_type_id AS vehicleServiceTypeId,
-               COALESCE(vs.odometer, 0) AS lastOdometer,
-               vs.date AS lastDate,
-               vs.amount AS lastAmount
-        FROM vehicle_services vs
-        WHERE vs.date = (
-            SELECT MAX(s2.date)
-            FROM vehicle_services s2
-            WHERE s2.vehicle_id = vs.vehicle_id
-              AND s2.vehicle_service_type_id = vs.vehicle_service_type_id
-        )
-        GROUP BY vs.vehicle_id, vs.vehicle_service_type_id
-    """)
-    suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService>
+    /** One-shot read of [getLastServiceByVehicleAndType] — same query, no duplicated SQL. */
+    suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService> =
+        getLastServiceByVehicleAndType().first()
 
     @Query("SELECT * FROM vehicle_services")
     suspend fun backupData(): List<VehicleService>

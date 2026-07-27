@@ -6,7 +6,7 @@ import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
 import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
-import java.time.LocalDate
+import com.davideccia.myvehicles.data.reports.toEpochDayRange
 
 class ServiceReportsRepository(private val dao: VehicleServiceDao) {
 
@@ -32,19 +32,12 @@ class ServiceReportsRepository(private val dao: VehicleServiceDao) {
         return if (vehicleId == null) all else all.filter { it.vehicleId == vehicleId }
     }
 
-    suspend fun mostExpensiveService(vehicleId: String?): MostExpensiveServiceRow? =
-        dao.getMostExpensiveService(vehicleId)
-
-    private fun toEpochDayRange(year: Int?, month: Int?): Pair<Long, Long>? {
-        if (year == null) return null
-        return if (month != null) {
-            val from = LocalDate.of(year, month, 1)
-            val to = from.plusMonths(1).minusDays(1)
-            from.toEpochDay() to to.toEpochDay()
-        } else {
-            val from = LocalDate.of(year, 1, 1)
-            val to = LocalDate.of(year, 12, 31)
-            from.toEpochDay() to to.toEpochDay()
-        }
+    suspend fun mostExpensiveService(filters: ReportFilters): MostExpensiveServiceRow? {
+        val range = filters.toEpochDayRange()
+        return dao.getMostExpensiveService(
+            vehicleId = filters.vehicleId,
+            fromEpochDay = range?.first,
+            toEpochDay = range?.second,
+        )
     }
 }

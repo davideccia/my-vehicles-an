@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AttachmentOwnerType
@@ -62,6 +63,8 @@ import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
 import com.davideccia.myvehicles.ui.dialog.labelRes
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.DeleteVehicleError
+import com.davideccia.myvehicles.ui.viewmodel.SaveVehicleError
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flowOf
 
@@ -73,6 +76,7 @@ fun VehiclesScreen(
     onEditVehicle: (Vehicle) -> Unit,
     onDeleteVehicle: (Vehicle) -> Unit,
     deleteError: SharedFlow<DeleteVehicleError>? = null,
+    saveError: SharedFlow<SaveVehicleError>? = null,
     modifier: Modifier = Modifier
 ) {
     var vehicleForAttachmentsId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -83,6 +87,8 @@ fun VehiclesScreen(
     val errorHasRefuels = stringResource(R.string.error_vehicle_has_refuels)
     val errorHasServices = stringResource(R.string.error_vehicle_has_services)
     val errorHasServiceReminders = stringResource(R.string.error_vehicle_has_service_reminders)
+    val errorDuplicatePlate = stringResource(R.string.error_vehicle_duplicate_plate)
+    val errorSaveUnknown = stringResource(R.string.error_unknown)
 
     LaunchedEffect(deleteError) {
         deleteError?.collect { error ->
@@ -90,6 +96,16 @@ fun VehiclesScreen(
                 DeleteVehicleError.HasRefuels -> errorHasRefuels
                 DeleteVehicleError.HasServices -> errorHasServices
                 DeleteVehicleError.HasServiceReminders -> errorHasServiceReminders
+            }
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    LaunchedEffect(saveError) {
+        saveError?.collect { error ->
+            val message = when (error) {
+                SaveVehicleError.DuplicatePlate -> errorDuplicatePlate
+                SaveVehicleError.Unknown -> errorSaveUnknown
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -202,7 +218,7 @@ fun VehiclesScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(count = vehicles.itemCount) { index ->
+                    items(count = vehicles.itemCount, key = vehicles.itemKey { it.id }) { index ->
                         vehicles[index]?.let { v ->
                             VehicleItem(
                                 vehicle = v,
@@ -238,10 +254,7 @@ private fun VehicleItem(vehicle: Vehicle, onEdit: () -> Unit, onDelete: () -> Un
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(
-                        runCatching { Color(android.graphics.Color.parseColor(vehicle.color)) }
-                            .getOrElse { MaterialTheme.colorScheme.primary }
-                    )
+                    .background(rememberVehicleColor(vehicle.color))
             )
             Row(
                 modifier = Modifier

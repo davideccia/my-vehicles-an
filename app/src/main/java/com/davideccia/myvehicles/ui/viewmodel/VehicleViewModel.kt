@@ -1,6 +1,7 @@
 package com.davideccia.myvehicles.ui.viewmodel
 
 import android.app.Application
+import android.database.sqlite.SQLiteConstraintException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -13,6 +14,7 @@ import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
 import com.davideccia.myvehicles.data.repository.VehicleRepository
 import com.davideccia.myvehicles.data.repository.VehicleServiceReminderRepository
 import com.davideccia.myvehicles.data.repository.VehicleServiceRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,6 +27,12 @@ sealed class DeleteVehicleError {
     object HasRefuels : DeleteVehicleError()
     object HasServices : DeleteVehicleError()
     object HasServiceReminders : DeleteVehicleError()
+}
+
+sealed class SaveVehicleError {
+    /** `plate_number` has a unique index and the DAO aborts on conflict. */
+    object DuplicatePlate : SaveVehicleError()
+    object Unknown : SaveVehicleError()
 }
 
 class VehicleViewModel(app: Application) : AndroidViewModel(app) {
@@ -42,8 +50,29 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
     private val _deleteError = MutableSharedFlow<DeleteVehicleError>()
     val deleteError: SharedFlow<DeleteVehicleError> = _deleteError
 
-    fun addVehicle(vehicle: Vehicle) = viewModelScope.launch { repository.insert(vehicle) }
-    fun editVehicle(vehicle: Vehicle) = viewModelScope.launch { repository.update(vehicle) }
+    private val _saveError = MutableSharedFlow<SaveVehicleError>()
+    val saveError: SharedFlow<SaveVehicleError> = _saveError
+
+    fun addVehicle(vehicle: Vehicle) = viewModelScope.launch {
+        saveCatching { repository.insert(vehicle) }
+    }
+
+    fun editVehicle(vehicle: Vehicle) = viewModelScope.launch {
+        saveCatching { repository.update(vehicle) }
+    }
+
+    private suspend inline fun saveCatching(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SQLiteConstraintException) {
+            _saveError.emit(SaveVehicleError.DuplicatePlate)
+        } catch (e: Exception) {
+            _saveError.emit(SaveVehicleError.Unknown)
+        }
+    }
+
     fun deleteVehicle(vehicle: Vehicle) = viewModelScope.launch {
         when {
             refuelRepository.countByVehicleId(vehicle.id) > 0 -> _deleteError.emit(DeleteVehicleError.HasRefuels)

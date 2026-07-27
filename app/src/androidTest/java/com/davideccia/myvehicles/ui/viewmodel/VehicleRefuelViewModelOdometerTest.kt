@@ -205,7 +205,7 @@ private class FakeRefuelDao : VehicleRefuelDao {
             .sortedWith(compareBy({ it.vehicleId }, { it.date }))
     override suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<AveragePriceByFuelUnitRow> = emptyList()
     override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow> = emptyList()
-    override suspend fun getMostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow? = null
+    override suspend fun getMostExpensiveRefuel(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveRefuelRow? = null
     override suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow> = emptyList()
 }
 
@@ -229,7 +229,7 @@ private class FakeServiceDao : VehicleServiceDao {
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())
     override suspend fun getSpendByServiceType(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<ServiceTypeSpendRow> = emptyList()
     override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleServiceSpendRow> = emptyList()
-    override suspend fun getMostExpensiveService(vehicleId: String?): MostExpensiveServiceRow? = null
+    override suspend fun getMostExpensiveService(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveServiceRow? = null
     override suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService> = emptyList()
     override suspend fun backupData() = items.toList()
     override suspend fun deleteAll() { items.clear() }

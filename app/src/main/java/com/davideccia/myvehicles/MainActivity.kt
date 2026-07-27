@@ -123,7 +123,8 @@ fun MyVehiclesApp(
                     onAddVehicle = vehicleViewModel::addVehicle,
                     onEditVehicle = vehicleViewModel::editVehicle,
                     onDeleteVehicle = vehicleViewModel::deleteVehicle,
-                    deleteError = vehicleViewModel.deleteError
+                    deleteError = vehicleViewModel.deleteError,
+                    saveError = vehicleViewModel.saveError
                 )
                 AppDestinations.REFUELS -> VehicleRefuelsScreen(
                     refuels = refuels,

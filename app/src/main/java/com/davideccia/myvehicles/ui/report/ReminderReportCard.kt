@@ -38,6 +38,7 @@ import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import androidx.compose.foundation.layout.IntrinsicSize
 
 internal fun computeReminderProgress(
@@ -132,7 +133,7 @@ internal fun ReminderReportCard(
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(Color(android.graphics.Color.parseColor(vehicleColor)))
+                    .background(rememberVehicleColor(vehicleColor))
             )
             Column(
                 modifier = Modifier

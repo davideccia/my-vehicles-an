@@ -83,10 +83,12 @@ interface VehicleRefuelDao {
         SELECT vehicle_id AS vehicleId, date, place, unit_price AS unitPrice
         FROM vehicle_refuels
         WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
+          AND (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
         ORDER BY unit_price DESC
         LIMIT 1
     """)
-    suspend fun getMostExpensiveRefuel(vehicleId: String?): MostExpensiveRefuelRow?
+    suspend fun getMostExpensiveRefuel(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveRefuelRow?
 
     @Query("""
         SELECT vehicle_id AS vehicleId, date

@@ -113,9 +113,11 @@ private class FakeVehicleServiceDao : VehicleServiceDao {
         toEpochDay: Long?,
     ): List<VehicleServiceSpendRow> = emptyList()
 
-    override suspend fun getMostExpensiveService(vehicleId: String?): MostExpensiveServiceRow? = null
-
-    override suspend fun getLastServiceByVehicleAndTypeSnapshot(): List<ServiceTypeLastService> = emptyList()
+    override suspend fun getMostExpensiveService(
+        vehicleId: String?,
+        fromEpochDay: Long?,
+        toEpochDay: Long?,
+    ): MostExpensiveServiceRow? = null
 
     override suspend fun backupData(): List<VehicleService> = items.toList()
     override suspend fun deleteAll() { items.clear() }

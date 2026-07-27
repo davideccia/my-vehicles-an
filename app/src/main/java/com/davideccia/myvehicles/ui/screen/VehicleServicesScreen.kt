@@ -69,6 +69,7 @@ import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
 import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -394,10 +395,7 @@ private fun ServiceItem(
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(
-                        runCatching { Color(android.graphics.Color.parseColor(vehicleColor)) }
-                            .getOrElse { MaterialTheme.colorScheme.primary }
-                    )
+                    .background(rememberVehicleColor(vehicleColor))
             )
             Row(
                 modifier = Modifier

@@ -149,5 +149,10 @@ val allServiceIconOptions: List<SelectableIcon> = listOf(
     SelectableIcon("refresh", Icons.Default.Refresh),
 )
 
+// Built once: this is looked up per visible list row on every recomposition, and a linear
+// scan over the ~65 options adds up across three screens.
+private val iconVectorByKey: Map<String, ImageVector> =
+    allServiceIconOptions.associate { it.key to it.vector }
+
 fun iconVectorForKey(key: String): ImageVector =
-    allServiceIconOptions.firstOrNull { it.key == key }?.vector ?: Icons.Default.Build
+    iconVectorByKey[key] ?: Icons.Default.Build

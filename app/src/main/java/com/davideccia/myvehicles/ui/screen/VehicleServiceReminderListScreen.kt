@@ -66,6 +66,7 @@ import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
 import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
+import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,10 +287,7 @@ private fun ReminderItem(
                 modifier = Modifier
                     .width(6.dp)
                     .fillMaxHeight()
-                    .background(
-                        runCatching { Color(android.graphics.Color.parseColor(vehicleColor)) }
-                            .getOrElse { MaterialTheme.colorScheme.primary }
-                    )
+                    .background(rememberVehicleColor(vehicleColor))
             )
             Row(
                 modifier = Modifier

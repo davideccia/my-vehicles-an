@@ -1,6 +1,7 @@
 package com.davideccia.myvehicles.ui.viewmodel
 
 import android.app.Application
+import com.davideccia.myvehicles.R
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.data.AppSettings
@@ -70,6 +71,7 @@ sealed interface DashboardStatsState {
 }
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+    private val unknownError: String = application.getString(R.string.error_unknown)
     private val dataStore = AppSettingsDataStore(application)
     private val db = AppDatabase.getInstance(application)
     private val backupRepository = BackupRepository(
@@ -148,7 +150,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             _dashboardStatsState.value = backupRepository.dashboardStats(url, apiKey).fold(
                 onSuccess = { DashboardStatsState.Success(it.data) },
-                onFailure = { DashboardStatsState.Error(it.message ?: "Errore sconosciuto") }
+                onFailure = { DashboardStatsState.Error(it.message ?: unknownError) }
             )
         }
     }
@@ -166,7 +168,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     loadDashboardStats()
                 },
                 onFailure = {
-                    _pingState.value = PingState.Error(it.message ?: "Errore sconosciuto")
+                    _pingState.value = PingState.Error(it.message ?: unknownError)
                 }
             )
         }
@@ -205,7 +207,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                             _backupState.value = BackupState.Progress(
                                 steps = listOf(
                                     BackupStep(BackupStepKey.PING, BackupStepStatus.Success),
-                                    BackupStep(BackupStepKey.UPLOAD, BackupStepStatus.Error(err.message ?: "Errore sconosciuto"))
+                                    BackupStep(BackupStepKey.UPLOAD, BackupStepStatus.Error(err.message ?: unknownError))
                                 ),
                                 isFinished = true
                             )
@@ -256,7 +258,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                             _restoreState.value = RestoreState.Progress(
                                 steps = listOf(
                                     RestoreStep(RestoreStepKey.PING, BackupStepStatus.Success),
-                                    RestoreStep(RestoreStepKey.IMPORT, BackupStepStatus.Error(err.message ?: "Errore sconosciuto"))
+                                    RestoreStep(RestoreStepKey.IMPORT, BackupStepStatus.Error(err.message ?: unknownError))
                                 ),
                                 isFinished = true
                             )

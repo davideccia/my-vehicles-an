@@ -21,6 +21,7 @@ import com.davideccia.myvehicles.data.remote.BackupResponse
 import com.davideccia.myvehicles.data.remote.DashboardStatsResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
 import com.davideccia.myvehicles.data.remote.TableBackupRequest
+import com.davideccia.myvehicles.util.runCatchingCancellable
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
@@ -45,15 +46,15 @@ class BackupRepository(
     private val vehicleServiceReminderDao: VehicleServiceReminderDao,
     private val attachmentDao: AttachmentDao
 ) {
-    suspend fun ping(baseUrl: String, apiKey: String): Result<PingResponse> = runCatching {
+    suspend fun ping(baseUrl: String, apiKey: String): Result<PingResponse> = runCatchingCancellable {
         ensureSuccess(buildService(baseUrl, apiKey).ping(DB_SCHEMA_VERSION.toString()))
     }
 
-    suspend fun dashboardStats(baseUrl: String, apiKey: String): Result<DashboardStatsResponse> = runCatching {
+    suspend fun dashboardStats(baseUrl: String, apiKey: String): Result<DashboardStatsResponse> = runCatchingCancellable {
         ensureSuccess(buildService(baseUrl, apiKey).dashboardStats(DB_SCHEMA_VERSION.toString()))
     }
 
-    suspend fun backup(baseUrl: String, apiKey: String): Result<BackupResponse> = runCatching {
+    suspend fun backup(baseUrl: String, apiKey: String): Result<BackupResponse> = runCatchingCancellable {
         val service = buildService(baseUrl, apiKey)
         val version = DB_SCHEMA_VERSION.toString()
         val tables: List<Pair<String, suspend () -> List<Any>>> = listOf(
@@ -67,7 +68,7 @@ class BackupRepository(
         BackupResponse(upsertedCount = total)
     }
 
-    suspend fun restore(baseUrl: String, apiKey: String): Result<Int> = runCatching {
+    suspend fun restore(baseUrl: String, apiKey: String): Result<Int> = runCatchingCancellable {
         val service = buildService(baseUrl, apiKey)
         val version = DB_SCHEMA_VERSION.toString()
         val gson = buildGson()

@@ -11,6 +11,7 @@ import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.local.dao.AttachmentDao
 import kotlinx.coroutines.flow.Flow
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 class AttachmentRepository(
@@ -27,11 +28,13 @@ class AttachmentRepository(
         collection: AttachmentCollection,
         source: Uri
     ): Attachment {
-        if (collection.singleFile) {
-            dao.listByCollection(type.name, ownerId, collection.key).forEach { att ->
-                File(dir(), att.localPath).delete()
-                dao.delete(att)
-            }
+        // For single-file collections the previous attachment is replaced, but only *after*
+        // the new one is safely on disk and in the DB — deleting first loses the old file
+        // if the copy below fails.
+        val toReplace = if (collection.singleFile) {
+            dao.listByCollection(type.name, ownerId, collection.key)
+        } else {
+            emptyList()
         }
 
         val mime = app.contentResolver.getType(source) ?: "application/octet-stream"
@@ -53,8 +56,11 @@ class AttachmentRepository(
         val id = UUID.randomUUID().toString()
         val localPath = "$id.$ext"
 
-        app.contentResolver.openInputStream(source)!!.use { input ->
-            File(dir(), localPath).outputStream().use { output -> input.copyTo(output) }
+        val newFile = File(dir(), localPath)
+        val input = app.contentResolver.openInputStream(source)
+            ?: throw IOException("Cannot open attachment source: $source")
+        input.use { inputStream ->
+            newFile.outputStream().use { output -> inputStream.copyTo(output) }
         }
 
         val attachment = Attachment(
@@ -68,7 +74,17 @@ class AttachmentRepository(
             localPath = localPath,
             createdAt = System.currentTimeMillis()
         )
-        dao.insert(attachment)
+        try {
+            dao.insert(attachment)
+        } catch (e: Exception) {
+            newFile.delete() // don't leave an orphan file behind
+            throw e
+        }
+
+        toReplace.forEach { old ->
+            File(dir(), old.localPath).delete()
+            dao.delete(old)
+        }
         return attachment
     }
 
@@ -89,9 +105,9 @@ class AttachmentRepository(
 
     fun exportTo(att: Attachment, dest: Uri) {
         val src = File(dir(), att.localPath)
-        app.contentResolver.openOutputStream(dest)?.use { out ->
-            src.inputStream().use { it.copyTo(out) }
-        }
+        val out = app.contentResolver.openOutputStream(dest)
+            ?: throw IOException("Cannot open export destination: $dest")
+        out.use { src.inputStream().use { input -> input.copyTo(it) } }
     }
 
     fun resolveFile(att: Attachment): File = File(dir(), att.localPath)

@@ -54,3 +54,23 @@ data class ReportFilters(
     val year: Int? = null,
     val month: Int? = null,
 )
+
+/**
+ * Inclusive epoch-day bounds for the selected year/month, or null when no year is set
+ * (meaning: no date restriction). Used to feed the `fromEpochDay`/`toEpochDay` params
+ * that every report query accepts.
+ */
+fun toEpochDayRange(year: Int?, month: Int?): Pair<Long, Long>? {
+    if (year == null) return null
+    return if (month != null) {
+        val from = java.time.LocalDate.of(year, month, 1)
+        val to = from.plusMonths(1).minusDays(1)
+        from.toEpochDay() to to.toEpochDay()
+    } else {
+        val from = java.time.LocalDate.of(year, 1, 1)
+        val to = java.time.LocalDate.of(year, 12, 31)
+        from.toEpochDay() to to.toEpochDay()
+    }
+}
+
+fun ReportFilters.toEpochDayRange(): Pair<Long, Long>? = toEpochDayRange(year, month)
