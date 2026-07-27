@@ -1,7 +1,3 @@
-// myvehicles.db — Room v8
-// Syntax: DBML (https://github.com/holistics/dbml)
-// No FK constraints at DB level — all refs are app-enforced
-
 Table vehicles {
   id            varchar     [pk, not null]          // UUID
   plate_number  varchar     [not null, unique]
@@ -51,12 +47,29 @@ Table vehicle_service_reminders {
   every                   int       [not null]      // interval in km or days
 }
 
+Table attachments {
+  id            varchar     [pk, not null]          // UUID
+  owner_type    varchar     [not null]              // AttachmentOwnerType
+  owner_id      varchar     [not null]
+  collection    varchar     [not null]              // e.g. 'vehicles:generic', 'vehicle_services:receipt'
+  file_name     varchar     [not null]
+  mime_type     varchar     [not null]
+  size_bytes    bigint      [not null]
+  local_path    varchar     [not null]
+  created_at    bigint      [not null]              // epoch millis
+
+  indexes {
+    (owner_type, owner_id, collection) [name: 'idx_attachments_owner']
+  }
+}
+
 // Logical references (app-enforced, no DB-level FK)
 Ref: vehicle_refuels.vehicle_id > vehicles.id
 Ref: vehicle_services.vehicle_id > vehicles.id
 Ref: vehicle_services.vehicle_service_type_id > vehicle_service_types.id
 Ref: vehicle_service_reminders.vehicle_id > vehicles.id
 Ref: vehicle_service_reminders.vehicle_service_type_id > vehicle_service_types.id
+Ref: attachments.owner_id > vehicles.id (or vehicle_services.id, etc. — polymorphic via owner_type)
 
 // DAO read-only projections (not persisted tables):
 //   VehicleMaxOdometer         — vehicleId, maxOdometer: bigint
