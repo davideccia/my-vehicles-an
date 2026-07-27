@@ -23,43 +23,29 @@ Gradle (≈ the JVM-world build tool that compiles, packages, and tests Android 
 | `./gradlew clean` | Delete all build output |
 | `./gradlew dependencyUpdates` | Check for newer versions of all dependencies |
 
-## Helper Scripts
+## Makefile
 
-Three Bash scripts live in `scripts/` and wrap common workflows.
+The root `Makefile` wraps the common workflows. Run `make help` for the target list.
 
-| Script | Purpose |
+| Target | Purpose |
 |--------|---------|
-| `scripts/build_and_install.sh` | Run unit tests → build debug APK → run instrumented tests → install on device |
-| `scripts/no_test_build_and_install.sh` | Build debug APK → install on device (skips all tests) |
-| `scripts/release.sh` | Interactive release tool: bump version, run tests, build signed APK, create git tag |
+| `make build-install` | Run unit tests → build debug APK → run instrumented tests → install on device |
+| `make quick-install` | Build debug APK → install on device (skips all tests) |
+| `make release` | Interactive release: bump version, run tests, build signed APK, create git tag |
+| `make debug` / `make release-apk` | `assembleDebug` / `assembleRelease` |
+| `make test` / `make connected-test` | Unit tests / instrumented tests |
+| `make install` / `make clean` / `make deps-updates` | Thin `./gradlew` wrappers |
 
-### `scripts/build_and_install.sh`
+### `make release`
 
-```bash
-// scripts/build_and_install.sh, lines 7-18
-echo "==> Running unit tests..."
-./gradlew test
-
-echo "==> Building debug APK..."
-./gradlew assembleDebug
-
-echo "==> Running instrumented tests on device..."
-./gradlew connectedAndroidTest
-
-echo "==> Installing on connected device..."
-./gradlew installDebug
-```
-
-### `scripts/release.sh`
-
-The release script is interactive. It:
+The release target is interactive. It:
 
 1. Warns if there are uncommitted changes and asks whether to continue.
 2. Sets up `keystore.properties` if it does not exist (prompts for keystore path and passwords, and can generate a new keystore with `keytool`).
 3. Asks whether to bump the version (patch / minor / major / manual / none).
-4. Runs unit tests and, if a device is connected, instrumented tests. Both can be skipped with `--skip-tests`.
+4. Runs unit tests and, if a device is connected, instrumented tests. Both can be skipped with `SKIP_TESTS=1`.
 5. Builds `assembleRelease` and renames the APK to `my-vehicles_<version>.apk`.
-6. Creates and annotates a git tag `v<version>` (skip with `--no-tag`).
+6. Creates and annotates a git tag `v<version>` (skip with `NO_TAG=1`).
 
 ## Release Signing
 

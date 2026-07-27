@@ -83,11 +83,16 @@
 ./gradlew connectedAndroidTest
 
 # Build, test, and install on connected device in one step
-./scripts/build_and_install.sh
+make build-install
 
 # Build and install without tests
-./scripts/no_test_build_and_install.sh
+make quick-install
+
+# Interactive release (bump version, tests, signed APK, git tag)
+make release
 ```
+
+Run `make help` for the full target list.
 
 ## Architecture
 

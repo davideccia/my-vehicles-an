@@ -22,14 +22,11 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 # Run a single test class
 ./gradlew test --tests "com.davideccia.myvehicles.ExampleUnitTest"
 
-# Build, test, and install on connected device in one step
-./scripts/build_and_install.sh
-
-# Build and install without running tests
-./scripts/no_test_build_and_install.sh
-
-# Release (bump version, tag, build release APK)
-./scripts/release.sh
+# Makefile wrappers (see `make help` for all targets)
+make build-install                # test → debug APK → instrumented tests → install
+make quick-install                # debug APK → install (no tests)
+make release                      # interactive: bump version, tests, signed APK, git tag
+                                  #   SKIP_TESTS=1 skips tests, NO_TAG=1 skips the git tag
 
 # Clean
 ./gradlew clean

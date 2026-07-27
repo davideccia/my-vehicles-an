@@ -23,43 +23,29 @@ Gradle (≈ il build tool del mondo JVM che compila, pacchettizza e testa i prog
 | `./gradlew clean` | Elimina tutto l'output di build |
 | `./gradlew dependencyUpdates` | Controlla se esistono versioni più recenti delle dipendenze |
 
-## Script di Supporto
+## Makefile
 
-Tre script Bash si trovano in `scripts/` e semplificano i flussi di lavoro più comuni.
+Il `Makefile` nella root raccoglie i flussi di lavoro più comuni. `make help` elenca tutti i target.
 
-| Script | Scopo |
+| Target | Scopo |
 |--------|-------|
-| `scripts/build_and_install.sh` | Esegue i test unitari → build APK debug → test strumentali → installazione su dispositivo |
-| `scripts/no_test_build_and_install.sh` | Build APK debug → installazione su dispositivo (salta tutti i test) |
-| `scripts/release.sh` | Tool di rilascio interattivo: bump versione, test, build APK firmato, tag git |
+| `make build-install` | Test unitari → build APK debug → test strumentali → installazione su dispositivo |
+| `make quick-install` | Build APK debug → installazione su dispositivo (salta tutti i test) |
+| `make release` | Rilascio interattivo: bump versione, test, build APK firmato, tag git |
+| `make debug` / `make release-apk` | `assembleDebug` / `assembleRelease` |
+| `make test` / `make connected-test` | Test unitari / test strumentali |
+| `make install` / `make clean` / `make deps-updates` | Wrapper diretti su `./gradlew` |
 
-### `scripts/build_and_install.sh`
+### `make release`
 
-```bash
-// scripts/build_and_install.sh, lines 7-18
-echo "==> Running unit tests..."
-./gradlew test
-
-echo "==> Building debug APK..."
-./gradlew assembleDebug
-
-echo "==> Running instrumented tests on device..."
-./gradlew connectedAndroidTest
-
-echo "==> Installing on connected device..."
-./gradlew installDebug
-```
-
-### `scripts/release.sh`
-
-Lo script di rilascio è interattivo. Esegue:
+Il target di rilascio è interattivo. Esegue:
 
 1. Avvisa se ci sono modifiche non committate e chiede se continuare.
 2. Configura `keystore.properties` se non esiste (chiede percorso keystore e password, e può generarne uno nuovo con `keytool`).
 3. Chiede se aggiornare la versione (patch / minor / major / manuale / nessuno).
-4. Esegue i test unitari e, se è connesso un dispositivo, anche i test strumentali. Entrambi si saltano con `--skip-tests`.
+4. Esegue i test unitari e, se è connesso un dispositivo, anche i test strumentali. Entrambi si saltano con `SKIP_TESTS=1`.
 5. Esegue `assembleRelease` e rinomina l'APK in `my-vehicles_<versione>.apk`.
-6. Crea un tag git annotato `v<versione>` (si salta con `--no-tag`).
+6. Crea un tag git annotato `v<versione>` (si salta con `NO_TAG=1`).
 
 ## Firma del Release
 
