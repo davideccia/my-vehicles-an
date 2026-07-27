@@ -3,7 +3,7 @@
   <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.8.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
+  [![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
   [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
