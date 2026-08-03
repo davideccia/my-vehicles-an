@@ -8,6 +8,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleCount
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.repository.AttachmentRepository
 import com.davideccia.myvehicles.data.repository.VehicleRefuelRepository
@@ -36,6 +37,7 @@ sealed class SaveVehicleError {
 }
 
 class VehicleViewModel(app: Application) : AndroidViewModel(app) {
+    private val db = AppDatabase.getInstance(app)
     private val repository = VehicleRepository(AppDatabase.getInstance(app).vehicleDao())
     private val refuelRepository = VehicleRefuelRepository(AppDatabase.getInstance(app).vehicleRefuelDao())
     private val serviceRepository = VehicleServiceRepository(AppDatabase.getInstance(app).vehicleServiceDao())
@@ -45,6 +47,13 @@ class VehicleViewModel(app: Application) : AndroidViewModel(app) {
     val vehicles: Flow<PagingData<Vehicle>> = repository.getAllPaged().cachedIn(viewModelScope)
 
     val allVehicles: StateFlow<List<Vehicle>> = repository.getAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Per-vehicle history counts shown on the vehicle cards. */
+    val refuelCountByVehicle: StateFlow<List<VehicleCount>> = db.vehicleRefuelDao().getCountByVehicle()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val serviceCountByVehicle: StateFlow<List<VehicleCount>> = db.vehicleServiceDao().getCountByVehicle()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _deleteError = MutableSharedFlow<DeleteVehicleError>()

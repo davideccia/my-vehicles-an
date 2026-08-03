@@ -30,8 +30,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -45,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -56,7 +55,9 @@ import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
+import com.davideccia.myvehicles.ui.component.CardActionButton
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
+import com.davideccia.myvehicles.ui.component.deleteActionColors
 import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
@@ -208,7 +209,7 @@ fun VehicleRefuelsScreen(
                             top = 8.dp,
                             bottom = 88.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(count = refuels.itemCount, key = refuels.itemKey { it.id }) { index ->
                             refuels[index]?.let { r ->
@@ -260,13 +261,11 @@ private fun RefuelItem(
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-            Column(modifier = Modifier.weight(1f)) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
@@ -279,13 +278,28 @@ private fun RefuelItem(
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                     )
                 }
-            }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_refuel))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_refuel))
-            }
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CardActionButton(
+                        icon = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.cd_edit_refuel),
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Only two actions here, so both fit the first grid row.
+                    CardActionButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_refuel),
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f),
+                        colors = deleteActionColors()
+                    )
+                }
             }
         }
     }

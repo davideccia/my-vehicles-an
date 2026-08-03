@@ -8,6 +8,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.davideccia.myvehicles.data.ServiceTypeLastService
+import com.davideccia.myvehicles.data.VehicleCount
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.reports.MostExpensiveServiceRow
@@ -32,6 +33,9 @@ interface VehicleServiceDao {
 
     @Query("SELECT COUNT(*) FROM vehicle_services WHERE vehicle_id = :vehicleId")
     suspend fun countByVehicleId(vehicleId: String): Int
+
+    @Query("SELECT vehicle_id AS vehicleId, COUNT(*) AS count FROM vehicle_services GROUP BY vehicle_id")
+    fun getCountByVehicle(): Flow<List<VehicleCount>>
 
     @Query("SELECT vehicle_id AS vehicleId, MAX(odometer) AS maxOdometer FROM vehicle_services WHERE odometer IS NOT NULL GROUP BY vehicle_id")
     fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>>

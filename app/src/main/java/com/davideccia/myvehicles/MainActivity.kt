@@ -94,6 +94,8 @@ fun MyVehiclesApp(
         val reminders = reminderViewModel.reminders.collectAsLazyPagingItems()
         val maxRefuelOdometerByVehicle by reminderViewModel.maxRefuelOdometerByVehicle.collectAsState()
         val maxServiceOdometerByVehicle by reminderViewModel.maxServiceOdometerByVehicle.collectAsState()
+        val refuelCountByVehicle by vehicleViewModel.refuelCountByVehicle.collectAsState()
+        val serviceCountByVehicle by vehicleViewModel.serviceCountByVehicle.collectAsState()
         val lastServiceByVehicleAndType by reminderViewModel.lastServiceByVehicleAndType.collectAsState()
         val vehicleFilter by reminderViewModel.vehicleFilter.collectAsState()
         val reportsState by reportsViewModel.state.collectAsState()
@@ -124,7 +126,13 @@ fun MyVehiclesApp(
                     onEditVehicle = vehicleViewModel::editVehicle,
                     onDeleteVehicle = vehicleViewModel::deleteVehicle,
                     deleteError = vehicleViewModel.deleteError,
-                    saveError = vehicleViewModel.saveError
+                    saveError = vehicleViewModel.saveError,
+                    refuelCounts = refuelCountByVehicle.associate { it.vehicleId to it.count },
+                    serviceCounts = serviceCountByVehicle.associate { it.vehicleId to it.count },
+                    // A vehicle's current odometer is the highest reading across both histories.
+                    odometers = (maxRefuelOdometerByVehicle + maxServiceOdometerByVehicle)
+                        .groupingBy { it.vehicleId }
+                        .fold(0L) { acc, row -> maxOf(acc, row.maxOdometer) }
                 )
                 AppDestinations.REFUELS -> VehicleRefuelsScreen(
                     refuels = refuels,
