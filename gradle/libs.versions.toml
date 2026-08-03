@@ -9,12 +9,12 @@ lifecycleRuntimeKtx = "2.9.4"
 activityCompose = "1.13.0"
 kotlin = "2.4.0"
 composeBom = "2026.06.01"
-ksp = "2.3.9"
+ksp = "2.3.10"
 room = "2.8.4"
 paging = "3.5.0"
 datastore = "1.2.1"
 materialKolor = "2.0.0"
-benManesVersions = "0.54.0"
+benManesVersions = "0.59.0"
 retrofit = "3.0.0"
 coreSplashscreen = "1.2.0"
 coil = "3.5.0"
@@ -57,5 +57,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-ben-manes-versions = { id = "com.github.ben-manes.versions", version.ref = "benManesVersions" }
+ben-manes-versions = { id = "io.github.ben-manes.versions", version.ref = "benManesVersions" }
 

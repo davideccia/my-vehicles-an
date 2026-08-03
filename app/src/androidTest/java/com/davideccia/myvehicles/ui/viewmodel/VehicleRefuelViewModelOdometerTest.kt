@@ -8,6 +8,7 @@ import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
+import com.davideccia.myvehicles.data.VehicleCount
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.VehicleService
@@ -194,6 +195,7 @@ private class FakeRefuelDao : VehicleRefuelDao {
     override suspend fun update(refuel: VehicleRefuel) {}
     override suspend fun delete(refuel: VehicleRefuel) { items.remove(refuel) }
     override suspend fun countByVehicleId(vehicleId: String) = items.count { it.vehicleId == vehicleId }
+    override fun getCountByVehicle(): Flow<List<VehicleCount>> = flowOf(emptyList())
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
     override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? =
         items.filter { it.vehicleId == vehicleId }.mapNotNull { it.odometer }.maxOrNull()
@@ -224,6 +226,7 @@ private class FakeServiceDao : VehicleServiceDao {
     override suspend fun update(service: VehicleService) {}
     override suspend fun delete(service: VehicleService) { items.remove(service) }
     override suspend fun countByVehicleId(vehicleId: String) = items.count { it.vehicleId == vehicleId }
+    override fun getCountByVehicle(): Flow<List<VehicleCount>> = flowOf(emptyList())
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
     override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = maxOdometerResult
     override fun getLastServiceByVehicleAndType(): Flow<List<ServiceTypeLastService>> = flowOf(emptyList())

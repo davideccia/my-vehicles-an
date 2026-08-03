@@ -2,6 +2,7 @@ package com.davideccia.myvehicles.data.repository
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.davideccia.myvehicles.data.VehicleCount
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.local.dao.VehicleRefuelDao
@@ -99,6 +100,7 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
     override suspend fun countByVehicleId(vehicleId: String) =
         items.count { it.vehicleId == vehicleId }
 
+    override fun getCountByVehicle(): Flow<List<VehicleCount>> = flowOf(emptyList())
     override fun getMaxOdometerByVehicle(): Flow<List<VehicleMaxOdometer>> = flowOf(emptyList())
     override suspend fun getMaxOdometerForVehicle(vehicleId: String): Long? = maxOdometerResult
 
