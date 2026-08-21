@@ -16,7 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 class VehicleRefuelRepositoryTest {
 
@@ -26,7 +26,7 @@ class VehicleRefuelRepositoryTest {
     private fun refuel() = VehicleRefuel(
         id = "r1",
         vehicleId = "v1",
-        date = LocalDate.of(2024, 1, 15),
+        date = LocalDateTime.of(2024, 1, 15, 12, 0),
         unitPrice = 1.85,
         liters = 40.0,
         totalPrice = 74.0,
@@ -112,16 +112,16 @@ private class FakeVehicleRefuelDao : VehicleRefuelDao {
         items.filter { it.odometer != null && (vehicleId == null || it.vehicleId == vehicleId) }
             .sortedWith(compareBy({ it.vehicleId }, { it.date }))
 
-    override suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<AveragePriceByFuelUnitRow> =
+    override suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromMillis: Long?, toMillisExclusive: Long?): List<AveragePriceByFuelUnitRow> =
         emptyList()
 
-    override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow> =
+    override suspend fun getTotalSpendByVehicle(fromMillis: Long?, toMillisExclusive: Long?): List<VehicleSpendRow> =
         emptyList()
 
     override suspend fun getMostExpensiveRefuel(
         vehicleId: String?,
-        fromEpochDay: Long?,
-        toEpochDay: Long?,
+        fromMillis: Long?,
+        toMillisExclusive: Long?,
     ): MostExpensiveRefuelRow? = null
 
     override suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow> =

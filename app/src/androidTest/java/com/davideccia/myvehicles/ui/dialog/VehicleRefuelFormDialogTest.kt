@@ -20,7 +20,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 class VehicleRefuelFormDialogTest {
@@ -41,7 +41,7 @@ class VehicleRefuelFormDialogTest {
     )
 
     private val existingRefuel = VehicleRefuel(
-        id = "r1", vehicleId = "v1", date = LocalDate.of(2024, 1, 15),
+        id = "r1", vehicleId = "v1", date = LocalDateTime.of(2024, 1, 15, 12, 0),
         unitPrice = 1.85, liters = 40.0, totalPrice = 74.0, tankStatus = 100, odometer = 10000L
     )
 

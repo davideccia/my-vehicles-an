@@ -55,7 +55,7 @@ suspend fun seedDatabase(db: AppDatabase) {
             VehicleRefuel(
                 id = UUID.randomUUID().toString(),
                 vehicleId = puntoId,
-                date = date,
+                date = date.atTime(12, 0),
                 liters = liters,
                 unitPrice = unitPrice,
                 totalPrice = totalPrice,
@@ -113,7 +113,7 @@ suspend fun seedDatabase(db: AppDatabase) {
             VehicleRefuel(
                 id = UUID.randomUUID().toString(),
                 vehicleId = giuliaId,
-                date = date,
+                date = date.atTime(12, 0),
                 liters = liters,
                 unitPrice = unitPrice,
                 totalPrice = totalPrice,

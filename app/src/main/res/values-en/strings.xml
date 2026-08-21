@@ -34,6 +34,7 @@
     <string name="error_odometer_too_low">Odometer must be at least %1$d km</string>
     <string name="nav_refuels">Refuels</string>
     <string name="label_date">Date</string>
+    <string name="label_time">Time</string>
     <string name="label_unit_price">Unit price (€/L)</string>
     <string name="label_liters">Liters</string>
     <string name="label_total_price">Total price (€)</string>

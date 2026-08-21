@@ -105,7 +105,6 @@ app/src/main/java/com/davideccia/myvehicles/
 - `data/preferences/AppSettingsDataStore.kt` — DataStore wrapper for user settings.
 - `ui/MainActivity.kt` — single Activity; navigation, ViewModel wiring, locale handling.
 - `DB.md` — full DB schema (entities, relationships, query projections, constraints).
-- `docs/en/00-index.md` — in-depth technical docs entry point (data flow, UI/nav, ViewModels, patterns); Italian: `docs/it/`.
 
 ## Tech Stack
 - Kotlin 2.2.10, KSP for Room annotation processing

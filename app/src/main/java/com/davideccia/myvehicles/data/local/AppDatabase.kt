@@ -114,7 +114,15 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-const val DB_SCHEMA_VERSION = 6
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // vehicle_refuels.date moves from epoch-day to epoch-millis (LocalDate -> LocalDateTime).
+        // Existing rows carry no time of day, so noon is assumed (43_200_000 ms).
+        db.execSQL("UPDATE `vehicle_refuels` SET `date` = `date` * 86400000 + 43200000")
+    }
+}
+
+const val DB_SCHEMA_VERSION = 7
 
 @Database(entities = [Vehicle::class, VehicleRefuel::class, VehicleServiceType::class, VehicleService::class, VehicleServiceReminder::class, Attachment::class], version = DB_SCHEMA_VERSION, exportSchema = false)
 @TypeConverters(VehicleTypeConverters::class)
@@ -136,7 +144,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "myvehicles.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { instance = it }
             }
