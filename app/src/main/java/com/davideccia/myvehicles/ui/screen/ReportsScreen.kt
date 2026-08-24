@@ -267,6 +267,17 @@ private fun LazyListScope.refuelsClusterItems(
 
     item {
         ReportCard(
+            title = stringResource(R.string.reports_refuels_efficiency),
+            section = state.avgConsumption,
+        ) { rows ->
+            EfficiencyContent(rows = rows, vehicleById = vehicleById, settings = settings)
+        }
+    }
+
+    item { HorizontalDivider() }
+
+    item {
+        ReportCard(
             title = stringResource(R.string.reports_refuels_consumption),
             section = state.avgConsumption,
         ) { rows ->
@@ -491,6 +502,40 @@ private fun CostPerKmContent(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "${"%.3f".format(row.costPerKm)} ${settings.currencySymbol()}/km",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.reports_km_in_range, row.totalKm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EfficiencyContent(
+    rows: List<ConsumptionRow>,
+    vehicleById: Map<String, Vehicle>,
+    settings: AppSettings,
+) {
+    val fuelUnitByVehicle = remember(vehicleById) {
+        vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider()
+            val vehicle = vehicleById[row.vehicleId]
+            val fuelUnit = fuelUnitByVehicle[row.vehicleId] ?: "L"
+            VehicleRow(
+                vehicleColor = vehicle.colorOrDefault(),
+                vehicleName = vehicle.displayName(row.vehicleId),
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${"%.2f".format(row.totalKm / row.totalLiters)} km/$fuelUnit",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(

@@ -155,6 +155,7 @@
     <string name="reports_section_empty">No data available</string>
     <string name="reports_section_error">Error loading data</string>
     <string name="reports_refuels_cost_per_km">Cost per km</string>
+    <string name="reports_refuels_efficiency">Average consumption (km/L)</string>
     <string name="reports_refuels_consumption">Average consumption (L/100km)</string>
     <string name="reports_refuels_avg_price">Average price per liter</string>
     <string name="reports_refuels_total_spend">Total fuel spend</string>
