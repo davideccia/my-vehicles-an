@@ -14,7 +14,7 @@ Table vehicles {
 Table vehicle_refuels {
   id            varchar     [pk, not null]          // UUID
   vehicle_id    varchar     [not null]
-  date          bigint      [not null]              // LocalDate as epoch-day Long
+  date          bigint      [not null]              // LocalDateTime as epoch-milli Long (UTC convention, since v7)
   unit_price    double      [not null]
   liters        double      [not null]
   total_price   double      [not null]
@@ -77,7 +77,8 @@ Ref: attachments.owner_id > vehicles.id (or vehicle_services.id, etc. — polymo
 //   ServiceTypeLastService     — vehicleId, vehicleServiceTypeId, lastOdometer: bigint, lastDate: bigint?, lastAmount: double?
 //
 // Notes:
-//   - Type converters: FuelType/FuelUnit ↔ TEXT, LocalDate ↔ INTEGER (epoch-day)
+//   - Type converters: FuelType/FuelUnit ↔ TEXT, LocalDate ↔ INTEGER (epoch-day), LocalDateTime ↔ INTEGER (epoch-milli, UTC convention)
+//   - Schema v7: vehicle_refuels.date moved from LocalDate to LocalDateTime (column stays INTEGER; value unit changes from days to millis). Migration backfills existing rows to noon UTC.
 //   - OnConflictStrategy.ABORT is the default across all DAOs
 //   - All paginated queries use pageSize = 20
 //   - No CASCADE DELETE — deletions are sequenced app-side
