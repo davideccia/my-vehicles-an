@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -26,10 +25,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,15 +44,12 @@ import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.data.formatDate
-import com.davideccia.myvehicles.data.formatTime
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import com.davideccia.myvehicles.util.formatDecimal
 import com.davideccia.myvehicles.util.parseDecimal
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -73,21 +67,10 @@ fun VehicleRefuelFormDialog(
 
     var selectedVehicleId by remember { mutableStateOf(refuel?.vehicleId ?: vehicles.firstOrNull()?.id ?: "") }
 
-    val initialDate = refuel?.date?.toLocalDate() ?: LocalDate.now()
-    val initialTime = refuel?.date?.toLocalTime() ?: LocalTime.now().withSecond(0).withNano(0)
-
-    val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = initialDate.toEpochDay() * 86400000L
-    )
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = true
-    )
+    val initialDateMillis = (refuel?.date ?: LocalDate.now()).toEpochDay() * 86400000L
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
     var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    var selectedDate by remember { mutableStateOf(initialDate) }
-    var selectedTime by remember { mutableStateOf(initialTime) }
+    var selectedDate by remember { mutableStateOf(refuel?.date ?: LocalDate.now()) }
 
     var unitPriceStr by remember { mutableStateOf(refuel?.unitPrice?.let { formatDecimal(it, 3) } ?: "") }
     var litersStr by remember { mutableStateOf(refuel?.liters?.let { formatDecimal(it, 2) } ?: "") }
@@ -143,25 +126,6 @@ fun VehicleRefuelFormDialog(
         }
     }
 
-    // Material 3 ships no TimePickerDialog, so wrap TimePicker in a plain AlertDialog.
-    if (showTimePicker) {
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    selectedTime = LocalTime.of(timePickerState.hour, timePickerState.minute)
-                    showTimePicker = false
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-            text = { TimePicker(state = timePickerState) }
-        )
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -192,19 +156,6 @@ fun VehicleRefuelFormDialog(
                     trailingIcon = {
                         IconButton(onClick = { showDatePicker = true }) {
                             Icon(Icons.Default.DateRange, contentDescription = null)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = settings.formatTime(selectedTime),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.label_time)) },
-                    trailingIcon = {
-                        IconButton(onClick = { showTimePicker = true }) {
-                            Icon(Icons.Default.Schedule, contentDescription = null)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -315,7 +266,7 @@ fun VehicleRefuelFormDialog(
                         VehicleRefuel(
                             id = refuel?.id ?: UUID.randomUUID().toString(),
                             vehicleId = selectedVehicleId,
-                            date = LocalDateTime.of(selectedDate, selectedTime),
+                            date = selectedDate,
                             unitPrice = up,
                             liters = lt,
                             totalPrice = tp,

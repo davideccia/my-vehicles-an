@@ -232,9 +232,9 @@ private class FakeSvcRefuelDao : VehicleRefuelDao {
     override suspend fun getRefuelsWithOdometer(vehicleId: String?): List<VehicleRefuel> =
         items.filter { it.odometer != null && (vehicleId == null || it.vehicleId == vehicleId) }
             .sortedWith(compareBy({ it.vehicleId }, { it.date }))
-    override suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromMillis: Long?, toMillisExclusive: Long?): List<AveragePriceByFuelUnitRow> = emptyList()
-    override suspend fun getTotalSpendByVehicle(fromMillis: Long?, toMillisExclusive: Long?): List<VehicleSpendRow> = emptyList()
-    override suspend fun getMostExpensiveRefuel(vehicleId: String?, fromMillis: Long?, toMillisExclusive: Long?): MostExpensiveRefuelRow? = null
+    override suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<AveragePriceByFuelUnitRow> = emptyList()
+    override suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow> = emptyList()
+    override suspend fun getMostExpensiveRefuel(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveRefuelRow? = null
     override suspend fun getRefuelDates(vehicleId: String?): List<RefuelDateRow> = emptyList()
 }
 

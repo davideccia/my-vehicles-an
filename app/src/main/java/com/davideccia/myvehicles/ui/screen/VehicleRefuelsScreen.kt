@@ -62,7 +62,7 @@ import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
 import com.davideccia.myvehicles.data.currencySymbol
-import com.davideccia.myvehicles.data.formatDateTime
+import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
@@ -268,7 +268,7 @@ private fun RefuelItem(
             ) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${settings.formatDateTime(refuel.date)} · ${refuel.liters}${fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
+                    text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

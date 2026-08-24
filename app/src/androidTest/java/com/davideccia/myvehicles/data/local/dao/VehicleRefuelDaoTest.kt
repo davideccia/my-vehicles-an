@@ -16,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDateTime
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class VehicleRefuelDaoTest {
@@ -47,7 +47,7 @@ class VehicleRefuelDaoTest {
     private fun refuel() = VehicleRefuel(
         id = "r1",
         vehicleId = "v1",
-        date = LocalDateTime.of(2024, 1, 15, 12, 0),
+        date = LocalDate.of(2024, 1, 15),
         unitPrice = 1.85,
         liters = 40.0,
         totalPrice = 74.0,

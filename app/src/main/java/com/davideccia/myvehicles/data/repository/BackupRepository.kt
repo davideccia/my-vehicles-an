@@ -35,7 +35,6 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 class BackupRepository(
     private val context: Context,
@@ -131,12 +130,6 @@ class BackupRepository(
         })
         .registerTypeAdapter(LocalDate::class.java, JsonDeserializer<LocalDate> { json, _, _ ->
             if (json.isJsonNull) null else LocalDate.parse(json.asString)
-        })
-        .registerTypeAdapter(LocalDateTime::class.java, JsonSerializer<LocalDateTime> { src, _, _ ->
-            if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toString())
-        })
-        .registerTypeAdapter(LocalDateTime::class.java, JsonDeserializer<LocalDateTime> { json, _, _ ->
-            if (json.isJsonNull) null else LocalDateTime.parse(json.asString)
         })
         .create()
 

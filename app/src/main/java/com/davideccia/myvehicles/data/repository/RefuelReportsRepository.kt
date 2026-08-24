@@ -8,8 +8,8 @@ import com.davideccia.myvehicles.data.reports.CostPerKmRow
 import com.davideccia.myvehicles.data.reports.MostExpensiveRefuelRow
 import com.davideccia.myvehicles.data.reports.ReportFilters
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
-import com.davideccia.myvehicles.data.reports.toEpochMillisRange
-import java.time.LocalDateTime
+import com.davideccia.myvehicles.data.reports.toEpochDayRange
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
@@ -67,28 +67,28 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
     }
 
     suspend fun averagePriceByFuelUnit(filters: ReportFilters): List<AveragePriceByFuelUnitRow> {
-        val range = toEpochMillisRange(filters.year, filters.month)
+        val range = toEpochDayRange(filters.year, filters.month)
         return dao.getAveragePriceByFuelUnit(
             vehicleId = filters.vehicleId,
-            fromMillis = range?.first,
-            toMillisExclusive = range?.second,
+            fromEpochDay = range?.first,
+            toEpochDay = range?.second,
         )
     }
 
     suspend fun totalSpendByVehicle(year: Int?, month: Int?): List<VehicleSpendRow> {
-        val range = toEpochMillisRange(year, month)
+        val range = toEpochDayRange(year, month)
         return dao.getTotalSpendByVehicle(
-            fromMillis = range?.first,
-            toMillisExclusive = range?.second,
+            fromEpochDay = range?.first,
+            toEpochDay = range?.second,
         )
     }
 
     suspend fun mostExpensiveRefuel(filters: ReportFilters): MostExpensiveRefuelRow? {
-        val range = filters.toEpochMillisRange()
+        val range = filters.toEpochDayRange()
         return dao.getMostExpensiveRefuel(
             vehicleId = filters.vehicleId,
-            fromMillis = range?.first,
-            toMillisExclusive = range?.second,
+            fromEpochDay = range?.first,
+            toEpochDay = range?.second,
         )
     }
 
@@ -98,7 +98,7 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
             .mapNotNull { (vId, rows) ->
                 val dates = rows.mapNotNull { it.date }
                 if (dates.size < 2) return@mapNotNull null
-                val deltas = dates.zipWithNext { a, b -> ChronoUnit.DAYS.between(a.toLocalDate(), b.toLocalDate()) }
+                val deltas = dates.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }
                 AverageIntervalRow(
                     vehicleId = vId,
                     avgDays = deltas.average(),
@@ -107,7 +107,7 @@ class RefuelReportsRepository(private val dao: VehicleRefuelDao) {
             }
     }
 
-    private fun LocalDateTime.inRange(year: Int?, month: Int?): Boolean {
+    private fun LocalDate.inRange(year: Int?, month: Int?): Boolean {
         if (year != null && this.year != year) return false
         if (month != null && this.monthValue != month) return false
         return true

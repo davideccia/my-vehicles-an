@@ -33,7 +33,6 @@
     <string name="error_odometer_too_low">Il chilometraggio deve essere almeno %1$d km</string>
     <string name="nav_refuels">Rifornimenti</string>
     <string name="label_date">Data</string>
-    <string name="label_time">Ora</string>
     <string name="label_unit_price">Prezzo unitario (€/L)</string>
     <string name="label_liters">Litri</string>
     <string name="label_total_price">Prezzo totale (€)</string>

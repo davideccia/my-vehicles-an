@@ -67,32 +67,32 @@ interface VehicleRefuelDao {
         FROM vehicle_refuels r
         INNER JOIN vehicles v ON v.id = r.vehicle_id
         WHERE (:vehicleId IS NULL OR r.vehicle_id = :vehicleId)
-          AND (:fromMillis IS NULL OR r.date >= :fromMillis)
-          AND (:toMillisExclusive IS NULL OR r.date < :toMillisExclusive)
+          AND (:fromEpochDay IS NULL OR r.date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR r.date <= :toEpochDay)
         GROUP BY v.fuel_unit
         HAVING SUM(r.liters) > 0
     """)
-    suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromMillis: Long?, toMillisExclusive: Long?): List<AveragePriceByFuelUnitRow>
+    suspend fun getAveragePriceByFuelUnit(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): List<AveragePriceByFuelUnitRow>
 
     @Query("""
         SELECT vehicle_id AS vehicleId, SUM(total_price) AS total
         FROM vehicle_refuels
-        WHERE (:fromMillis IS NULL OR date >= :fromMillis)
-          AND (:toMillisExclusive IS NULL OR date < :toMillisExclusive)
+        WHERE (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
         GROUP BY vehicle_id
     """)
-    suspend fun getTotalSpendByVehicle(fromMillis: Long?, toMillisExclusive: Long?): List<VehicleSpendRow>
+    suspend fun getTotalSpendByVehicle(fromEpochDay: Long?, toEpochDay: Long?): List<VehicleSpendRow>
 
     @Query("""
         SELECT vehicle_id AS vehicleId, date, place, unit_price AS unitPrice
         FROM vehicle_refuels
         WHERE (:vehicleId IS NULL OR vehicle_id = :vehicleId)
-          AND (:fromMillis IS NULL OR date >= :fromMillis)
-          AND (:toMillisExclusive IS NULL OR date < :toMillisExclusive)
+          AND (:fromEpochDay IS NULL OR date >= :fromEpochDay)
+          AND (:toEpochDay IS NULL OR date <= :toEpochDay)
         ORDER BY unit_price DESC
         LIMIT 1
     """)
-    suspend fun getMostExpensiveRefuel(vehicleId: String?, fromMillis: Long?, toMillisExclusive: Long?): MostExpensiveRefuelRow?
+    suspend fun getMostExpensiveRefuel(vehicleId: String?, fromEpochDay: Long?, toEpochDay: Long?): MostExpensiveRefuelRow?
 
     @Query("""
         SELECT vehicle_id AS vehicleId, date

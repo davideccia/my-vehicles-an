@@ -3,7 +3,6 @@ package com.davideccia.myvehicles.data.reports
 import androidx.room.ColumnInfo
 import com.davideccia.myvehicles.data.FuelUnit
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 
 // DAO projection rows
@@ -14,14 +13,14 @@ data class VehicleSpendRow(
 
 data class MostExpensiveRefuelRow(
     @ColumnInfo(name = "vehicleId") val vehicleId: String,
-    @ColumnInfo(name = "date") val date: LocalDateTime?,
+    @ColumnInfo(name = "date") val date: LocalDate?,
     @ColumnInfo(name = "place") val place: String?,
     @ColumnInfo(name = "unitPrice") val unitPrice: Double,
 )
 
 data class RefuelDateRow(
     @ColumnInfo(name = "vehicleId") val vehicleId: String,
-    @ColumnInfo(name = "date") val date: LocalDateTime?,
+    @ColumnInfo(name = "date") val date: LocalDate?,
 )
 
 // Derived domain models (computed in repository)
@@ -75,18 +74,3 @@ fun toEpochDayRange(year: Int?, month: Int?): Pair<Long, Long>? {
 }
 
 fun ReportFilters.toEpochDayRange(): Pair<Long, Long>? = toEpochDayRange(year, month)
-
-/**
- * Half-open epoch-millis bounds `[from, toExclusive)` for the selected year/month, or null when no
- * year is set (meaning: no date restriction). Feeds the `fromMillis`/`toMillisExclusive` params of
- * the refuel report queries, whose `date` column is epoch-millis and carries a time of day — an
- * inclusive upper bound would drop every refuel of the final day except the one at midnight.
- */
-fun toEpochMillisRange(year: Int?, month: Int?): Pair<Long, Long>? {
-    if (year == null) return null
-    val from = if (month != null) LocalDate.of(year, month, 1) else LocalDate.of(year, 1, 1)
-    val toExclusive = if (month != null) from.plusMonths(1) else from.plusYears(1)
-    return from.toEpochDay() * 86_400_000L to toExclusive.toEpochDay() * 86_400_000L
-}
-
-fun ReportFilters.toEpochMillisRange(): Pair<Long, Long>? = toEpochMillisRange(year, month)
