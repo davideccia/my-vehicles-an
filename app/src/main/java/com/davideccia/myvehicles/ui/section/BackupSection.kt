@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -53,6 +52,7 @@ import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.DashboardStatsState
 import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
+import com.davideccia.myvehicles.ui.theme.LocalSemanticColors
 
 @Composable
 fun BackupSection(
@@ -112,7 +112,10 @@ fun BackupSection(
                             onClearUrl()
                             focusManager.clearFocus()
                         }) {
-                            Icon(Icons.Default.Clear, contentDescription = null)
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = stringResource(R.string.cd_clear_backup_url),
+                            )
                         }
                     }
                 } else null,
@@ -141,7 +144,10 @@ fun BackupSection(
                             onClearApiKey()
                             focusManager.clearFocus()
                         }) {
-                            Icon(Icons.Default.Clear, contentDescription = null)
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = stringResource(R.string.cd_clear_api_key),
+                            )
                         }
                     }
                 } else null,
@@ -181,8 +187,8 @@ fun BackupSection(
                 is PingState.Success -> PingResultBanner(
                     icon = Icons.Default.CheckCircle,
                     message = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
-                    backgroundColor = Color(0xFFE8F5E9),
-                    contentColor = Color(0xFF2E7D32),
+                    backgroundColor = LocalSemanticColors.current.successContainer,
+                    contentColor = LocalSemanticColors.current.onSuccessContainer,
                 )
                 is PingState.Error -> PingResultBanner(
                     icon = Icons.Default.Error,
@@ -257,7 +263,7 @@ fun BackupSection(
 private fun DashboardStatsCards(data: DashboardStatsData, enabled: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         StatMiniCard(modifier = Modifier.weight(1f), count = data.vehicles, enabled = enabled) { tint ->
             Icon(
@@ -344,12 +350,12 @@ private fun PingResultBanner(
     contentColor: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = backgroundColor,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

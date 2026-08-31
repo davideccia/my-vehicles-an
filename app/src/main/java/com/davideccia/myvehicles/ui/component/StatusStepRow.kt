@@ -16,8 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.ui.theme.LocalSemanticColors
+import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepStatus
 
 data class StatusStepUi(
@@ -28,10 +32,22 @@ data class StatusStepUi(
 
 @Composable
 fun StatusStepRow(step: StatusStepUi) {
+    val state = stringResource(
+        when (step.status) {
+            is BackupStepStatus.Running -> R.string.backup_step_running
+            is BackupStepStatus.Success -> R.string.backup_step_success
+            is BackupStepStatus.Error -> R.string.backup_step_error
+        }
+    )
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            // The tick/cross icon is the only thing that says whether this step passed, and
+            // the label never does. Announce it as the row's state rather than as a separate
+            // icon, so TalkBack reads "label, completed" in one go.
+            .semantics(mergeDescendants = true) { stateDescription = state }
     ) {
         Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             when (step.status) {
@@ -42,7 +58,7 @@ fun StatusStepRow(step: StatusStepUi) {
                 is BackupStepStatus.Success -> Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = Color(0xFF2E7D32),
+                    tint = LocalSemanticColors.current.success,
                     modifier = Modifier.size(20.dp)
                 )
                 is BackupStepStatus.Error -> Icon(

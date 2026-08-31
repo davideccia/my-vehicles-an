@@ -52,6 +52,9 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
+import com.davideccia.myvehicles.ui.rememberVehicleLabel
+import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
@@ -154,12 +157,14 @@ fun VehicleRefuelsScreen(
                 .padding(innerPadding)
         ) {
             val allVehiclesLabel = stringResource(R.string.reminder_filter_all_vehicles)
+            val vehicleLabel = rememberVehicleLabel()
+            val shortVehicleLabel = rememberShortVehicleLabel()
             LabeledDropdown(
                 selectedLabel = vehicleFilter
-                    ?.let { id -> vehicleById[id]?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                    ?.let { id -> vehicleById[id]?.let { vehicleLabel(it) } }
                     ?: allVehiclesLabel,
                 options = listOf<Pair<String?, String>>(null to allVehiclesLabel) +
-                    vehicles.map { v -> v.id as String? to "${v.brand} ${v.model} (${v.plateNumber})" },
+                    vehicles.map { v -> v.id as String? to vehicleLabel(v) },
                 onSelected = onVehicleFilterChange,
                 label = stringResource(R.string.label_vehicle),
                 modifier = Modifier
@@ -207,14 +212,14 @@ fun VehicleRefuelsScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 88.dp
+                            bottom = FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(count = refuels.itemCount, key = refuels.itemKey { it.id }) { index ->
                             refuels[index]?.let { r ->
                                 val vehicle = vehicleById[r.vehicleId]
-                                val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+                                val vehicleName = vehicle?.let { shortVehicleLabel(it) } ?: r.vehicleId
                                 val vehicleColor = vehicle?.color ?: "#4CAF50"
                                 val vehicleFuelUnit = vehicle?.fuelUnit?.physicalUnit() ?: "L"
                                 RefuelItem(
@@ -275,7 +280,7 @@ private fun RefuelItem(
                 refuel.tankStatus?.let { ts ->
                     TankStatusBar(
                         tankStatus = ts,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))

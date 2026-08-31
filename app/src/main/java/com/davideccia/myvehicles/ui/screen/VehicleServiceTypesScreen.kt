@@ -31,6 +31,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,11 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceTypeFormDialog
@@ -86,6 +90,10 @@ fun VehicleServiceTypesScreen(
         )
     }
 
+    // Pinned keeps the bar in place and only applies the M3 scrolled tonal tint; enterAlways
+    // would hide the bar on scroll, which is a behaviour change nobody asked for.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -105,7 +113,7 @@ fun VehicleServiceTypesScreen(
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_service_type))
             }
         },
-        modifier = modifier
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         if (serviceTypes.isEmpty()) {
             Column(
@@ -134,7 +142,7 @@ fun VehicleServiceTypesScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = innerPadding.calculateTopPadding() + 16.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 88.dp
+                    bottom = innerPadding.calculateBottomPadding() + FabListBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -172,7 +180,7 @@ private fun ServiceTypeItem(
                     imageVector = iconVectorForKey(serviceType.icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,7 @@ fun CardActionButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.height(36.dp),
+        modifier = modifier.height(36.dp).minimumInteractiveComponentSize(),
         contentPadding = PaddingValues(0.dp),
         colors = colors
     ) {

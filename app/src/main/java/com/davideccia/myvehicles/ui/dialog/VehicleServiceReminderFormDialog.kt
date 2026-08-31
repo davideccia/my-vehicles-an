@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.rememberVehicleLabel
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
@@ -64,6 +65,7 @@ fun VehicleServiceReminderFormDialog(
     val everyError =
         submitAttempted && (everyStr.toIntOrNull() == null || everyStr.toIntOrNull()!! <= 0)
 
+    val vehicleLabelOf = rememberVehicleLabel()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -80,7 +82,7 @@ fun VehicleServiceReminderFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val selectedLabel = vehicles.find { it.id == selectedVehicleId }
-                        ?.let { "${it.brand} ${it.model} (${it.plateNumber})" }
+                        ?.let { vehicleLabelOf(it) }
                         ?: stringResource(R.string.label_vehicle)
                     OutlinedTextField(
                         value = selectedLabel,
@@ -107,7 +109,7 @@ fun VehicleServiceReminderFormDialog(
                     ) {
                         vehicles.forEach { v ->
                             DropdownMenuItem(
-                                text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                                text = { Text(vehicleLabelOf(v)) },
                                 onClick = {
                                     selectedVehicleId = v.id
                                     vehicleDropdownExpanded = false

@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.rememberVehicleLabel
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
@@ -126,6 +127,7 @@ fun VehicleRefuelFormDialog(
         }
     }
 
+    val vehicleLabelOf = rememberVehicleLabel()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -138,9 +140,9 @@ fun VehicleRefuelFormDialog(
             ) {
                 LabeledDropdown(
                     selectedLabel = vehicles.find { it.id == selectedVehicleId }
-                        ?.let { "${it.brand} ${it.model} (${it.plateNumber})" }
+                        ?.let { vehicleLabelOf(it) }
                         ?: stringResource(R.string.label_vehicle),
-                    options = vehicles.map { v -> v.id to "${v.brand} ${v.model} (${v.plateNumber})" },
+                    options = vehicles.map { v -> v.id to vehicleLabelOf(v) },
                     onSelected = { selectedVehicleId = it },
                     label = stringResource(R.string.label_vehicle),
                     isError = vehicleIdError,

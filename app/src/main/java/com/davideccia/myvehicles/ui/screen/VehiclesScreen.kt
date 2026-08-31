@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -38,6 +37,8 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -62,6 +64,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
@@ -74,6 +77,7 @@ import com.davideccia.myvehicles.ui.dialog.labelRes
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.DeleteVehicleError
 import com.davideccia.myvehicles.ui.viewmodel.SaveVehicleError
+import com.davideccia.myvehicles.ui.theme.contentColorForVehicleColor
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -162,9 +166,16 @@ fun VehiclesScreen(
         )
     }
 
+    // Pinned keeps the bar in place and only applies the M3 scrolled tonal tint; enterAlways
+    // would hide the bar on scroll, which is a behaviour change nobody asked for.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(title = { Text(stringResource(R.string.nav_vehicles)) })
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.nav_vehicles)) },
+                scrollBehavior = scrollBehavior,
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
@@ -172,7 +183,7 @@ fun VehiclesScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(it) } },
-        modifier = modifier
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         val refreshState = vehicles.loadState.refresh
         when {
@@ -227,7 +238,7 @@ fun VehiclesScreen(
                         start = 16.dp,
                         end = 16.dp,
                         top = innerPadding.calculateTopPadding() + 16.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 88.dp
+                        bottom = innerPadding.calculateBottomPadding() + FabListBottomPadding
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -273,9 +284,7 @@ private fun VehicleItem(
     onAttachments: () -> Unit
 ) {
     val accent = rememberVehicleColor(vehicle.color)
-    // The vehicle colour is user-picked, so derive the chip foreground from its luminance —
-    // a fixed tint would vanish on white or yellow.
-    val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+    val onAccent = contentColorForVehicleColor(accent)
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
@@ -292,7 +301,11 @@ private fun VehicleItem(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${vehicle.brand} ${vehicle.model}",
+                            text = stringResource(
+                                R.string.vehicle_label,
+                                vehicle.brand,
+                                vehicle.model,
+                            ),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
@@ -360,7 +373,7 @@ private fun VehicleItem(
 private fun OdometerChip(odometer: Long?, accent: Color, onAccent: Color) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(accent)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -371,7 +384,7 @@ private fun OdometerChip(odometer: Long?, accent: Color, onAccent: Color) {
             modifier = Modifier.size(16.dp),
             tint = onAccent
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = odometer?.let { stringResource(R.string.reports_services_last_odometer, it) } ?: "—",
             style = MaterialTheme.typography.labelLarge,
@@ -392,7 +405,7 @@ private fun VehicleStat(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(accent)
                 .padding(6.dp)
         ) {
@@ -405,7 +418,7 @@ private fun VehicleStat(
         }
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = ": $value",
+            text = stringResource(R.string.vehicle_stat_value, value),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold
         )

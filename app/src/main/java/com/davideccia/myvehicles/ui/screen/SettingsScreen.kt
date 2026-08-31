@@ -2,8 +2,10 @@ package com.davideccia.myvehicles.ui.screen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +16,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -152,23 +158,37 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
         )
     }
 
+    // Pinned keeps the bar in place and only applies the M3 scrolled tonal tint; enterAlways
+    // would hide the bar on scroll, which is a behaviour change nobody asked for.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Text(
                         text = stringResource(R.string.nav_settings),
-                        modifier = Modifier.clickable {
-                            titleTapCount++
-                            if (titleTapCount >= 5) {
-                                showSeedDialog = true
-                                titleTapCount = 0
+                        // A hidden 5-tap gesture, not a control: clickable would announce
+                        // the title to TalkBack as an unnamed button and claim a tap target.
+                        modifier = Modifier.pointerInput(Unit) {
+                            detectTapGestures {
+                                titleTapCount++
+                                if (titleTapCount >= 5) {
+                                    showSeedDialog = true
+                                    titleTapCount = 0
+                                }
                             }
                         }
                     )
                 }
             )
-        }
+        },
+        // enableEdgeToEdge() stops the window resizing for the keyboard, so the form has to
+        // make room for it itself.
+        modifier = Modifier
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .imePadding()
     ) { innerPadding ->
         Column(
             modifier = Modifier

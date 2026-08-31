@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Resolves a stored vehicle color hex to a [Color], falling back to the theme primary when
@@ -19,10 +20,10 @@ fun rememberVehicleColor(
     hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: fallback
 }
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+/**
+ * Foreground colour to draw on top of a user-picked vehicle colour. That colour is arbitrary
+ * — the predefined palette includes pure white and yellow — so a fixed tint would vanish at
+ * the light end. Derive it from luminance instead.
+ */
+fun contentColorForVehicleColor(color: Color): Color =
+    if (color.luminance() > 0.5f) Color.Black else Color.White

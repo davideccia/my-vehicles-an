@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
+import com.davideccia.myvehicles.ui.rememberVehicleLabel
+import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.ServiceTypeLastService
@@ -265,8 +268,9 @@ fun VehicleServicesScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                val vehicleLabelOf = rememberVehicleLabel()
                 val selectedLabel = serviceVehicleFilter
-                    ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                    ?.let { id -> vehicles.find { it.id == id }?.let(vehicleLabelOf) }
                     ?: stringResource(R.string.reminder_filter_all_vehicles)
                 OutlinedTextField(
                     value = selectedLabel,
@@ -288,13 +292,14 @@ fun VehicleServicesScreen(
                     )
                     vehicles.forEach { v ->
                         DropdownMenuItem(
-                            text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                            text = { Text(vehicleLabelOf(v)) },
                             onClick = { onServiceVehicleFilterChange(v.id); serviceVehicleDropdownExpanded = false }
                         )
                     }
                 }
             }
 
+            val shortVehicleLabelOf = rememberShortVehicleLabel()
             val refreshState = services.loadState.refresh
             when {
                 refreshState is LoadState.Loading -> {
@@ -340,14 +345,14 @@ fun VehicleServicesScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 8.dp,
-                            bottom = 88.dp
+                            bottom = FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(count = services.itemCount) { index ->
                             services[index]?.let { s ->
                                 val vehicle = vehicles.find { it.id == s.vehicleId }
-                                val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: s.vehicleId
+                                val vehicleName = vehicle?.let(shortVehicleLabelOf) ?: s.vehicleId
                                 val vehicleColor = vehicle?.color ?: "#4CAF50"
                                 val serviceType = serviceTypes.find { it.id == s.vehicleServiceTypeId }
                                 ServiceItem(

@@ -8,17 +8,30 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.davideccia.myvehicles.R
 
 @Composable
 fun TankStatusBar(tankStatus: Int, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.cd_tank_status, tankStatus)
     Row(
-        modifier = modifier.height(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+        // Kept as a hand-drawn 4-segment gauge on purpose: LinearProgressIndicator cannot
+        // render quarters. That makes the semantics our job rather than the component's.
+        modifier = modifier
+            .height(16.dp)
+            .semantics {
+                contentDescription = description
+                progressBarRangeInfo = ProgressBarRangeInfo(tankStatus / 100f, 0f..1f)
+            },
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         for (i in 0 until 4) {
             val blockStart = i * 25
@@ -32,14 +45,14 @@ fun TankStatusBar(tankStatus: Int, modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraSmall)
                 )
                 if (fillFraction > 0f) {
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(fillFraction)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall)
                     )
                 }
             }

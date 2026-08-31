@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -74,11 +73,10 @@ internal data class ReminderProgressData(
 internal fun OverdueBanner(modifier: Modifier = Modifier) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        shape = RoundedCornerShape(8.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -139,7 +137,7 @@ internal fun ReminderReportCard(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 10.dp)
+                    .padding(top = 12.dp, bottom = 8.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     serviceType?.let {
@@ -161,7 +159,7 @@ internal fun ReminderReportCard(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
                         text = serviceType?.label ?: vehicleName,
@@ -199,7 +197,7 @@ internal fun ReminderReportCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -228,8 +226,7 @@ internal fun ReminderReportCard(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
+                        .height(6.dp),
                     color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     trackColor = if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
                     else MaterialTheme.colorScheme.surfaceVariant
@@ -252,6 +249,10 @@ internal fun ReminderReportCard(
 internal fun ReminderOdometerLabel(label: String, value: Long, color: androidx.compose.ui.graphics.Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = color)
-        Text(text = "$value km", style = MaterialTheme.typography.labelMedium, color = color)
+        Text(
+            text = stringResource(R.string.unit_km, value),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+        )
     }
 }

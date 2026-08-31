@@ -26,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -71,8 +74,13 @@ import java.util.Locale
 
 private const val DEFAULT_VEHICLE_COLOR = "#4CAF50"
 
-private fun Vehicle?.displayName(fallback: String): String =
-    this?.let { "${it.brand} ${it.model} (${it.plateNumber})" } ?: fallback
+// Built from a resource so a locale can reorder or re-punctuate it; this is the single
+// place the "Brand Model (PLATE)" label is composed for this screen.
+@Composable
+private fun Vehicle?.displayName(fallback: String = ""): String =
+    this?.let {
+        stringResource(R.string.vehicle_label_with_plate, it.brand, it.model, it.plateNumber)
+    } ?: fallback
 
 private fun Vehicle?.colorOrDefault(): String = this?.color ?: DEFAULT_VEHICLE_COLOR
 
@@ -97,21 +105,30 @@ fun ReportsScreen(
     val currentYear = LocalDate.now().year
     val years = (2020..currentYear).toList().reversed()
 
+    // Pinned keeps the bar in place and only applies the M3 scrolled tonal tint; enterAlways
+    // would hide the bar on scroll, which is a behaviour change nobody asked for.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(title = { Text(stringResource(R.string.nav_reports)) })
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.nav_reports)) },
+                scrollBehavior = scrollBehavior,
+            )
         },
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         LazyColumn(
+            // Insets belong in contentPadding, not Modifier.padding: that keeps the viewport
+            // full-height so the list scrolls under the app bar (which is what makes the bar's
+            // scrolled tint mean anything) instead of being clipped to below it.
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 8.dp,
-                bottom = 32.dp,
+                top = innerPadding.calculateTopPadding() + 8.dp,
+                bottom = innerPadding.calculateBottomPadding() + 32.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(innerPadding),
         ) {
             item {
                 FiltersRow(
@@ -190,7 +207,9 @@ private fun LazyListScope.remindersClusterItems(
     items(count = reminders.itemCount, key = reminders.itemKey { it.id }) { index ->
         reminders[index]?.let { r ->
             val vehicle = vehicleById[r.vehicleId]
-            val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+            val vehicleName = vehicle?.let {
+                stringResource(R.string.vehicle_label, it.brand, it.model)
+            } ?: r.vehicleId
             val plate = vehicle?.plateNumber
             val serviceType = serviceTypeById[r.vehicleServiceTypeId]
             val lastService = lastServiceByVehicleAndType
@@ -325,9 +344,8 @@ private fun FiltersRow(
             onExpandedChange = { vehicleExpanded = it },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            val vehicleLabel = filters.vehicleId
-                ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
-                ?: stringResource(R.string.reminder_filter_all_vehicles)
+            val vehicleLabel = vehicles.find { it.id == filters.vehicleId }
+                .displayName(stringResource(R.string.reminder_filter_all_vehicles))
             OutlinedTextField(
                 value = vehicleLabel,
                 onValueChange = {},
@@ -348,7 +366,7 @@ private fun FiltersRow(
                 )
                 vehicles.forEach { v ->
                     DropdownMenuItem(
-                        text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                        text = { Text(v.displayName()) },
                         onClick = { onVehicleSelected(v.id); vehicleExpanded = false },
                     )
                 }
@@ -464,7 +482,7 @@ private fun AvgPriceByFuelUnitContent(
     rows: List<AveragePriceByFuelUnitRow>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             Row(
@@ -491,7 +509,7 @@ private fun CostPerKmContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -501,7 +519,11 @@ private fun CostPerKmContent(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${"%.3f".format(row.costPerKm)} ${settings.currencySymbol()}/km",
+                        text = stringResource(
+                            R.string.unit_cost_per_km,
+                            "%.3f".format(row.costPerKm),
+                            settings.currencySymbol(),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
@@ -524,7 +546,7 @@ private fun EfficiencyContent(
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -535,7 +557,11 @@ private fun EfficiencyContent(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${"%.2f".format(row.totalKm / row.totalLiters)} km/$fuelUnit",
+                        text = stringResource(
+                            R.string.unit_distance_per_fuel,
+                            "%.2f".format(row.totalKm / row.totalLiters),
+                            fuelUnit,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
@@ -558,7 +584,7 @@ private fun ConsumptionContent(
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -569,7 +595,11 @@ private fun ConsumptionContent(
             ) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${"%.1f".format(row.litersPer100Km)} $fuelUnit/100km",
+                        text = stringResource(
+                            R.string.unit_fuel_per_100km,
+                            "%.1f".format(row.litersPer100Km),
+                            fuelUnit,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
@@ -589,7 +619,7 @@ private fun TotalSpendContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -638,7 +668,12 @@ private fun MostExpensiveContent(
             }
         }
         Text(
-            text = "${"%.3f".format(row.unitPrice)} ${settings.currencySymbol()}/$fuelUnit",
+            text = stringResource(
+                R.string.unit_price_per_fuel,
+                "%.3f".format(row.unitPrice),
+                settings.currencySymbol(),
+                fuelUnit,
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -649,7 +684,7 @@ private fun AvgIntervalContent(
     rows: List<AverageIntervalRow>,
     vehicleById: Map<String, Vehicle>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -728,7 +763,7 @@ private fun ServiceTotalSpendContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -751,7 +786,7 @@ private fun SpendByServiceTypeContent(
     serviceTypeById: Map<String, VehicleServiceType>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val label = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
@@ -780,7 +815,7 @@ private fun LastServicePerTypeContent(
     serviceTypeById: Map<String, VehicleServiceType>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]

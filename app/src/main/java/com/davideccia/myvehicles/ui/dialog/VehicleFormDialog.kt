@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -31,6 +32,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -41,6 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -51,6 +56,8 @@ import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_HEX_LIST
+import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_NAME_RES
+import com.davideccia.myvehicles.ui.theme.contentColorForVehicleColor
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.Instant
 import java.time.LocalDate
@@ -161,17 +168,26 @@ fun VehicleFormDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    PREDEFINED_COLOR_HEX_LIST.forEach { colorHex ->
+                    PREDEFINED_COLOR_HEX_LIST.forEachIndexed { index, colorHex ->
                         val isSelected = colorHex == selectedColor
+                        val colorName = stringResource(PREDEFINED_COLOR_NAME_RES[index])
                         Box(
                             modifier = Modifier
+                                // Outermost merging node, so description, role, selected
+                                // state and the 48dp touch target land on ONE node.
+                                .semantics(mergeDescendants = true) { contentDescription = colorName }
+                                .minimumInteractiveComponentSize()
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.RadioButton,
+                                    onClick = { selectedColor = colorHex },
+                                )
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary
                                     else Color.Transparent
-                                )
-                                .clickable { selectedColor = colorHex },
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
@@ -184,7 +200,9 @@ fun VehicleFormDialog(
                                 Icon(
                                     Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = contentColorForVehicleColor(
+                                        rememberVehicleColor(colorHex)
+                                    ),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

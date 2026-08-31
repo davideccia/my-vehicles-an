@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Dark counterpart of Theme.MyVehicles. Compose paints the whole UI, but the
+         window background is drawn before the first frame: without this the window
+         flashed white when the system was in dark mode. -->
+    <style name="Theme.MyVehicles" parent="android:Theme.Material.NoActionBar" />
+</resources>

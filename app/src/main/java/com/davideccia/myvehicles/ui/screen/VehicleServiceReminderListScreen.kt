@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
+import com.davideccia.myvehicles.ui.rememberVehicleLabel
+import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
@@ -139,6 +142,7 @@ fun VehicleServiceReminderListScreen(
         },
         modifier = modifier
     ) { innerPadding ->
+        val shortVehicleLabelOf = rememberShortVehicleLabel()
         val refreshState = reminders.loadState.refresh
 
         Column(
@@ -153,8 +157,9 @@ fun VehicleServiceReminderListScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                val vehicleLabelOf = rememberVehicleLabel()
                 val selectedLabel = vehicleFilter
-                    ?.let { id -> vehicles.find { it.id == id }?.let { "${it.brand} ${it.model} (${it.plateNumber})" } }
+                    ?.let { id -> vehicles.find { it.id == id }?.let(vehicleLabelOf) }
                     ?: stringResource(R.string.reminder_filter_all_vehicles)
                 OutlinedTextField(
                     value = selectedLabel,
@@ -176,7 +181,7 @@ fun VehicleServiceReminderListScreen(
                     )
                     vehicles.forEach { v ->
                         DropdownMenuItem(
-                            text = { Text("${v.brand} ${v.model} (${v.plateNumber})") },
+                            text = { Text(vehicleLabelOf(v)) },
                             onClick = { onVehicleFilterChange(v.id); vehicleDropdownExpanded = false }
                         )
                     }
@@ -223,14 +228,14 @@ fun VehicleServiceReminderListScreen(
                             start = 16.dp,
                             end = 16.dp,
                             top = 16.dp,
-                            bottom = 88.dp
+                            bottom = FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(count = reminders.itemCount) { index ->
                             reminders[index]?.let { r ->
                                 val vehicle = vehicles.find { it.id == r.vehicleId }
-                                val vehicleName = vehicle?.let { "${it.brand} ${it.model}" } ?: r.vehicleId
+                                val vehicleName = vehicle?.let(shortVehicleLabelOf) ?: r.vehicleId
                                 val plate = vehicle?.plateNumber
                                 val serviceType = serviceTypes.find { it.id == r.vehicleServiceTypeId }
                                 val lastService = lastServiceByVehicleAndType
@@ -306,7 +311,7 @@ private fun ReminderItem(
                         imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -318,7 +323,7 @@ private fun ReminderItem(
                             modifier = Modifier.weight(1f)
                         )
                         if (isOverdue) {
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer,
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -326,7 +331,7 @@ private fun ReminderItem(
                             ) {
                                 Text(
                                     text = stringResource(R.string.reminder_overdue_badge),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                             }

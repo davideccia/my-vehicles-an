@@ -189,4 +189,31 @@
     <string name="error_backup_version_mismatch">Versione payload non compatibile con il server</string>
     <string name="error_backup_server">Errore server: %1$s</string>
     <string name="error_backup_empty_response">Risposta vuota dal server</string>
+    <!-- Accessibility -->
+    <string name="cd_clear_backup_url">Cancella URL</string>
+    <string name="cd_clear_api_key">Cancella API key</string>
+    <string name="backup_step_running">In corso</string>
+    <string name="backup_step_success">Completato</string>
+    <string name="backup_step_error">Non riuscito</string>
+    <string name="cd_tank_status">Livello serbatoio: %1$d%%</string>
+    <string name="cd_select_icon">Icona %1$s</string>
+    <string name="color_white">Bianco</string>
+    <string name="color_red">Rosso</string>
+    <string name="color_blue">Blu</string>
+    <string name="color_green">Verde</string>
+    <string name="color_yellow">Giallo</string>
+    <string name="color_brown">Marrone</string>
+    <string name="color_orange">Arancione</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_purple">Viola</string>
+    <!-- Unit and label formats: composed from resources so a locale can reorder or
+         change them, instead of being concatenated in Kotlin. -->
+    <string name="vehicle_label_with_plate">%1$s %2$s (%3$s)</string>
+    <string name="vehicle_label">%1$s %2$s</string>
+    <string name="vehicle_stat_value">: %1$s</string>
+    <string name="unit_km">%1$s km</string>
+    <string name="unit_cost_per_km">%1$s %2$s/km</string>
+    <string name="unit_distance_per_fuel">%1$s km/%2$s</string>
+    <string name="unit_fuel_per_100km">%1$s %2$s/100km</string>
+    <string name="unit_price_per_fuel">%1$s %2$s/%3$s</string>
 </resources>
