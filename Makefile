@@ -123,7 +123,7 @@ case "$$BUMP_CHOICE" in
     5|"") NEW_NAME="$$current_name" ;;
     *) error "Scelta non valida." ;;
 esac
-NEW_CODE=$$(echo "$$NEW_NAME" | tr -d '.')
+NEW_CODE=$$((current_code + 1))
 if [[ "$$NEW_NAME" != "$$current_name" || "$$NEW_CODE" != "$$current_code" ]]; then
     sed -i '' "s/versionCode = $$current_code/versionCode = $$NEW_CODE/" "$$BUILD_GRADLE"
     sed -i '' "s/versionName = \"$$current_name\"/versionName = \"$$NEW_NAME\"/" "$$BUILD_GRADLE"
