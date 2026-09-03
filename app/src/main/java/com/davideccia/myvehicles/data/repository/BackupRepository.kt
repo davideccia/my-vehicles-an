@@ -22,6 +22,7 @@ import com.davideccia.myvehicles.data.remote.DashboardStatsResponse
 import com.davideccia.myvehicles.data.remote.PingResponse
 import com.davideccia.myvehicles.data.remote.TableBackupRequest
 import com.davideccia.myvehicles.util.runCatchingCancellable
+import com.google.gson.FieldNamingPolicy
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
@@ -125,11 +126,12 @@ class BackupRepository(
     }
 
     private fun buildGson(): Gson = GsonBuilder()
+        .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
         .registerTypeAdapter(LocalDate::class.java, JsonSerializer<LocalDate> { src, _, _ ->
-            if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toString())
+            if (src == null) JsonNull.INSTANCE else JsonPrimitive(src.toEpochDay())
         })
         .registerTypeAdapter(LocalDate::class.java, JsonDeserializer<LocalDate> { json, _, _ ->
-            if (json.isJsonNull) null else LocalDate.parse(json.asString)
+            if (json.isJsonNull) null else LocalDate.ofEpochDay(json.asLong)
         })
         .create()
 
