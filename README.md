@@ -3,7 +3,7 @@
   <h1>My Vehicles AN</h1>
   <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.15.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
+  [![Version](https://img.shields.io/badge/version-1.16.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
   [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -154,18 +154,18 @@ In-depth technical documentation is available in English and Italian:
 
 | Layer           | Technology                                    | Version        |
 |-----------------|-----------------------------------------------|----------------|
-| Language        | Kotlin                                        | 2.4.0          |
-| UI              | Jetpack Compose                               | BOM 2026.06.01 |
+| Language        | Kotlin                                        | 2.4.10         |
+| UI              | Jetpack Compose                               | BOM 2026.08.00 |
 | Design system   | Material Design 3 + Adaptive Navigation Suite | —              |
 | Architecture    | MVVM + Repository                             | —              |
 | Database        | Room (SQLite)                                 | 2.8.4          |
 | Async           | Kotlin Coroutines + Flow                      | 1.10.2         |
-| Pagination      | Paging 3                                      | 3.5.0          |
+| Pagination      | Paging 3                                      | 3.5.1          |
 | Preferences     | DataStore Preferences                         | 1.2.1          |
 | Remote backup   | Retrofit + Gson                               | 3.0.0          |
-| Image loading   | Coil                                          | 3.5.0          |
-| Dynamic theming | Material Kolor                                | 2.0.0          |
-| Build tooling   | AGP / KSP                                     | 9.2.1 / 2.3.9  |
+| Image loading   | Coil                                          | 3.6.2          |
+| Dynamic theming | Material Kolor                                | 5.0.1          |
+| Build tooling   | AGP / KSP                                     | 9.4.0 / 2.3.11 |
 
 ## License
 
