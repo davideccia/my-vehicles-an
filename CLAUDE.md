@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) in this repo.
 
 ## Project Overview
 Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Compose.
-- **Min SDK**: 35 | **Target/Compile SDK**: 36
+- **Min SDK**: 35 | **Target SDK**: 36 | **Compile SDK**: 37
 - **Package**: `com.davideccia.myvehicles`
 - **Toolchain**: JDK 11, Android Studio Meerkat (2024.1) or newer
 - **Origin**: Codeberg (`codeberg.org/davideccia/my-vehicles-an`), not GitHub — avoid GitHub-specific tooling
