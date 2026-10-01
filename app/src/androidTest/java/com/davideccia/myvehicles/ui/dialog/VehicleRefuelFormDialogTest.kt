@@ -95,12 +95,13 @@ class VehicleRefuelFormDialogTest {
             }
         }
         composeTestRule.onNodeWithText("Unit price (€/L)").performTextInput("1.850")
-        composeTestRule.onNodeWithText("L").performTextInput("40.00")
+        composeTestRule.onNodeWithText("Total price (€)").performTextInput("74.00")
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Odometer (km)").performTextInput("10000")
         composeTestRule.onNodeWithText("Add").performClick()
         assertNotNull(confirmed)
         assert(confirmed!!.vehicleId == "v1")
+        assert(confirmed!!.liters == 40.0)
     }
 
     @Test

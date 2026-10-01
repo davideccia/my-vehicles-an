@@ -53,6 +53,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import kotlin.math.ceil
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +77,7 @@ fun VehicleRefuelFormDialog(
     var unitPriceStr by remember { mutableStateOf(refuel?.unitPrice?.let { formatDecimal(it, 3) } ?: "") }
     var litersStr by remember { mutableStateOf(refuel?.liters?.let { formatDecimal(it, 2) } ?: "") }
     var totalPriceStr by remember { mutableStateOf(refuel?.totalPrice?.let { formatDecimal(it, 2) } ?: "") }
-    var userEditedTotal by remember { mutableStateOf(false) }
+    var userEditedLiters by remember { mutableStateOf(false) }
 
     var tankStatusEnabled by remember { mutableStateOf(refuel?.tankStatus != null) }
     var tankStatusValue by remember { mutableStateOf(refuel?.tankStatus?.toFloat() ?: 50f) }
@@ -87,12 +88,13 @@ fun VehicleRefuelFormDialog(
 
     val fuelUnitLabel = vehicles.find { it.id == selectedVehicleId }?.fuelUnit?.physicalUnit() ?: FuelUnit.LITERS.physicalUnit()
 
-    LaunchedEffect(unitPriceStr, litersStr) {
-        if (!userEditedTotal) {
+    LaunchedEffect(unitPriceStr, totalPriceStr) {
+        if (!userEditedLiters) {
             val up = unitPriceStr.parseDecimal()
-            val lt = litersStr.parseDecimal()
-            if (up != null && lt != null) {
-                totalPriceStr = formatDecimal(up * lt, 2)
+            val tp = totalPriceStr.parseDecimal()
+            if (up != null && up != 0.0 && tp != null) {
+                val litersCeiled = ceil(tp / up * 100) / 100
+                litersStr = formatDecimal(litersCeiled, 2)
             }
         }
     }
@@ -177,11 +179,11 @@ fun VehicleRefuelFormDialog(
                 )
 
                 OutlinedTextField(
-                    value = litersStr,
-                    onValueChange = { litersStr = it },
-                    label = { Text(fuelUnitLabel) },
-                    isError = litersError,
-                    supportingText = if (litersError) {
+                    value = totalPriceStr,
+                    onValueChange = { totalPriceStr = it },
+                    label = { Text(stringResource(R.string.label_total_price)) },
+                    isError = totalPriceError,
+                    supportingText = if (totalPriceError) {
                         { Text(stringResource(R.string.error_required_field)) }
                     } else null,
                     singleLine = true,
@@ -190,11 +192,11 @@ fun VehicleRefuelFormDialog(
                 )
 
                 OutlinedTextField(
-                    value = totalPriceStr,
-                    onValueChange = { totalPriceStr = it; userEditedTotal = true },
-                    label = { Text(stringResource(R.string.label_total_price)) },
-                    isError = totalPriceError,
-                    supportingText = if (totalPriceError) {
+                    value = litersStr,
+                    onValueChange = { litersStr = it; userEditedLiters = true },
+                    label = { Text(fuelUnitLabel) },
+                    isError = litersError,
+                    supportingText = if (litersError) {
                         { Text(stringResource(R.string.error_required_field)) }
                     } else null,
                     singleLine = true,
@@ -213,6 +215,13 @@ fun VehicleRefuelFormDialog(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = placeStr,
+                    onValueChange = { placeStr = it },
+                    label = { Text(stringResource(R.string.label_place)) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -246,13 +255,6 @@ fun VehicleRefuelFormDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                OutlinedTextField(
-                    value = placeStr,
-                    onValueChange = { placeStr = it },
-                    label = { Text(stringResource(R.string.label_place)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         },
         confirmButton = {
