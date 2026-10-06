@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,23 +53,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
-import com.davideccia.myvehicles.ui.component.CardActionButton
-import com.davideccia.myvehicles.ui.component.deleteActionColors
+import com.davideccia.myvehicles.ui.component.ActionPillButton
+import com.davideccia.myvehicles.ui.component.ActionPillColors
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
 import com.davideccia.myvehicles.ui.dialog.labelRes
@@ -173,7 +175,7 @@ fun VehiclesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.nav_vehicles)) },
+                title = { Text(stringResource(R.string.nav_vehicles), modifier = Modifier.semantics { heading() }) },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -211,36 +213,21 @@ fun VehiclesScreen(
                 }
             }
             vehicles.itemCount == 0 -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_car),
-                        contentDescription = null,
-                        modifier = Modifier.size(72.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.vehicles_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                EmptyState(
+                    icon = painterResource(R.drawable.ic_car),
+                    message = stringResource(R.string.vehicles_empty),
+                    modifier = Modifier.padding(innerPadding)
+                )
             }
             else -> {
                 LazyColumn(
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = innerPadding.calculateTopPadding() + 16.dp,
-                        bottom = innerPadding.calculateBottomPadding() + FabListBottomPadding
+                        start = Defaults.ContentPadding,
+                        end = Defaults.ContentPadding,
+                        top = innerPadding.calculateTopPadding() + Defaults.ContentPadding,
+                        bottom = innerPadding.calculateBottomPadding() + Defaults.FabListBottomPadding
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                 ) {
                     items(count = vehicles.itemCount, key = vehicles.itemKey { it.id }) { index ->
                         vehicles[index]?.let { v ->
@@ -260,7 +247,7 @@ fun VehiclesScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(8.dp),
+                                    .padding(Defaults.ContentPaddingSmall),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator()
@@ -285,18 +272,18 @@ private fun VehicleItem(
 ) {
     val accent = rememberVehicleColor(vehicle.color)
     val onAccent = contentColorForVehicleColor(accent)
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(Defaults.AccentStripeWidth)
                     .fillMaxHeight()
                     .background(accent)
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -314,11 +301,11 @@ private fun VehicleItem(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
                     OdometerChip(odometer = odometer, accent = accent, onAccent = onAccent)
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Spacer(modifier = Modifier.height(Defaults.ContentPadding))
+                Row(horizontalArrangement = Arrangement.spacedBy(Defaults.StatGroupSpacing)) {
                     VehicleStat(
                         icon = R.drawable.ic_gas_station,
                         label = stringResource(R.string.settings_backup_stats_label_refuels),
@@ -334,35 +321,35 @@ private fun VehicleItem(
                         onAccent = onAccent
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                // Attachments alone on the first row, full width.
+                ActionPillButton(
+                    icon = Icons.Default.AttachFile,
+                    contentDescription = stringResource(R.string.cd_add_attachment),
+                    onClick = onAttachments,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                 ) {
-                    CardActionButton(
-                        icon = Icons.Default.AttachFile,
-                        contentDescription = stringResource(R.string.cd_add_attachment),
-                        onClick = onAttachments,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CardActionButton(
+                    ActionPillButton(
                         icon = Icons.Default.Edit,
                         contentDescription = stringResource(R.string.cd_edit_vehicle),
                         onClick = onEdit,
                         modifier = Modifier.weight(1f)
                     )
+                    ActionPillButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_vehicle),
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f),
+                        colors = ActionPillColors.destructive()
+                    )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                // Last of an odd number of actions: alone on its row, so it takes the whole width.
-                CardActionButton(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.cd_delete_vehicle),
-                    onClick = onDelete,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = deleteActionColors()
-                )
             }
         }
     }
@@ -375,16 +362,16 @@ private fun OdometerChip(odometer: Long?, accent: Color, onAccent: Color) {
         modifier = Modifier
             .clip(MaterialTheme.shapes.small)
             .background(accent)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = Defaults.ContentPaddingSmall, vertical = Defaults.BadgePaddingVertical),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_car),
             contentDescription = stringResource(R.string.reminder_odometer_current),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(Defaults.OdometerIconSize),
             tint = onAccent
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
         Text(
             text = odometer?.let { stringResource(R.string.reports_services_last_odometer, it) } ?: "—",
             style = MaterialTheme.typography.labelLarge,
@@ -407,16 +394,16 @@ private fun VehicleStat(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.small)
                 .background(accent)
-                .padding(6.dp)
+                .padding(Defaults.StatIconPadding)
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = label,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(Defaults.StatIconSize),
                 tint = onAccent
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
         Text(
             text = stringResource(R.string.vehicle_stat_value, value),
             style = MaterialTheme.typography.bodyMedium,
@@ -431,8 +418,8 @@ private fun VehicleStat(
 private fun VehicleItemPreview() {
     MyVehiclesTheme {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
         ) {
             val panda = Vehicle(
                 id = "1",

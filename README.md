@@ -54,7 +54,7 @@
 
 - Language: system default, Italian, or English — applied at runtime without a restart
 - Theme: Material You dynamic color seeded from the device wallpaper, or one of 7 predefined colors
-- Date format and currency symbol configurable per user
+- Fixed formats: prices in €, dates as dd/MM/yyyy
 - Backup and restore all data via a self-hosted agent over HTTP(S), authenticated with an API key, with a remote dashboard showing record counts
 
 ## Getting Started

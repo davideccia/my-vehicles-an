@@ -2,32 +2,35 @@ package com.davideccia.myvehicles.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import com.materialkolor.dynamicColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import com.materialkolor.dynamicColorScheme
 
+/** Brand accent: the single seed every color role derives from. Blue end of the brand gradient. */
+val BrandSeed = Color(0xFF1E5AA8)
+
+private val AppThemeTraits = ThemeTraits(monochrome = false, colorAccents = true, outlines = true)
+
+/**
+ * App theme root. The palette is derived from [BrandSeed] via material-kolor; the user only
+ * chooses light or dark.
+ *
+ * @param darkTheme dark mode; follows the system by default.
+ */
 @Composable
 fun MyVehiclesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    colorSeed: Int? = null,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val colorScheme = if (colorSeed != null) {
-        dynamicColorScheme(seedColor = Color(colorSeed), isDark = darkTheme, isAmoled = false)
-    } else {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    }
+    val colorScheme = dynamicColorScheme(seedColor = BrandSeed, isDark = darkTheme, isAmoled = false)
 
     // Typography and shapes are intentionally left at the Material 3 defaults; the app
     // renders the stock type scale and corner sizes, so passing them explicitly would
     // only be noise. Call sites read them back through MaterialTheme.typography/shapes.
     CompositionLocalProvider(
-        LocalSemanticColors provides rememberSemanticColors(colorScheme, darkTheme)
+        LocalSemanticColors provides rememberSemanticColors(colorScheme, darkTheme),
+        LocalThemeTraits provides AppThemeTraits,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

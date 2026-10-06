@@ -5,6 +5,7 @@ import com.davideccia.myvehicles.R
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.data.ThemeMode
 import com.davideccia.myvehicles.data.preferences.AppSettingsDataStore
 import com.davideccia.myvehicles.data.local.AppDatabase
 import com.davideccia.myvehicles.data.remote.DashboardStatsData
@@ -111,9 +112,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val dashboardStatsState: StateFlow<DashboardStatsState> = _dashboardStatsState.asStateFlow()
 
     fun setLocale(tag: String) { viewModelScope.launch { dataStore.setLocale(tag) } }
-    fun setColorSeed(seed: Int?) { viewModelScope.launch { dataStore.setColorSeed(seed) } }
-    fun setDateFormat(format: String) { viewModelScope.launch { dataStore.setDateFormat(format) } }
-    fun setCurrency(currency: String) { viewModelScope.launch { dataStore.setCurrency(currency) } }
+    fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { dataStore.setThemeMode(mode) } }
 
     fun setBackupAgentUrl(url: String) {
         _pingState.value = PingState.Idle

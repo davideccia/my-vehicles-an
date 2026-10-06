@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +31,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,24 +50,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.ui.FabListBottomPadding
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
-import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
+import com.davideccia.myvehicles.ui.component.iconVectorForKey
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
+import com.davideccia.myvehicles.ui.component.ActionPillButton
+import com.davideccia.myvehicles.ui.component.ActionPillColors
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.StatusBadge
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
+import com.davideccia.myvehicles.ui.theme.SemanticTone
+import com.davideccia.myvehicles.ui.theme.accent
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,7 +83,6 @@ fun VehicleServiceReminderListScreen(
     reminders: LazyPagingItems<VehicleServiceReminder>,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
-    settings: AppSettings,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
     lastServiceByVehicleAndType: List<ServiceTypeLastService>,
@@ -124,7 +129,7 @@ fun VehicleServiceReminderListScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.nav_service_reminders)) },
+                title = { Text(stringResource(R.string.nav_service_reminders), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -155,7 +160,7 @@ fun VehicleServiceReminderListScreen(
                 onExpandedChange = { vehicleDropdownExpanded = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPaddingSmall)
             ) {
                 val vehicleLabelOf = rememberVehicleLabel()
                 val selectedLabel = vehicleFilter
@@ -203,34 +208,20 @@ fun VehicleServiceReminderListScreen(
                     }
                 }
                 reminders.itemCount == 0 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_wrench_clock),
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.service_reminders_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyState(
+                        icon = painterResource(R.drawable.ic_wrench_clock),
+                        message = stringResource(R.string.service_reminders_empty)
+                    )
                 }
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 16.dp,
-                            bottom = FabListBottomPadding
+                            start = Defaults.ContentPadding,
+                            end = Defaults.ContentPadding,
+                            top = Defaults.ContentPadding,
+                            bottom = Defaults.FabListBottomPadding
                         ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                     ) {
                         items(count = reminders.itemCount) { index ->
                             reminders[index]?.let { r ->
@@ -251,7 +242,6 @@ fun VehicleServiceReminderListScreen(
                                     plate = plate,
                                     serviceType = serviceType,
                                     lastService = lastService,
-                                    settings = settings,
                                     isOverdue = prog.isOverdue,
                                     onEdit = { reminderToEdit = r },
                                     onDelete = { reminderToDelete = r }
@@ -261,7 +251,7 @@ fun VehicleServiceReminderListScreen(
                         if (reminders.loadState.append is LoadState.Loading) {
                             item {
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center
                                 ) { CircularProgressIndicator() }
                             }
@@ -281,85 +271,105 @@ private fun ReminderItem(
     plate: String?,
     serviceType: VehicleServiceType?,
     lastService: ServiceTypeLastService?,
-    settings: AppSettings,
     isOverdue: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        accent = if (isOverdue) SemanticTone.Error.accent else null,
+    ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(Defaults.AccentStripeWidth)
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(Defaults.PillHeight)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(Defaults.IconSize)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = serviceType?.label ?: vehicleName,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f)
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        if (isOverdue) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                shape = MaterialTheme.shapes.small,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.reminder_overdue_badge),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = buildString {
-                            append(vehicleName)
-                            plate?.let { append(" ($it)") }
-                            append(" · ")
-                            append(stringResource(R.string.reminder_every_km, reminder.every))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (lastService?.lastDate != null) {
                         Text(
-                            text = "${stringResource(R.string.reminder_last_service_prefix)} ${settings.formatDate(lastService.lastDate)}",
+                            text = buildString {
+                                append(vehicleName)
+                                plate?.let { append(" ($it)") }
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service_reminder))
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.reminder_every_km, reminder.every),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (lastService?.lastDate != null) {
+                            Text(
+                                text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (isOverdue) {
+                        StatusBadge(
+                            text = stringResource(R.string.reminder_overdue_badge),
+                            tone = SemanticTone.Error
+                        )
+                    }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service_reminder))
+                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
+                ) {
+                    ActionPillButton(
+                        icon = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.cd_edit_service_reminder),
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Only two actions here, so both fit the first grid row.
+                    ActionPillButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_service_reminder),
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f),
+                        colors = ActionPillColors.destructive()
+                    )
                 }
             }
         }

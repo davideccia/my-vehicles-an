@@ -6,13 +6,13 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,17 +30,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
+import com.davideccia.myvehicles.ui.component.SectionTitle
+import com.davideccia.myvehicles.ui.component.SettingsGroup
 import com.davideccia.myvehicles.ui.component.StatusStepUi
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.RestoreConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.SeedConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.StepProgressDialog
 import com.davideccia.myvehicles.ui.section.BackupSection
-import com.davideccia.myvehicles.ui.section.ColorSeedSection
+import com.davideccia.myvehicles.data.ThemeMode
+import com.davideccia.myvehicles.ui.component.SegmentedTabs
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
@@ -78,17 +81,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val localeOptions = listOf("it" to "Italiano", "en" to "English")
     val selectedLocaleName = localeOptions.firstOrNull { it.first == settings.locale }?.second
         ?: localeOptions.first().second
-
-    val dateFormatOptions = listOf(
-        "d/m/Y" to stringResource(R.string.settings_date_format_dmy),
-        "Y-m-d" to stringResource(R.string.settings_date_format_ymd),
-    )
-    val selectedDateFormatName = dateFormatOptions.firstOrNull { it.first == settings.dateFormat }?.second
-        ?: dateFormatOptions.first().second
-
-    val currencyOptions = listOf("EUR" to "€ (EUR)", "USD" to "$ (USD)")
-    val selectedCurrencyName = currencyOptions.firstOrNull { it.first == settings.currency }?.second
-        ?: currencyOptions.first().second
 
     if (showSeedDialog) {
         SeedConfirmDialog(
@@ -195,46 +187,28 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
         ) {
-            Text(stringResource(R.string.settings_language_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedLocaleName,
-                options = localeOptions,
-                onSelected = settingsViewModel::setLocale,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SettingsGroup(title = stringResource(R.string.settings_language_section)) {
+                LabeledDropdown(
+                    selectedLabel = selectedLocaleName,
+                    options = localeOptions,
+                    onSelected = settingsViewModel::setLocale,
+                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                )
+            }
 
-            HorizontalDivider()
-
-            Text(stringResource(R.string.settings_date_format_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedDateFormatName,
-                options = dateFormatOptions,
-                onSelected = settingsViewModel::setDateFormat,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            HorizontalDivider()
-
-            Text(stringResource(R.string.settings_currency_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedCurrencyName,
-                options = currencyOptions,
-                onSelected = settingsViewModel::setCurrency,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            HorizontalDivider()
-
-            Text(stringResource(R.string.settings_color_section), style = MaterialTheme.typography.titleMedium)
-            ColorSeedSection(
-                colorSeed = settings.colorSeed,
-                onColorSeedSelected = settingsViewModel::setColorSeed,
-            )
-
-            HorizontalDivider()
+            SettingsGroup(title = stringResource(R.string.settings_theme_section)) {
+                val themeLabels = ThemeMode.entries.associateWith { stringResource(it.labelRes()) }
+                SegmentedTabs(
+                    options = ThemeMode.entries,
+                    selected = settings.themeMode,
+                    onSelect = settingsViewModel::setThemeMode,
+                    label = { themeLabels.getValue(it) },
+                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                )
+            }
 
             BackupSection(
                 urlInput = backupUrlInput,
@@ -277,4 +251,11 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
             )
         }
     }
+}
+
+@StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_mode_system
+    ThemeMode.LIGHT -> R.string.theme_mode_light
+    ThemeMode.DARK -> R.string.theme_mode_dark
 }

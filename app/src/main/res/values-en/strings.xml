@@ -77,12 +77,10 @@
     <string name="cd_back">Back</string>
     <string name="nav_settings">Settings</string>
     <string name="settings_language_section">Language</string>
-    <string name="settings_color_section">Interface color</string>
-    <string name="settings_color_device">Device theme</string>
-    <string name="settings_date_format_section">Date format</string>
-    <string name="settings_date_format_dmy">dd/mm/yyyy (e.g. 27/04/2026)</string>
-    <string name="settings_date_format_ymd">yyyy-mm-dd (e.g. 2026-04-27)</string>
-    <string name="settings_currency_section">Currency</string>
+    <string name="settings_theme_section">Theme</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
     <string name="fuel_unit_liters">Liters (L)</string>
     <string name="label_fuel_unit">Fuel unit</string>
     <string name="settings_fuel_unit_section">Fuel unit</string>

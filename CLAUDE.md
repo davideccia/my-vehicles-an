@@ -57,15 +57,15 @@ app/src/main/java/com/davideccia/myvehicles/
 │   ├── reports/                    # data classes returned by report SQL queries
 │   ├── repository/                 # one repository per concern (9 files, including BackupRepository, AttachmentRepository)
 │   └── preferences/
-│       └── AppSettingsDataStore.kt # DataStore-based settings (locale, color seed, backup URL, ...)
+│       └── AppSettingsDataStore.kt # DataStore-based settings (locale, theme mode, backup URL, ...)
 └── ui/
     ├── screen/                     # top-level Compose screens
     ├── dialog/                     # add/edit/delete modal dialogs
-    ├── component/                  # reusable Composables (TankStatusBar, ReportCard, ...)
-    ├── section/                    # sub-blocks of SettingsScreen (BackupSection, ColorSeedSection)
+    ├── component/                  # reusable Composables: Morphe vocabulary (SurfaceCard, SectionCard, SettingsItem, AppDialog, AppDialogActions, AppBottomSheet, Notice, StatusBadge, SegmentedTabs, ActionPillButton, EmptyState, InfoStatBox, ColorDot) + TankStatusBar, ReportCard, ...
+    ├── section/                    # sub-blocks of SettingsScreen (BackupSection)
     ├── report/                     # report-specific Composables
     ├── viewmodel/                  # AndroidViewModels; instantiated at app level in MainActivity
-    └── theme/                      # Material 3 theme, PredefinedColors, material-kolor dynamic theming
+    └── theme/                      # Material 3 theme + Morphe tokens (Defaults, ThemeTraits, SemanticTone, GlassButtonDefaults, CardBorder, LocalAccent, pressScale), PredefinedColors, material-kolor
 ```
 
 ### Navigation
@@ -96,7 +96,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - Screens receive callbacks (`onAdd`, `onEdit`, `onDelete`); ⊥ call ViewModels directly.
 
 ### Settings
-`AppSettingsDataStore` persists: locale, `colorSeed` (M3 dynamic color), date format, currency symbol, `backupAgentUrl`. Locale switching via `LocaleManager` (API 34+).
+`AppSettingsDataStore` persists: locale, `themeMode` (system/light/dark; palette comes from fixed `BrandSeed`), `backupAgentUrl`; currency (always €) and date format (always `d/m/Y`) are fixed in `util/Formatters.kt`. Locale switching via `LocaleManager` (API 34+).
 
 ## Key Files
 - `app/build.gradle.kts` — module config; BuildConfig enabled (used for `VERSION_NAME` in backup).
@@ -111,5 +111,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - Jetpack Compose BOM 2025.12.00, Material 3, `NavigationSuiteScaffold`
 - Room 2.7.1, Paging 3, DataStore Preferences 1.1.1
 - Retrofit 2.11.0 + Gson for remote backup API
-- material-kolor 2.0.0 for seed-based dynamic theming
+- material-kolor 5.0.1 for seed-based theming (fixed `BrandSeed`)
 - Coroutines 1.9.0
+## Design system
+Morphe-based (see `.claude/skills/morphe-design-system/SKILL.md`). Rules: no raw `.dp`/`Color(0x`/`tween(` literals outside `ui/theme/` — add a token to `Defaults` instead; new dialogs use `AppDialog` + `AppDialogActions`; colors via `MaterialTheme.colorScheme`/`SemanticTone`; reuse the components in `ui/component/` before creating new ones.

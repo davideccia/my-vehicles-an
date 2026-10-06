@@ -2,28 +2,19 @@ package com.davideccia.myvehicles.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -33,19 +24,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
+import com.davideccia.myvehicles.ui.component.AppDialog
+import com.davideccia.myvehicles.ui.component.AppDialogAction
+import com.davideccia.myvehicles.ui.component.AppDialogActions
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
+import com.davideccia.myvehicles.ui.component.ToggleRow
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import com.davideccia.myvehicles.util.formatDecimal
 import com.davideccia.myvehicles.util.parseDecimal
@@ -60,7 +53,6 @@ import kotlin.math.ceil
 fun VehicleRefuelFormDialog(
     refuel: VehicleRefuel?,
     vehicles: List<Vehicle>,
-    settings: AppSettings,
     odometerTooLowError: Long? = null,
     onConfirm: (VehicleRefuel) -> Unit,
     onDismiss: () -> Unit
@@ -130,15 +122,34 @@ fun VehicleRefuelFormDialog(
     }
 
     val vehicleLabelOf = rememberVehicleLabel()
-    AlertDialog(
+    val submit = fun() {
+        submitAttempted = true
+        if (selectedVehicleId.isBlank()) return
+        val up = unitPriceStr.parseDecimal() ?: return
+        val lt = litersStr.parseDecimal() ?: return
+        val tp = totalPriceStr.parseDecimal() ?: return
+        val odometer = odometerStr.toLongOrNull() ?: return
+        onConfirm(
+            VehicleRefuel(
+                id = refuel?.id ?: UUID.randomUUID().toString(),
+                vehicleId = selectedVehicleId,
+                date = selectedDate,
+                unitPrice = up,
+                liters = lt,
+                totalPrice = tp,
+                tankStatus = if (tankStatusEnabled) tankStatusValue.toInt() else null,
+                place = placeStr.trim().ifBlank { null },
+                odometer = odometer
+            )
+        )
+    }
+
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(if (isEditing) R.string.action_edit_refuel else R.string.action_add_refuel))
-        },
-        text = {
+        title = stringResource(if (isEditing) R.string.action_edit_refuel else R.string.action_add_refuel),
+        content = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 LabeledDropdown(
                     selectedLabel = vehicles.find { it.id == selectedVehicleId }
@@ -153,7 +164,7 @@ fun VehicleRefuelFormDialog(
                 )
 
                 OutlinedTextField(
-                    value = settings.formatDate(selectedDate),
+                    value = selectedDate.formatDate(),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.label_date)) },
@@ -224,25 +235,16 @@ fun VehicleRefuelFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.label_tank_status),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = tankStatusEnabled,
-                        onCheckedChange = { tankStatusEnabled = it }
-                    )
-                }
+                ToggleRow(
+                    label = stringResource(R.string.label_tank_status),
+                    checked = tankStatusEnabled,
+                    onCheckedChange = { tankStatusEnabled = it },
+                )
                 if (tankStatusEnabled) {
                     Text(
                         text = "${stringResource(R.string.label_tank_status)}: ${tankStatusValue.toInt()}%",
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = Defaults.GridSpacing)
                     )
                     Slider(
                         value = tankStatusValue,
@@ -257,37 +259,14 @@ fun VehicleRefuelFormDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    submitAttempted = true
-                    if (selectedVehicleId.isBlank()) return@TextButton
-                    val up = unitPriceStr.parseDecimal() ?: return@TextButton
-                    val lt = litersStr.parseDecimal() ?: return@TextButton
-                    val tp = totalPriceStr.parseDecimal() ?: return@TextButton
-                    val odometer = odometerStr.toLongOrNull() ?: return@TextButton
-                    onConfirm(
-                        VehicleRefuel(
-                            id = refuel?.id ?: UUID.randomUUID().toString(),
-                            vehicleId = selectedVehicleId,
-                            date = selectedDate,
-                            unitPrice = up,
-                            liters = lt,
-                            totalPrice = tp,
-                            tankStatus = if (tankStatusEnabled) tankStatusValue.toInt() else null,
-                            place = placeStr.trim().ifBlank { null },
-                            odometer = odometer
-                        )
-                    )
-                }
-            ) {
-                Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add))
-            }
+        footer = {
+            AppDialogActions(
+                primary = AppDialogAction(
+                    stringResource(if (isEditing) R.string.action_save else R.string.action_add),
+                    submit,
+                ),
+                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
     )
 }

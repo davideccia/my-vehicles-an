@@ -16,8 +16,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.theme.Defaults
 
 @Composable
 fun TankStatusBar(tankStatus: Int, modifier: Modifier = Modifier) {
@@ -26,12 +26,12 @@ fun TankStatusBar(tankStatus: Int, modifier: Modifier = Modifier) {
         // Kept as a hand-drawn 4-segment gauge on purpose: LinearProgressIndicator cannot
         // render quarters. That makes the semantics our job rather than the component's.
         modifier = modifier
-            .height(16.dp)
+            .height(Defaults.GaugeHeight)
             .semantics {
                 contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(tankStatus / 100f, 0f..1f)
             },
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Defaults.SpacingSmall)
     ) {
         for (i in 0 until 4) {
             val blockStart = i * 25

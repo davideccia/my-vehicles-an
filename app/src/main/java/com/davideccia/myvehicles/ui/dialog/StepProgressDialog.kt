@@ -2,16 +2,16 @@ package com.davideccia.myvehicles.ui.dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.component.AppDialog
+import com.davideccia.myvehicles.ui.component.AppDialogAction
+import com.davideccia.myvehicles.ui.component.AppDialogActions
 import com.davideccia.myvehicles.ui.component.StatusStepRow
 import com.davideccia.myvehicles.ui.component.StatusStepUi
+import com.davideccia.myvehicles.ui.theme.Defaults
 
 @Composable
 fun StepProgressDialog(
@@ -20,19 +20,19 @@ fun StepProgressDialog(
     isFinished: Boolean,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = {},
+        title = title,
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)) {
                 steps.forEach { step -> StatusStepRow(step) }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss, enabled = isFinished) {
-                Text(stringResource(R.string.action_ok))
-            }
+        footer = {
+            AppDialogActions(
+                primary = AppDialogAction(stringResource(R.string.action_ok), onDismiss, enabled = isFinished),
+            )
         },
     )
 }

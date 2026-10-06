@@ -9,7 +9,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
@@ -52,7 +51,6 @@ class VehicleRefuelFormDialogTest {
                 VehicleRefuelFormDialog(
                     refuel = null,
                     vehicles = listOf(vehicle),
-                    settings = AppSettings(),
                     onConfirm = {},
                     onDismiss = {}
                 )
@@ -69,7 +67,6 @@ class VehicleRefuelFormDialogTest {
                 VehicleRefuelFormDialog(
                     refuel = existingRefuel,
                     vehicles = listOf(vehicle),
-                    settings = AppSettings(),
                     onConfirm = {},
                     onDismiss = {}
                 )
@@ -88,7 +85,6 @@ class VehicleRefuelFormDialogTest {
                 VehicleRefuelFormDialog(
                     refuel = null,
                     vehicles = listOf(vehicle),
-                    settings = AppSettings(),
                     onConfirm = { confirmed = it },
                     onDismiss = {}
                 )
@@ -112,7 +108,6 @@ class VehicleRefuelFormDialogTest {
                 VehicleRefuelFormDialog(
                     refuel = null,
                     vehicles = listOf(vehicle),
-                    settings = AppSettings(),
                     onConfirm = {},
                     onDismiss = { dismissed = true }
                 )

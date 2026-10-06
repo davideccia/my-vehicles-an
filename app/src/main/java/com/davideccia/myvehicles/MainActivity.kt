@@ -9,6 +9,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.davideccia.myvehicles.data.ThemeMode
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -29,6 +36,7 @@ import com.davideccia.myvehicles.ui.screen.SettingsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleRefuelsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleServicesScreen
 import com.davideccia.myvehicles.ui.screen.VehiclesScreen
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.ReportsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
@@ -82,7 +90,13 @@ fun MyVehiclesApp(
         }
     }
 
-    MyVehiclesTheme(colorSeed = settings.colorSeed) {
+    val darkTheme = when (settings.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    MyVehiclesTheme(darkTheme = darkTheme) {
         var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }
         val vehicles = vehicleViewModel.vehicles.collectAsLazyPagingItems()
         val allVehicles by vehicleViewModel.allVehicles.collectAsState()
@@ -119,7 +133,15 @@ fun MyVehiclesApp(
                 }
             }
         ) {
-            when (currentDestination) {
+            AnimatedContent(
+                targetState = currentDestination,
+                transitionSpec = {
+                    val spec = tween<Float>(Defaults.ScreenEnterDuration, easing = Defaults.ScreenEnterEasing)
+                    fadeIn(spec) togetherWith fadeOut(spec)
+                },
+                label = "destinationContent"
+            ) { destination ->
+            when (destination) {
                 AppDestinations.VEHICLES -> VehiclesScreen(
                     vehicles = vehicles,
                     onAddVehicle = vehicleViewModel::addVehicle,
@@ -137,7 +159,6 @@ fun MyVehiclesApp(
                 AppDestinations.REFUELS -> VehicleRefuelsScreen(
                     refuels = refuels,
                     vehicles = allVehicles,
-                    settings = settings,
                     vehicleFilter = refuelVehicleFilter,
                     onVehicleFilterChange = refuelViewModel::setVehicleFilter,
                     addRefuelResult = refuelViewModel.addRefuelResult,
@@ -149,7 +170,6 @@ fun MyVehiclesApp(
                     services = services,
                     vehicles = allVehicles,
                     serviceTypes = serviceTypes,
-                    settings = settings,
                     addServiceResult = serviceViewModel.addServiceResult,
                     onAddService = serviceViewModel::addService,
                     onEditService = serviceViewModel::editService,
@@ -173,7 +193,6 @@ fun MyVehiclesApp(
                     state = reportsState,
                     vehicles = reportsVehicles,
                     serviceTypes = reportsServiceTypes,
-                    settings = settings,
                     reminders = reminders,
                     maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
                     maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
@@ -186,6 +205,7 @@ fun MyVehiclesApp(
                     onMonthSelected = reportsViewModel::setMonthFilter,
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
+            }
             }
         }
     }

@@ -16,10 +16,6 @@ val PREDEFINED_COLOR_HEX_LIST: List<String> = listOf(
     "#800080",
 )
 
-val PREDEFINED_COLOR_INT_LIST: List<Int> = PREDEFINED_COLOR_HEX_LIST.map {
-    android.graphics.Color.parseColor(it)
-}
-
 /**
  * Screen-reader names for [PREDEFINED_COLOR_HEX_LIST], same order. Without these every swatch
  * in the two colour pickers announces identically and the control is unusable with TalkBack.
