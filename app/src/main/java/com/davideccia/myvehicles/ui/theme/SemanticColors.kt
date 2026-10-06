@@ -14,9 +14,8 @@ import com.materialkolor.palettes.TonalPalette
 /**
  * Colour roles Material 3 does not define but the app needs (Success and Warning).
  *
- * Success has to read as success. The rest of the scheme is always dynamic here — either the
- * system wallpaper palette or a user-picked material-kolor seed — so borrowing `tertiary`
- * would mean "backup succeeded" could render red under the wrong seed, right next to the
+ * Success has to read as success. The rest of the scheme derives from the brand seed, so
+ * borrowing `tertiary` would mean "backup succeeded" could render red under the wrong seed, right next to the
  * `error` role it has to be told apart from. Material 3 keeps `error` outside dynamic colour
  * for that reason; the same argument applies to success.
  *

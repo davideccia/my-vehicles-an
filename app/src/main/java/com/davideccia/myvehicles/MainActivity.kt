@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.davideccia.myvehicles.data.ThemeMode
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -88,7 +90,13 @@ fun MyVehiclesApp(
         }
     }
 
-    MyVehiclesTheme(colorSeed = settings.colorSeed) {
+    val darkTheme = when (settings.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    MyVehiclesTheme(darkTheme = darkTheme) {
         var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.VEHICLES) }
         val vehicles = vehicleViewModel.vehicles.collectAsLazyPagingItems()
         val allVehicles by vehicleViewModel.allVehicles.collectAsState()
@@ -151,7 +159,6 @@ fun MyVehiclesApp(
                 AppDestinations.REFUELS -> VehicleRefuelsScreen(
                     refuels = refuels,
                     vehicles = allVehicles,
-                    settings = settings,
                     vehicleFilter = refuelVehicleFilter,
                     onVehicleFilterChange = refuelViewModel::setVehicleFilter,
                     addRefuelResult = refuelViewModel.addRefuelResult,
@@ -163,7 +170,6 @@ fun MyVehiclesApp(
                     services = services,
                     vehicles = allVehicles,
                     serviceTypes = serviceTypes,
-                    settings = settings,
                     addServiceResult = serviceViewModel.addServiceResult,
                     onAddService = serviceViewModel::addService,
                     onEditService = serviceViewModel::editService,
@@ -187,7 +193,6 @@ fun MyVehiclesApp(
                     state = reportsState,
                     vehicles = reportsVehicles,
                     serviceTypes = reportsServiceTypes,
-                    settings = settings,
                     reminders = reminders,
                     maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
                     maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,

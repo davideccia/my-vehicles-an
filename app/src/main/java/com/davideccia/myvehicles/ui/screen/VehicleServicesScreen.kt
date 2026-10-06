@@ -55,9 +55,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
+import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
@@ -65,8 +66,6 @@ import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.currencySymbol
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.ActionPillButton
 import com.davideccia.myvehicles.ui.component.ActionPillColors
 import com.davideccia.myvehicles.ui.component.EmptyState
@@ -84,7 +83,6 @@ fun VehicleServicesScreen(
     services: LazyPagingItems<VehicleService>,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
-    settings: AppSettings,
     addServiceResult: SharedFlow<SaveRecordResult>,
     onAddService: (VehicleService) -> Unit,
     onEditService: (VehicleService) -> Unit,
@@ -162,7 +160,6 @@ fun VehicleServicesScreen(
             reminders = reminders,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
-            settings = settings,
             maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
             maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
             lastServiceByVehicleAndType = lastServiceByVehicleAndType,
@@ -182,7 +179,6 @@ fun VehicleServicesScreen(
             service = null,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
-            settings = settings,
             odometerTooLowError = addOdometerError,
             onConfirm = { s ->
                 addOdometerError = null
@@ -200,7 +196,6 @@ fun VehicleServicesScreen(
             service = s,
             vehicles = vehicles,
             serviceTypes = serviceTypes,
-            settings = settings,
             onConfirm = { updated -> onEditService(updated); serviceToEdit = null },
             onDismiss = { serviceToEdit = null }
         )
@@ -348,7 +343,6 @@ fun VehicleServicesScreen(
                                     vehicleName = vehicleName,
                                     vehicleColor = vehicleColor,
                                     serviceType = serviceType,
-                                    settings = settings,
                                     onEdit = { serviceToEdit = s },
                                     onDelete = { serviceToDelete = s },
                                     onAttachments = { serviceForAttachmentsId = s.id }
@@ -378,7 +372,6 @@ private fun ServiceItem(
     vehicleName: String,
     vehicleColor: String,
     serviceType: VehicleServiceType?,
-    settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAttachments: () -> Unit
@@ -406,7 +399,7 @@ private fun ServiceItem(
                 )
                 Text(
                     text = buildString {
-                        append("${settings.formatDate(service.date)} · ${settings.currencySymbol()}${"%.2f".format(service.amount)}")
+                        append("${service.date.formatDate()} · ${CURRENCY_SYMBOL}${"%.2f".format(service.amount)}")
                         service.place?.let { append(" · $it") }
                     },
                     style = MaterialTheme.typography.bodySmall,

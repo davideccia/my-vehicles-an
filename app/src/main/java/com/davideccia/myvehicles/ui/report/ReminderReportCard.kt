@@ -28,13 +28,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.util.formatDate
+import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.currencySymbol
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
 import com.davideccia.myvehicles.ui.component.Notice
 import com.davideccia.myvehicles.ui.component.StatusBadge
@@ -94,7 +93,6 @@ internal fun ReminderReportCard(
     plate: String?,
     serviceType: VehicleServiceType?,
     lastService: ServiceTypeLastService?,
-    settings: AppSettings,
     currentOdometer: Long,
     lastServiceOdometer: Long,
     recommendedOdometer: Long,
@@ -174,8 +172,8 @@ internal fun ReminderReportCard(
                     val lastInfo = buildString {
                         append(stringResource(R.string.reminder_last_service_prefix))
                         append(" ")
-                        append(settings.formatDate(lastService.lastDate))
-                        lastService.lastAmount?.let { append(" · ${settings.currencySymbol()}${"%.2f".format(it)}") }
+                        append(lastService.lastDate.formatDate())
+                        lastService.lastAmount?.let { append(" · ${CURRENCY_SYMBOL}${"%.2f".format(it)}") }
                     }
                     Text(
                         text = lastInfo,

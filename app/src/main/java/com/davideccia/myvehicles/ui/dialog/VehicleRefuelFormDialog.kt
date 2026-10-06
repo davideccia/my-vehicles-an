@@ -28,16 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.ui.component.AppDialog
 import com.davideccia.myvehicles.ui.component.AppDialogAction
 import com.davideccia.myvehicles.ui.component.AppDialogActions
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import com.davideccia.myvehicles.ui.component.ToggleRow
 import com.davideccia.myvehicles.ui.component.TankStatusBar
@@ -54,7 +53,6 @@ import kotlin.math.ceil
 fun VehicleRefuelFormDialog(
     refuel: VehicleRefuel?,
     vehicles: List<Vehicle>,
-    settings: AppSettings,
     odometerTooLowError: Long? = null,
     onConfirm: (VehicleRefuel) -> Unit,
     onDismiss: () -> Unit
@@ -166,7 +164,7 @@ fun VehicleRefuelFormDialog(
                 )
 
                 OutlinedTextField(
-                    value = settings.formatDate(selectedDate),
+                    value = selectedDate.formatDate(),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.label_date)) },

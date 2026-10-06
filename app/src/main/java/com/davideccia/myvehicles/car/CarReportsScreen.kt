@@ -10,11 +10,8 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.lifecycleScope
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.data.Vehicle
-import com.davideccia.myvehicles.data.currencySymbol
-import com.davideccia.myvehicles.data.preferences.AppSettingsDataStore
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -28,22 +25,14 @@ class CarReportsScreen(carContext: CarContext) : Screen(carContext) {
 
     private val loader = CarReportsLoader(carContext)
 
-    // Built against the application context, not the raw CarContext: the backing
-    // `by preferencesDataStore(...)` delegate is keyed per-Context, and a second instance
-    // over the same file throws "There are multiple DataStores active for the same file"
-    // once the phone UI is alive at the same time.
-    private val settingsDataStore = AppSettingsDataStore(carContext.applicationContext)
-
     private var period = CarReportPeriod.DEFAULT
     private var vehicleId: String? = null
     private var vehicleLabel: String = carContext.getString(R.string.car_all_vehicles)
     private var vehicles: List<Vehicle> = emptyList()
-    private var settings: AppSettings = AppSettings()
     private var snapshot: CarReportsSnapshot? = null
 
     init {
         lifecycleScope.launch {
-            settings = settingsDataStore.settings.first()
             vehicles = loader.vehicles()
             reload()
         }
@@ -105,7 +94,7 @@ class CarReportsScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     private fun buildMetricRows(snapshot: CarReportsSnapshot): List<Row> {
-        val currency = settings.currencySymbol()
+        val currency = CURRENCY_SYMBOL
         val rows = mutableListOf<Row>()
 
         snapshot.fuelSpend?.let {

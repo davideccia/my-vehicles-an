@@ -40,13 +40,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.data.AppSettings
+import com.davideccia.myvehicles.util.formatDate
+import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.data.reports.AverageIntervalRow
 import com.davideccia.myvehicles.data.reports.AveragePriceByFuelUnitRow
 import com.davideccia.myvehicles.data.reports.ConsumptionRow
@@ -64,7 +64,6 @@ import com.davideccia.myvehicles.ui.report.OverdueBanner
 import com.davideccia.myvehicles.ui.report.ReminderReportCard
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
-import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.LocalDate
 import java.time.Month
@@ -89,7 +88,6 @@ fun ReportsScreen(
     state: ReportsUiState,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
-    settings: AppSettings,
     reminders: LazyPagingItems<VehicleServiceReminder>,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
@@ -146,7 +144,6 @@ fun ReportsScreen(
                 reminders = reminders,
                 vehicleById = vehicleById,
                 serviceTypeById = serviceTypeById,
-                settings = settings,
                 maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
                 maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
                 lastServiceByVehicleAndType = lastServiceByVehicleAndType,
@@ -154,7 +151,7 @@ fun ReportsScreen(
 
             item { ClusterHeader(title = stringResource(R.string.reports_cluster_refuels)) }
 
-            refuelsClusterItems(state = state, vehicleById = vehicleById, settings = settings)
+            refuelsClusterItems(state = state, vehicleById = vehicleById)
 
             item { ClusterHeader(title = stringResource(R.string.reports_cluster_services)) }
 
@@ -162,7 +159,6 @@ fun ReportsScreen(
                 state = state,
                 vehicleById = vehicleById,
                 serviceTypeById = serviceTypeById,
-                settings = settings,
             )
         }
     }
@@ -172,7 +168,6 @@ private fun LazyListScope.remindersClusterItems(
     reminders: LazyPagingItems<VehicleServiceReminder>,
     vehicleById: Map<String, Vehicle>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    settings: AppSettings,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
     lastServiceByVehicleAndType: List<ServiceTypeLastService>,
@@ -223,7 +218,6 @@ private fun LazyListScope.remindersClusterItems(
                 plate = plate,
                 serviceType = serviceType,
                 lastService = lastService,
-                settings = settings,
                 currentOdometer = prog.currentOdometer,
                 lastServiceOdometer = prog.lastServiceOdometer,
                 recommendedOdometer = prog.recommendedOdometer,
@@ -237,14 +231,13 @@ private fun LazyListScope.remindersClusterItems(
 private fun LazyListScope.refuelsClusterItems(
     state: ReportsUiState,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     item {
         ReportCard(
             title = stringResource(R.string.reports_refuels_most_expensive),
             section = state.mostExpensive,
         ) { row ->
-            MostExpensiveContent(row = row, vehicleById = vehicleById, settings = settings)
+            MostExpensiveContent(row = row, vehicleById = vehicleById)
         }
     }
 
@@ -255,7 +248,7 @@ private fun LazyListScope.refuelsClusterItems(
             title = stringResource(R.string.reports_refuels_avg_price),
             section = state.avgPriceByFuelUnit,
         ) { rows ->
-            AvgPriceByFuelUnitContent(rows = rows, settings = settings)
+            AvgPriceByFuelUnitContent(rows = rows)
         }
     }
 
@@ -266,7 +259,7 @@ private fun LazyListScope.refuelsClusterItems(
             title = stringResource(R.string.reports_refuels_total_spend),
             section = state.totalSpend,
         ) { rows ->
-            TotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+            TotalSpendContent(rows = rows, vehicleById = vehicleById)
         }
     }
 
@@ -277,7 +270,7 @@ private fun LazyListScope.refuelsClusterItems(
             title = stringResource(R.string.reports_refuels_cost_per_km),
             section = state.costPerKm,
         ) { rows ->
-            CostPerKmContent(rows = rows, vehicleById = vehicleById, settings = settings)
+            CostPerKmContent(rows = rows, vehicleById = vehicleById)
         }
     }
 
@@ -288,7 +281,7 @@ private fun LazyListScope.refuelsClusterItems(
             title = stringResource(R.string.reports_refuels_efficiency),
             section = state.avgConsumption,
         ) { rows ->
-            EfficiencyContent(rows = rows, vehicleById = vehicleById, settings = settings)
+            EfficiencyContent(rows = rows, vehicleById = vehicleById)
         }
     }
 
@@ -299,7 +292,7 @@ private fun LazyListScope.refuelsClusterItems(
             title = stringResource(R.string.reports_refuels_consumption),
             section = state.avgConsumption,
         ) { rows ->
-            ConsumptionContent(rows = rows, vehicleById = vehicleById, settings = settings)
+            ConsumptionContent(rows = rows, vehicleById = vehicleById)
         }
     }
 
@@ -479,7 +472,6 @@ private fun VehicleRow(
 @Composable
 private fun AvgPriceByFuelUnitContent(
     rows: List<AveragePriceByFuelUnitRow>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -494,7 +486,7 @@ private fun AvgPriceByFuelUnitContent(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "${settings.currencySymbol()}${"%.3f".format(row.avgPrice)} / ${row.fuelUnit.physicalUnit()}",
+                    text = "${CURRENCY_SYMBOL}${"%.3f".format(row.avgPrice)} / ${row.fuelUnit.physicalUnit()}",
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
@@ -506,7 +498,6 @@ private fun AvgPriceByFuelUnitContent(
 private fun CostPerKmContent(
     rows: List<CostPerKmRow>,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -521,7 +512,7 @@ private fun CostPerKmContent(
                         text = stringResource(
                             R.string.unit_cost_per_km,
                             "%.3f".format(row.costPerKm),
-                            settings.currencySymbol(),
+                            CURRENCY_SYMBOL,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -540,7 +531,6 @@ private fun CostPerKmContent(
 private fun EfficiencyContent(
     rows: List<ConsumptionRow>,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
@@ -578,7 +568,6 @@ private fun EfficiencyContent(
 private fun ConsumptionContent(
     rows: List<ConsumptionRow>,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
@@ -616,7 +605,6 @@ private fun ConsumptionContent(
 private fun TotalSpendContent(
     rows: List<VehicleSpendRow>,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -627,7 +615,7 @@ private fun TotalSpendContent(
                 vehicleName = vehicle.displayName(row.vehicleId),
             ) {
                 Text(
-                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    text = "${CURRENCY_SYMBOL}${"%.2f".format(row.total)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -639,7 +627,6 @@ private fun TotalSpendContent(
 private fun MostExpensiveContent(
     row: MostExpensiveRefuelRow,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     val vehicle = vehicleById[row.vehicleId]
     val fuelUnit = vehicle?.fuelUnit?.physicalUnit() ?: "L"
@@ -653,7 +640,7 @@ private fun MostExpensiveContent(
             Text(text = vehicle.displayName(row.vehicleId), style = MaterialTheme.typography.bodyMedium)
             row.date?.let {
                 Text(
-                    text = settings.formatDate(it),
+                    text = it.formatDate(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -670,7 +657,7 @@ private fun MostExpensiveContent(
             text = stringResource(
                 R.string.unit_price_per_fuel,
                 "%.3f".format(row.unitPrice),
-                settings.currencySymbol(),
+                CURRENCY_SYMBOL,
                 fuelUnit,
             ),
             style = MaterialTheme.typography.bodyMedium,
@@ -711,14 +698,13 @@ private fun LazyListScope.servicesClusterItems(
     state: ReportsUiState,
     vehicleById: Map<String, Vehicle>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    settings: AppSettings,
 ) {
     item {
         ReportCard(
             title = stringResource(R.string.reports_services_total_spend),
             section = state.serviceTotalSpend,
         ) { rows ->
-            ServiceTotalSpendContent(rows = rows, vehicleById = vehicleById, settings = settings)
+            ServiceTotalSpendContent(rows = rows, vehicleById = vehicleById)
         }
     }
 
@@ -729,7 +715,7 @@ private fun LazyListScope.servicesClusterItems(
             title = stringResource(R.string.reports_services_spend_by_type),
             section = state.spendByServiceType,
         ) { rows ->
-            SpendByServiceTypeContent(rows = rows, serviceTypeById = serviceTypeById, settings = settings)
+            SpendByServiceTypeContent(rows = rows, serviceTypeById = serviceTypeById)
         }
     }
 
@@ -740,7 +726,7 @@ private fun LazyListScope.servicesClusterItems(
             title = stringResource(R.string.reports_services_last_per_type),
             section = state.lastServicePerType,
         ) { rows ->
-            LastServicePerTypeContent(rows = rows, vehicleById = vehicleById, serviceTypeById = serviceTypeById, settings = settings)
+            LastServicePerTypeContent(rows = rows, vehicleById = vehicleById, serviceTypeById = serviceTypeById)
         }
     }
 
@@ -751,7 +737,7 @@ private fun LazyListScope.servicesClusterItems(
             title = stringResource(R.string.reports_services_most_expensive),
             section = state.mostExpensiveService,
         ) { row ->
-            MostExpensiveServiceContent(row = row, vehicleById = vehicleById, serviceTypeById = serviceTypeById, settings = settings)
+            MostExpensiveServiceContent(row = row, vehicleById = vehicleById, serviceTypeById = serviceTypeById)
         }
     }
 }
@@ -760,7 +746,6 @@ private fun LazyListScope.servicesClusterItems(
 private fun ServiceTotalSpendContent(
     rows: List<VehicleServiceSpendRow>,
     vehicleById: Map<String, Vehicle>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -771,7 +756,7 @@ private fun ServiceTotalSpendContent(
                 vehicleName = vehicle.displayName(row.vehicleId),
             ) {
                 Text(
-                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    text = "${CURRENCY_SYMBOL}${"%.2f".format(row.total)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -783,7 +768,6 @@ private fun ServiceTotalSpendContent(
 private fun SpendByServiceTypeContent(
     rows: List<ServiceTypeSpendRow>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -799,7 +783,7 @@ private fun SpendByServiceTypeContent(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "${settings.currencySymbol()}${"%.2f".format(row.total)}",
+                    text = "${CURRENCY_SYMBOL}${"%.2f".format(row.total)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -812,7 +796,6 @@ private fun LastServicePerTypeContent(
     rows: List<ServiceTypeLastService>,
     vehicleById: Map<String, Vehicle>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    settings: AppSettings,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
@@ -830,7 +813,7 @@ private fun LastServicePerTypeContent(
                     )
                     row.lastDate?.let {
                         Text(
-                            text = settings.formatDate(it),
+                            text = it.formatDate(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -853,7 +836,6 @@ private fun MostExpensiveServiceContent(
     row: MostExpensiveServiceRow,
     vehicleById: Map<String, Vehicle>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    settings: AppSettings,
 ) {
     val vehicle = vehicleById[row.vehicleId]
     val typeLabel = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
@@ -872,7 +854,7 @@ private fun MostExpensiveServiceContent(
             )
             row.date?.let {
                 Text(
-                    text = settings.formatDate(it),
+                    text = it.formatDate(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -886,7 +868,7 @@ private fun MostExpensiveServiceContent(
             }
         }
         Text(
-            text = "${settings.currencySymbol()}${"%.2f".format(row.amount)}",
+            text = "${CURRENCY_SYMBOL}${"%.2f".format(row.amount)}",
             style = MaterialTheme.typography.bodyMedium,
         )
     }

@@ -1,5 +1,5 @@
 ---
-name: design-system
+name: my-vehicles-design-system
 description: Design system for Jetpack Compose M3 UI — new screens, dialogs, cards, buttons, badges, notices, theming, spacing, motion.
 ---
 
@@ -20,7 +20,7 @@ Exact numbers, alphas and color roles: [tokens.md](tokens.md). Read it before wr
 7. **Accent propagation.** A surface standing for an entity (app, vehicle, source) provides its color via `LocalAccent`; child controls read it, so the whole surface reads as one color. The card fill stays neutral (`cardFill()`); color lives on the edge and the controls.
 8. **Heights climb with weight.** Icon pill 36 → labeled pill 40 → glass tab 48 → dialog action 52. Touch targets ≥ 48.dp.
 9. **Motion.** Press = spring scale to 0.97 + `VIRTUAL_KEY` haptic, via one `pressScale` modifier. Dialog/overlay = 220 ms fade + scale from 0.95. Screen push = 320 ms `FastOutSlowInEasing`. Bottom bars = bouncy spring slide. Read animated values inside `graphicsLayer` to skip recomposition.
-10. **Color scheme as in `ui/theme/Theme.kt` (`MyVehiclesTheme`).** Non-null `colorSeed` → `com.materialkolor.dynamicColorScheme(seedColor, isDark, isAmoled)`; null → platform `dynamicLight/DarkColorScheme`. No hand-written palette constants. Semantic roles M3 lacks go through `SemanticColors.kt`: source color harmonized to primary (`harmonizeWithPrimary`), tones 40/100/90/10 light and 80/20/30/90 dark, exposed by `LocalSemanticColors`. Success exists; add Warning there with the same recipe (amber source), not as fixed hex triplets. Optional layers on top of the scheme: Monochrome trait (neutral surfaces, no tint, no shadows, no elevation), pure-black dark (`isAmoled = true`). Decide dark/light from `background` luminance, not the stored mode. `tokens.md` palette and HSL derivation tables are external reference only; ignore them.
+10. **Color scheme as in `ui/theme/Theme.kt` (`MyVehiclesTheme`).** Always `com.materialkolor.dynamicColorScheme(BrandSeed, isDark, isAmoled)`; `BrandSeed` is the single accent token, not user-selectable (user only picks `ThemeMode` system/light/dark); no platform dynamic palette. No hand-written palette constants. Semantic roles M3 lacks go through `SemanticColors.kt`: source color harmonized to primary (`harmonizeWithPrimary`), tones 40/100/90/10 light and 80/20/30/90 dark, exposed by `LocalSemanticColors`. Success exists; add Warning there with the same recipe (amber source), not as fixed hex triplets. Optional layers on top of the scheme: Monochrome trait (neutral surfaces, no tint, no shadows, no elevation), pure-black dark (`isAmoled = true`). Decide dark/light from `background` luminance, not the stored mode. `tokens.md` palette and HSL derivation tables are external reference only; ignore them.
 11. **Accessibility.** Contrast-pick content color for any user-chosen fill; `heading()` semantics on section titles; icon size 24 (20 small); respect UI scale (0.75–1.25, 0.05 steps) by overriding density, not font sizes.
 
 ## Component vocabulary

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.ui.component.AppDialog
 import com.davideccia.myvehicles.ui.component.AppDialogAction
 import com.davideccia.myvehicles.ui.component.AppDialogActions
@@ -31,11 +32,9 @@ import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.util.formatDecimal
 import com.davideccia.myvehicles.util.parseDecimal
 import java.time.Instant
@@ -49,7 +48,6 @@ fun VehicleServiceFormDialog(
     service: VehicleService?,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
-    settings: AppSettings,
     odometerTooLowError: Long? = null,
     onConfirm: (VehicleService) -> Unit,
     onDismiss: () -> Unit,
@@ -163,7 +161,7 @@ fun VehicleServiceFormDialog(
                     },
                 )
                 OutlinedTextField(
-                    value = settings.formatDate(selectedDate),
+                    value = selectedDate.formatDate(),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.label_date)) },

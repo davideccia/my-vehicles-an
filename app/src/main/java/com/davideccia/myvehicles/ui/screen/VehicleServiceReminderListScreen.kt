@@ -54,15 +54,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
@@ -82,7 +81,6 @@ fun VehicleServiceReminderListScreen(
     reminders: LazyPagingItems<VehicleServiceReminder>,
     vehicles: List<Vehicle>,
     serviceTypes: List<VehicleServiceType>,
-    settings: AppSettings,
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
     lastServiceByVehicleAndType: List<ServiceTypeLastService>,
@@ -242,7 +240,6 @@ fun VehicleServiceReminderListScreen(
                                     plate = plate,
                                     serviceType = serviceType,
                                     lastService = lastService,
-                                    settings = settings,
                                     isOverdue = prog.isOverdue,
                                     onEdit = { reminderToEdit = r },
                                     onDelete = { reminderToDelete = r }
@@ -272,7 +269,6 @@ private fun ReminderItem(
     plate: String?,
     serviceType: VehicleServiceType?,
     lastService: ServiceTypeLastService?,
-    settings: AppSettings,
     isOverdue: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -333,7 +329,7 @@ private fun ReminderItem(
                     )
                     if (lastService?.lastDate != null) {
                         Text(
-                            text = "${stringResource(R.string.reminder_last_service_prefix)} ${settings.formatDate(lastService.lastDate)}",
+                            text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -50,12 +50,13 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.util.formatDate
+import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
 import com.davideccia.myvehicles.ui.component.EmptyState
 import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
 import com.davideccia.myvehicles.ui.component.CardActionButton
@@ -64,8 +65,6 @@ import com.davideccia.myvehicles.ui.component.deleteActionColors
 import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
-import com.davideccia.myvehicles.data.currencySymbol
-import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.component.TankStatusBar
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
@@ -75,7 +74,6 @@ import com.davideccia.myvehicles.ui.dialog.VehicleRefuelFormDialog
 fun VehicleRefuelsScreen(
     refuels: LazyPagingItems<VehicleRefuel>,
     vehicles: List<Vehicle>,
-    settings: AppSettings,
     vehicleFilter: String?,
     onVehicleFilterChange: (String?) -> Unit,
     addRefuelResult: SharedFlow<SaveRecordResult>,
@@ -108,7 +106,6 @@ fun VehicleRefuelsScreen(
         VehicleRefuelFormDialog(
             refuel = null,
             vehicles = vehicles,
-            settings = settings,
             odometerTooLowError = addOdometerError,
             onConfirm = { r ->
                 addOdometerError = null
@@ -125,7 +122,6 @@ fun VehicleRefuelsScreen(
         VehicleRefuelFormDialog(
             refuel = r,
             vehicles = vehicles,
-            settings = settings,
             onConfirm = { updated -> onEditRefuel(updated); refuelToEdit = null },
             onDismiss = { refuelToEdit = null }
         )
@@ -213,7 +209,6 @@ fun VehicleRefuelsScreen(
                                     vehicleName = vehicleName,
                                     vehicleColor = vehicleColor,
                                     fuelUnit = vehicleFuelUnit,
-                                    settings = settings,
                                     onEdit = { refuelToEdit = r },
                                     onDelete = { refuelToDelete = r }
                                 )
@@ -240,7 +235,6 @@ private fun RefuelItem(
     vehicleName: String,
     vehicleColor: String,
     fuelUnit: String,
-    settings: AppSettings,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -259,7 +253,7 @@ private fun RefuelItem(
             ) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "${settings.formatDate(refuel.date)} · ${refuel.liters}${fuelUnit} · ${settings.currencySymbol()}${"%.2f".format(refuel.totalPrice)}",
+                    text = "${refuel.date.formatDate()} · ${refuel.liters}${fuelUnit} · ${CURRENCY_SYMBOL}${"%.2f".format(refuel.totalPrice)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

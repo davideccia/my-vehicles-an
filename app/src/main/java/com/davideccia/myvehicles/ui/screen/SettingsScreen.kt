@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,8 @@ import com.davideccia.myvehicles.ui.dialog.RestoreConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.SeedConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.StepProgressDialog
 import com.davideccia.myvehicles.ui.section.BackupSection
-import com.davideccia.myvehicles.ui.section.ColorSeedSection
+import com.davideccia.myvehicles.data.ThemeMode
+import com.davideccia.myvehicles.ui.component.SegmentedTabs
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
@@ -79,17 +81,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     val localeOptions = listOf("it" to "Italiano", "en" to "English")
     val selectedLocaleName = localeOptions.firstOrNull { it.first == settings.locale }?.second
         ?: localeOptions.first().second
-
-    val dateFormatOptions = listOf(
-        "d/m/Y" to stringResource(R.string.settings_date_format_dmy),
-        "Y-m-d" to stringResource(R.string.settings_date_format_ymd),
-    )
-    val selectedDateFormatName = dateFormatOptions.firstOrNull { it.first == settings.dateFormat }?.second
-        ?: dateFormatOptions.first().second
-
-    val currencyOptions = listOf("EUR" to "€ (EUR)", "USD" to "$ (USD)")
-    val selectedCurrencyName = currencyOptions.firstOrNull { it.first == settings.currency }?.second
-        ?: currencyOptions.first().second
 
     if (showSeedDialog) {
         SeedConfirmDialog(
@@ -208,29 +199,16 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 )
             }
 
-            SettingsGroup(title = stringResource(R.string.settings_date_format_section)) {
-                LabeledDropdown(
-                    selectedLabel = selectedDateFormatName,
-                    options = dateFormatOptions,
-                    onSelected = settingsViewModel::setDateFormat,
+            SettingsGroup(title = stringResource(R.string.settings_theme_section)) {
+                val themeLabels = ThemeMode.entries.associateWith { stringResource(it.labelRes()) }
+                SegmentedTabs(
+                    options = ThemeMode.entries,
+                    selected = settings.themeMode,
+                    onSelect = settingsViewModel::setThemeMode,
+                    label = { themeLabels.getValue(it) },
                     modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
                 )
             }
-
-            SettingsGroup(title = stringResource(R.string.settings_currency_section)) {
-                LabeledDropdown(
-                    selectedLabel = selectedCurrencyName,
-                    options = currencyOptions,
-                    onSelected = settingsViewModel::setCurrency,
-                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
-                )
-            }
-
-            SectionTitle(stringResource(R.string.settings_color_section))
-            ColorSeedSection(
-                colorSeed = settings.colorSeed,
-                onColorSeedSelected = settingsViewModel::setColorSeed,
-            )
 
             BackupSection(
                 urlInput = backupUrlInput,
@@ -273,4 +251,11 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
             )
         }
     }
+}
+
+@StringRes
+private fun ThemeMode.labelRes(): Int = when (this) {
+    ThemeMode.SYSTEM -> R.string.theme_mode_system
+    ThemeMode.LIGHT -> R.string.theme_mode_light
+    ThemeMode.DARK -> R.string.theme_mode_dark
 }
