@@ -31,6 +31,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +74,7 @@ import com.davideccia.myvehicles.ui.component.StatusBadge
 import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.SemanticTone
+import com.davideccia.myvehicles.ui.theme.accent
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -273,7 +275,10 @@ private fun ReminderItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        accent = if (isOverdue) SemanticTone.Error.accent else null,
+    ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
@@ -281,73 +286,91 @@ private fun ReminderItem(
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
-            Row(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(Defaults.PillHeight)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(Defaults.IconSize)
-                    )
-                }
-                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(Defaults.PillHeight)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(Defaults.IconSize)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = serviceType?.label ?: vehicleName,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f)
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        if (isOverdue) {
-                            Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
-                            StatusBadge(
-                                text = stringResource(R.string.reminder_overdue_badge),
-                                tone = SemanticTone.Error
-                            )
-                        }
-                    }
-                    Text(
-                        text = buildString {
-                            append(vehicleName)
-                            plate?.let { append(" ($it)") }
-                            append(" · ")
-                            append(stringResource(R.string.reminder_every_km, reminder.every))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (lastService?.lastDate != null) {
                         Text(
-                            text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
+                            text = buildString {
+                                append(vehicleName)
+                                plate?.let { append(" ($it)") }
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                ActionPillButton(
-                    icon = Icons.Default.Edit,
-                    contentDescription = stringResource(R.string.cd_edit_service_reminder),
-                    onClick = onEdit,
-                    modifier = Modifier.width(Defaults.MinTouchTarget)
-                )
-                ActionPillButton(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.cd_delete_service_reminder),
-                    onClick = onDelete,
-                    modifier = Modifier.width(Defaults.MinTouchTarget),
-                    colors = ActionPillColors.destructive()
-                )
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.reminder_every_km, reminder.every),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (lastService?.lastDate != null) {
+                            Text(
+                                text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (isOverdue) {
+                        StatusBadge(
+                            text = stringResource(R.string.reminder_overdue_badge),
+                            tone = SemanticTone.Error
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
+                ) {
+                    ActionPillButton(
+                        icon = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.cd_edit_service_reminder),
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Only two actions here, so both fit the first grid row.
+                    ActionPillButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_service_reminder),
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f),
+                        colors = ActionPillColors.destructive()
+                    )
+                }
             }
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.component.ActionPillButton
+import com.davideccia.myvehicles.ui.component.ActionPillColors
 import com.davideccia.myvehicles.ui.component.EmptyState
 import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
@@ -150,35 +153,52 @@ private fun ServiceTypeItem(
     onDelete: () -> Unit
 ) {
     SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(Defaults.PillHeight)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = iconVectorForKey(serviceType.icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(Defaults.IconSize)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(Defaults.PillHeight)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = iconVectorForKey(serviceType.icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(Defaults.IconSize)
+                    )
+                }
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                Text(
+                    text = serviceType.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
-            Text(
-                text = serviceType.label,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service_type))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service_type))
+            Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
+            ) {
+                ActionPillButton(
+                    icon = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.cd_edit_service_type),
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f)
+                )
+                // Only two actions here, so both fit the first grid row.
+                ActionPillButton(
+                    icon = Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.cd_delete_service_type),
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f),
+                    colors = ActionPillColors.destructive()
+                )
             }
         }
     }

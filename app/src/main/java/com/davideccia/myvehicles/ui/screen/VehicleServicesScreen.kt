@@ -416,32 +416,32 @@ private fun ServiceItem(
                 Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+                // Attachments alone on the first row, full width.
+                ActionPillButton(
+                    icon = Icons.Default.AttachFile,
+                    contentDescription = stringResource(R.string.cd_attachments),
+                    onClick = onAttachments,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                 ) {
-                    ActionPillButton(
-                        icon = Icons.Default.AttachFile,
-                        contentDescription = stringResource(R.string.cd_attachments),
-                        onClick = onAttachments,
-                        modifier = Modifier.weight(1f)
-                    )
                     ActionPillButton(
                         icon = Icons.Default.Edit,
                         contentDescription = stringResource(R.string.cd_edit_service),
                         onClick = onEdit,
                         modifier = Modifier.weight(1f)
                     )
+                    ActionPillButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete_service),
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f),
+                        colors = ActionPillColors.destructive()
+                    )
                 }
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                // Last of an odd number of actions: alone on its row, so it takes the whole width.
-                ActionPillButton(
-                    icon = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.cd_delete_service),
-                    onClick = onDelete,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ActionPillColors.destructive()
-                )
             }
         }
     }

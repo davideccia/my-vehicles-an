@@ -36,7 +36,7 @@ Reuse by role; create a new component only when none fits.
 | Inline status | `StatusBadge(tone)` |
 | Banner/hint | `Notice(tone, density = Comfortable \| Compact)` |
 | Tabs/toggles | `SegmentedTabs` (glass) |
-| Row actions | `ActionPillButton` + `ActionPillColors` (neutral, primary, warning, tertiary, destructive) |
+| Card actions | `ActionPillButton` + `ActionPillColors` (neutral, primary, warning, tertiary, destructive); layout rule below |
 | Empty/stat | `EmptyState`, `InfoStatBox` |
 
 ## Adapting to a project
@@ -45,3 +45,15 @@ Reuse by role; create a new component only when none fits.
 2. Keep material-kolor as the only palette source; adopt external's shape, size, alpha, motion and component structure on top of it.
 3. Write each component once with KDoc stating its role, then forbid a second implementation.
 4. Verify: grep screens for `\.dp\b` outside `Defaults`, `Color(0x`, `RoundedCornerShape(` with literals. Each hit is a violation.
+
+## Card action buttons
+
+List cards (`SurfaceCard`) put their actions in a footer, never inline beside the content: content block, `Spacer(ItemSpacing)`, `HorizontalDivider()`, `Spacer(ContentPaddingSmall)`, then the button grid.
+
+- Icon-only `ActionPillButton`s, destructive action last (`ActionPillColors.destructive()`).
+- Rows are independent and there is no limit on their number. Each row holds 1 or 2 buttons; rows are separated by `Spacer(ContentPaddingSmall)`.
+- Row of 2: both `Modifier.weight(1f)`, gap `Arrangement.spacedBy(Defaults.ContentPaddingSmall)`. Row of 1: `Modifier.fillMaxWidth()`. Never leave a lone button at half width.
+- Group by meaning, not by count: auxiliary actions (attachments, ...) each get their own row on top; the core pair edit/delete closes the card on the last row. Edit/delete are never split across rows.
+- Example (attachments + edit + delete): row 1 attachments full width; row 2 edit + delete at `weight(1f)`. With two auxiliary actions: row 1 the pair at `weight(1f)`, row 2 edit/delete.
+- No `IconButton`, no fixed-width (`MinTouchTarget`) pills in the card body.
+- Reference: 2 actions `VehicleRefuelsScreen.RefuelItem`, `VehicleServiceTypesScreen.ServiceTypeItem`, `VehicleServiceReminderListScreen.ReminderItem`; 3 actions `VehiclesScreen.VehicleItem`, `VehicleServicesScreen.ServiceItem`.
