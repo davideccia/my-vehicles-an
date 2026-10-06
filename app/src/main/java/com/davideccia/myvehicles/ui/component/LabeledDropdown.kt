@@ -25,6 +25,7 @@ fun <T> LabeledDropdown(
     label: String? = null,
     isError: Boolean = false,
     errorText: String? = null,
+    optionLeadingIcon: (@Composable (T) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
@@ -53,6 +54,7 @@ fun <T> LabeledDropdown(
             options.forEach { (value, displayName) ->
                 DropdownMenuItem(
                     text = { Text(displayName) },
+                    leadingIcon = optionLeadingIcon?.let { icon -> { icon(value) } },
                     onClick = {
                         onSelected(value)
                         expanded = false

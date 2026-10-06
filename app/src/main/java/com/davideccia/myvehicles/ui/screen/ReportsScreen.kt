@@ -1,8 +1,6 @@
 package com.davideccia.myvehicles.ui.screen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,10 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
@@ -60,7 +57,9 @@ import com.davideccia.myvehicles.data.reports.ReportFilters
 import com.davideccia.myvehicles.data.reports.ServiceTypeSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleServiceSpendRow
 import com.davideccia.myvehicles.data.reports.VehicleSpendRow
+import com.davideccia.myvehicles.ui.component.ColorDot
 import com.davideccia.myvehicles.ui.component.ReportCard
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.report.OverdueBanner
 import com.davideccia.myvehicles.ui.report.ReminderReportCard
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
@@ -112,7 +111,7 @@ fun ReportsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.nav_reports)) },
+                title = { Text(stringResource(R.string.nav_reports), modifier = Modifier.semantics { heading() }) },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -123,12 +122,12 @@ fun ReportsScreen(
             // full-height so the list scrolls under the app bar (which is what makes the bar's
             // scrolled tint mean anything) instead of being clipped to below it.
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 8.dp,
-                bottom = innerPadding.calculateBottomPadding() + 32.dp,
+                start = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                top = innerPadding.calculateTopPadding() + Defaults.ContentPaddingSmall,
+                bottom = innerPadding.calculateBottomPadding() + Defaults.ContentPaddingExpanded,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
         ) {
             item {
                 FiltersRow(
@@ -323,7 +322,8 @@ private fun ClusterHeader(title: String) {
         style = MaterialTheme.typography.titleLarge,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = Defaults.ContentPaddingSmall)
+            .semantics { heading() },
     )
 }
 
@@ -337,7 +337,7 @@ private fun FiltersRow(
     onYearSelected: (Int?) -> Unit,
     onMonthSelected: (Int?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         var vehicleExpanded by remember { mutableStateOf(false) }
         ExposedDropdownMenuBox(
             expanded = vehicleExpanded,
@@ -373,7 +373,7 @@ private fun FiltersRow(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
             var yearExpanded by remember { mutableStateOf(false) }
             ExposedDropdownMenuBox(
                 expanded = yearExpanded,
@@ -448,11 +448,10 @@ private fun FiltersRow(
 
 @Composable
 private fun VehicleColorDot(color: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(rememberVehicleColor(color)),
+    ColorDot(
+        color = rememberVehicleColor(color),
+        modifier = modifier,
+        size = Defaults.ReportColorDotSize,
     )
 }
 
@@ -467,7 +466,7 @@ private fun VehicleRow(
         modifier = Modifier.fillMaxWidth(),
     ) {
         VehicleColorDot(color = vehicleColor)
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
         Text(
             text = vehicleName,
             style = MaterialTheme.typography.bodyMedium,
@@ -482,7 +481,7 @@ private fun AvgPriceByFuelUnitContent(
     rows: List<AveragePriceByFuelUnitRow>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             Row(
@@ -509,7 +508,7 @@ private fun CostPerKmContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -546,7 +545,7 @@ private fun EfficiencyContent(
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -584,7 +583,7 @@ private fun ConsumptionContent(
     val fuelUnitByVehicle = remember(vehicleById) {
         vehicleById.mapValues { (_, v) -> v.fuelUnit.physicalUnit() }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -619,7 +618,7 @@ private fun TotalSpendContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -649,7 +648,7 @@ private fun MostExpensiveContent(
         modifier = Modifier.fillMaxWidth(),
     ) {
         VehicleColorDot(color = vehicle.colorOrDefault())
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = vehicle.displayName(row.vehicleId), style = MaterialTheme.typography.bodyMedium)
             row.date?.let {
@@ -684,7 +683,7 @@ private fun AvgIntervalContent(
     rows: List<AverageIntervalRow>,
     vehicleById: Map<String, Vehicle>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -763,7 +762,7 @@ private fun ServiceTotalSpendContent(
     vehicleById: Map<String, Vehicle>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -786,7 +785,7 @@ private fun SpendByServiceTypeContent(
     serviceTypeById: Map<String, VehicleServiceType>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val label = serviceTypeById[row.vehicleServiceTypeId]?.label ?: row.vehicleServiceTypeId
@@ -815,7 +814,7 @@ private fun LastServicePerTypeContent(
     serviceTypeById: Map<String, VehicleServiceType>,
     settings: AppSettings,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider()
             val vehicle = vehicleById[row.vehicleId]
@@ -863,7 +862,7 @@ private fun MostExpensiveServiceContent(
         modifier = Modifier.fillMaxWidth(),
     ) {
         VehicleColorDot(color = vehicle.colorOrDefault())
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = vehicle.displayName(row.vehicleId), style = MaterialTheme.typography.bodyMedium)
             Text(

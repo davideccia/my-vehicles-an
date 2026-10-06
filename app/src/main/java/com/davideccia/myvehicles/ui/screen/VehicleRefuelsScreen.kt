@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalGasStation
-import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -47,14 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.ui.FabListBottomPadding
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
@@ -169,7 +169,7 @@ fun VehicleRefuelsScreen(
                 label = stringResource(R.string.label_vehicle),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPaddingSmall)
             )
 
             when {
@@ -187,34 +187,20 @@ fun VehicleRefuelsScreen(
                     }
                 }
                 refuels.itemCount == 0 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_gas_station),
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.refuels_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyState(
+                        icon = painterResource(R.drawable.ic_gas_station),
+                        message = stringResource(R.string.refuels_empty)
+                    )
                 }
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = FabListBottomPadding
+                            start = Defaults.ContentPadding,
+                            end = Defaults.ContentPadding,
+                            top = Defaults.ContentPaddingSmall,
+                            bottom = Defaults.FabListBottomPadding
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                     ) {
                         items(count = refuels.itemCount, key = refuels.itemKey { it.id }) { index ->
                             refuels[index]?.let { r ->
@@ -236,7 +222,7 @@ fun VehicleRefuelsScreen(
                         if (refuels.loadState.append is LoadState.Loading) {
                             item {
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center
                                 ) { CircularProgressIndicator() }
                             }
@@ -258,18 +244,18 @@ private fun RefuelItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(Defaults.AccentStripeWidth)
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
             ) {
                 Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -280,15 +266,15 @@ private fun RefuelItem(
                 refuel.tankStatus?.let { ts ->
                     TankStatusBar(
                         tankStatus = ts,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = Defaults.ContentPaddingSmall)
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                 ) {
                     CardActionButton(
                         icon = Icons.Default.Edit,

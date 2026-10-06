@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Attachment
@@ -47,7 +46,9 @@ import com.davideccia.myvehicles.data.AttachmentCollection
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.ui.component.AddAttachmentChip
 import com.davideccia.myvehicles.ui.component.AttachmentChip
+import com.davideccia.myvehicles.ui.component.SectionTitle
 import com.davideccia.myvehicles.ui.component.SingleFileAttachmentSlot
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.viewmodel.AttachmentViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,8 +139,8 @@ fun AttachmentsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingMedium)
         ) {
             items(ownerType.collections) { collection ->
                 val collectionAttachments = attachments.filter { it.collection == collection.key }
@@ -172,12 +173,9 @@ private fun AttachmentCollectionSection(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
     ) {
-        Text(
-            text = stringResource(collection.label),
-            style = MaterialTheme.typography.titleMedium
-        )
+        SectionTitle(text = stringResource(collection.label))
 
         if (collection.singleFile) {
             val att = attachments.firstOrNull()
@@ -199,8 +197,8 @@ private fun AttachmentCollectionSection(
                 )
             }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
+                verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 attachments.forEach { att ->
                     key(att.id) {

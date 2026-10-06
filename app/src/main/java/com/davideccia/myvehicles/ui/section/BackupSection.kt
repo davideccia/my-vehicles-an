@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,37 +20,35 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.component.InfoStatBox
+import com.davideccia.myvehicles.ui.component.Notice
+import com.davideccia.myvehicles.ui.component.NoticeDensity
+import com.davideccia.myvehicles.ui.component.SectionCard
+import com.davideccia.myvehicles.ui.component.SectionTitle
+import com.davideccia.myvehicles.ui.theme.Defaults
+import com.davideccia.myvehicles.ui.theme.SemanticTone
 import com.davideccia.myvehicles.data.remote.DashboardStatsData
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.DashboardStatsState
 import com.davideccia.myvehicles.ui.viewmodel.PingState
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
-import com.davideccia.myvehicles.ui.theme.LocalSemanticColors
 
 @Composable
 fun BackupSection(
@@ -77,24 +73,17 @@ fun BackupSection(
     val focusManager = LocalFocusManager.current
     val inputsValid = urlIsValid && apiKeyInput.isNotBlank()
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    SectionCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 Icon(
                     imageVector = Icons.Default.Backup,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = stringResource(R.string.settings_backup_section),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                SectionTitle(text = stringResource(R.string.settings_backup_section))
             }
 
             OutlinedTextField(
@@ -168,33 +157,33 @@ fun BackupSection(
             ) {
                 if (pingState is PingState.Loading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(Defaults.InlineProgressSize),
+                        strokeWidth = Defaults.InlineProgressStroke,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Defaults.ContentPaddingSmall))
                 }
                 Text(stringResource(R.string.settings_backup_test_connection))
             }
 
             when (val state = pingState) {
-                is PingState.Idle -> PingResultBanner(
-                    icon = Icons.Default.Circle,
+                is PingState.Idle -> Notice(
                     message = stringResource(R.string.settings_backup_ping_not_executed),
-                    backgroundColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    tone = SemanticTone.Primary,
+                    icon = Icons.Default.Circle,
+                    density = NoticeDensity.Compact,
                 )
-                is PingState.Success -> PingResultBanner(
-                    icon = Icons.Default.CheckCircle,
+                is PingState.Success -> Notice(
                     message = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
-                    backgroundColor = LocalSemanticColors.current.successContainer,
-                    contentColor = LocalSemanticColors.current.onSuccessContainer,
+                    tone = SemanticTone.Success,
+                    icon = Icons.Default.CheckCircle,
+                    density = NoticeDensity.Compact,
                 )
-                is PingState.Error -> PingResultBanner(
-                    icon = Icons.Default.Error,
+                is PingState.Error -> Notice(
                     message = stringResource(R.string.settings_backup_ping_error, state.message),
-                    backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    tone = SemanticTone.Error,
+                    icon = Icons.Default.Error,
+                    density = NoticeDensity.Compact,
                 )
                 else -> Unit
             }
@@ -206,18 +195,15 @@ fun BackupSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = stringResource(R.string.settings_backup_stats_section),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                SectionTitle(text = stringResource(R.string.settings_backup_stats_section))
                 IconButton(
                     onClick = onReloadDashboardStats,
                     enabled = inputsValid && dashboardStatsState !is DashboardStatsState.Loading
                 ) {
                     if (dashboardStatsState is DashboardStatsState.Loading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(Defaults.InlineProgressSize),
+                            strokeWidth = Defaults.InlineProgressStroke,
                             color = MaterialTheme.colorScheme.primary
                         )
                     } else {
@@ -255,7 +241,6 @@ fun BackupSection(
             ) {
                 Text(stringResource(R.string.settings_restore_run))
             }
-        }
     }
 }
 
@@ -263,112 +248,46 @@ fun BackupSection(
 private fun DashboardStatsCards(data: DashboardStatsData, enabled: Boolean) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
     ) {
-        StatMiniCard(modifier = Modifier.weight(1f), count = data.vehicles, enabled = enabled) { tint ->
+        InfoStatBox(modifier = Modifier.weight(1f), value = data.vehicles.toString(), enabled = enabled) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_car),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_vehicles),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(Defaults.IconSizeSmall),
                 tint = tint
             )
         }
-        StatMiniCard(modifier = Modifier.weight(1f), count = data.refuels, enabled = enabled) { tint ->
+        InfoStatBox(modifier = Modifier.weight(1f), value = data.refuels.toString(), enabled = enabled) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_gas_station),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_refuels),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(Defaults.IconSizeSmall),
                 tint = tint
             )
         }
-        StatMiniCard(modifier = Modifier.weight(1f), count = data.services, enabled = enabled) { tint ->
+        InfoStatBox(modifier = Modifier.weight(1f), value = data.services.toString(), enabled = enabled) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_car_wrench),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_services),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(Defaults.IconSizeSmall),
                 tint = tint
             )
         }
-        StatMiniCard(modifier = Modifier.weight(1f), count = data.serviceTypes, enabled = enabled) { tint ->
+        InfoStatBox(modifier = Modifier.weight(1f), value = data.serviceTypes.toString(), enabled = enabled) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_wrench_cog),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_service_types),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(Defaults.IconSizeSmall),
                 tint = tint
             )
         }
-        StatMiniCard(modifier = Modifier.weight(1f), count = data.serviceReminders, enabled = enabled) { tint ->
+        InfoStatBox(modifier = Modifier.weight(1f), value = data.serviceReminders.toString(), enabled = enabled) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_wrench_clock),
                 contentDescription = stringResource(R.string.settings_backup_stats_label_service_reminders),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(Defaults.IconSizeSmall),
                 tint = tint
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatMiniCard(
-    modifier: Modifier = Modifier,
-    count: Int,
-    enabled: Boolean = true,
-    icon: @Composable (tint: Color) -> Unit,
-) {
-    val contentColor = if (enabled) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    ElevatedCard(
-        modifier = modifier,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(vertical = 8.dp, horizontal = 4.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            icon(contentColor)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun PingResultBanner(
-    icon: ImageVector,
-    message: String,
-    backgroundColor: Color,
-    contentColor: Color,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = backgroundColor,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = message,
-                color = contentColor,
-                style = MaterialTheme.typography.bodySmall
             )
         }
     }

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -45,13 +44,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.ui.FabListBottomPadding
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceTypeFormDialog
-import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
+import com.davideccia.myvehicles.ui.component.iconVectorForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,35 +116,20 @@ fun VehicleServiceTypesScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         if (serviceTypes.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_wrench_cog),
-                    contentDescription = null,
-                    modifier = Modifier.size(72.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.service_types_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            EmptyState(
+                icon = painterResource(R.drawable.ic_wrench_cog),
+                message = stringResource(R.string.service_types_empty),
+                modifier = Modifier.padding(innerPadding)
+            )
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = innerPadding.calculateTopPadding() + 16.dp,
-                    bottom = innerPadding.calculateBottomPadding() + FabListBottomPadding
+                    start = Defaults.ContentPadding,
+                    end = Defaults.ContentPadding,
+                    top = innerPadding.calculateTopPadding() + Defaults.ContentPadding,
+                    bottom = innerPadding.calculateBottomPadding() + Defaults.FabListBottomPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 items(serviceTypes, key = { it.id }) { t ->
                     ServiceTypeItem(
@@ -164,14 +149,14 @@ private fun ServiceTypeItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(Defaults.PillHeight)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
@@ -180,10 +165,10 @@ private fun ServiceTypeItem(
                     imageVector = iconVectorForKey(serviceType.icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(Defaults.IconSize)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
             Text(
                 text = serviceType.label,
                 style = MaterialTheme.typography.titleMedium,

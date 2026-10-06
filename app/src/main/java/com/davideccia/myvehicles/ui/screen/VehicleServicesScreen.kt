@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -51,13 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.ServiceTypeLastService
@@ -68,8 +67,11 @@ import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.currencySymbol
 import com.davideccia.myvehicles.data.formatDate
-import com.davideccia.myvehicles.ui.component.CardActionButton
-import com.davideccia.myvehicles.ui.component.deleteActionColors
+import com.davideccia.myvehicles.ui.component.ActionPillButton
+import com.davideccia.myvehicles.ui.component.ActionPillColors
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
 import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
@@ -214,7 +216,7 @@ fun VehicleServicesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.nav_services)) }
+                title = { Text(stringResource(R.string.nav_services), modifier = Modifier.semantics { heading() }) }
             )
         },
         floatingActionButton = {
@@ -232,8 +234,8 @@ fun VehicleServicesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPaddingSmall),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 OutlinedButton(
                     onClick = { showServiceTypes = true },
@@ -266,7 +268,7 @@ fun VehicleServicesScreen(
                 onExpandedChange = { serviceVehicleDropdownExpanded = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPaddingSmall)
             ) {
                 val vehicleLabelOf = rememberVehicleLabel()
                 val selectedLabel = serviceVehicleFilter
@@ -320,34 +322,20 @@ fun VehicleServicesScreen(
                     }
                 }
                 services.itemCount == 0 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_car_wrench),
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.services_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyState(
+                        icon = painterResource(R.drawable.ic_car_wrench),
+                        message = stringResource(R.string.services_empty)
+                    )
                 }
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = FabListBottomPadding
+                            start = Defaults.ContentPadding,
+                            end = Defaults.ContentPadding,
+                            top = Defaults.ContentPaddingSmall,
+                            bottom = Defaults.FabListBottomPadding
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                     ) {
                         items(count = services.itemCount) { index ->
                             services[index]?.let { s ->
@@ -372,7 +360,7 @@ fun VehicleServicesScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(8.dp),
+                                        .padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center
                                 ) { CircularProgressIndicator() }
                             }
@@ -395,18 +383,18 @@ private fun ServiceItem(
     onDelete: () -> Unit,
     onAttachments: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(Defaults.AccentStripeWidth)
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
             ) {
                 Text(
                     text = serviceType?.label ?: vehicleName,
@@ -432,34 +420,34 @@ private fun ServiceItem(
                         maxLines = 1
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                 ) {
-                    CardActionButton(
+                    ActionPillButton(
                         icon = Icons.Default.AttachFile,
                         contentDescription = stringResource(R.string.cd_attachments),
                         onClick = onAttachments,
                         modifier = Modifier.weight(1f)
                     )
-                    CardActionButton(
+                    ActionPillButton(
                         icon = Icons.Default.Edit,
                         contentDescription = stringResource(R.string.cd_edit_service),
                         onClick = onEdit,
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
                 // Last of an odd number of actions: alone on its row, so it takes the whole width.
-                CardActionButton(
+                ActionPillButton(
                     icon = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.cd_delete_service),
                     onClick = onDelete,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = deleteActionColors()
+                    colors = ActionPillColors.destructive()
                 )
             }
         }

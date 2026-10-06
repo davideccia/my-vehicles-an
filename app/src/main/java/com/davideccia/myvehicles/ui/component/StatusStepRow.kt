@@ -19,8 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.davideccia.myvehicles.ui.theme.LocalSemanticColors
+import com.davideccia.myvehicles.ui.theme.Defaults
+import com.davideccia.myvehicles.ui.theme.SemanticTone
+import com.davideccia.myvehicles.ui.theme.accent
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepStatus
 
@@ -41,7 +42,7 @@ fun StatusStepRow(step: StatusStepUi) {
     )
     Row(
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
         modifier = Modifier
             .fillMaxWidth()
             // The tick/cross icon is the only thing that says whether this step passed, and
@@ -49,27 +50,27 @@ fun StatusStepRow(step: StatusStepUi) {
             // icon, so TalkBack reads "label, completed" in one go.
             .semantics(mergeDescendants = true) { stateDescription = state }
     ) {
-        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(Defaults.StepIconBoxSize), contentAlignment = Alignment.Center) {
             when (step.status) {
                 is BackupStepStatus.Running -> CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
+                    modifier = Modifier.size(Defaults.StepSpinnerSize),
+                    strokeWidth = Defaults.InlineProgressStroke
                 )
                 is BackupStepStatus.Success -> Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = LocalSemanticColors.current.success,
-                    modifier = Modifier.size(20.dp)
+                    tint = SemanticTone.Success.accent,
+                    modifier = Modifier.size(Defaults.StepIconBoxSize)
                 )
                 is BackupStepStatus.Error -> Icon(
                     Icons.Default.Error,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp)
+                    tint = SemanticTone.Error.accent,
+                    modifier = Modifier.size(Defaults.StepIconBoxSize)
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Defaults.SpacingTiny)) {
             Text(text = step.label, style = MaterialTheme.typography.bodyMedium)
             if (step.detail.isNotEmpty()) {
                 Text(
@@ -82,7 +83,7 @@ fun StatusStepRow(step: StatusStepUi) {
                 Text(
                     text = step.status.message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = SemanticTone.Error.accent
                 )
             }
         }

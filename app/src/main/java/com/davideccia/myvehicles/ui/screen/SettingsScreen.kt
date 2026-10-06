@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,12 +29,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
+import com.davideccia.myvehicles.ui.component.SectionTitle
+import com.davideccia.myvehicles.ui.component.SettingsGroup
 import com.davideccia.myvehicles.ui.component.StatusStepUi
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.RestoreConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.SeedConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.StepProgressDialog
@@ -195,46 +196,41 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
         ) {
-            Text(stringResource(R.string.settings_language_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedLocaleName,
-                options = localeOptions,
-                onSelected = settingsViewModel::setLocale,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SettingsGroup(title = stringResource(R.string.settings_language_section)) {
+                LabeledDropdown(
+                    selectedLabel = selectedLocaleName,
+                    options = localeOptions,
+                    onSelected = settingsViewModel::setLocale,
+                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                )
+            }
 
-            HorizontalDivider()
+            SettingsGroup(title = stringResource(R.string.settings_date_format_section)) {
+                LabeledDropdown(
+                    selectedLabel = selectedDateFormatName,
+                    options = dateFormatOptions,
+                    onSelected = settingsViewModel::setDateFormat,
+                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                )
+            }
 
-            Text(stringResource(R.string.settings_date_format_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedDateFormatName,
-                options = dateFormatOptions,
-                onSelected = settingsViewModel::setDateFormat,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SettingsGroup(title = stringResource(R.string.settings_currency_section)) {
+                LabeledDropdown(
+                    selectedLabel = selectedCurrencyName,
+                    options = currencyOptions,
+                    onSelected = settingsViewModel::setCurrency,
+                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                )
+            }
 
-            HorizontalDivider()
-
-            Text(stringResource(R.string.settings_currency_section), style = MaterialTheme.typography.titleMedium)
-            LabeledDropdown(
-                selectedLabel = selectedCurrencyName,
-                options = currencyOptions,
-                onSelected = settingsViewModel::setCurrency,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            HorizontalDivider()
-
-            Text(stringResource(R.string.settings_color_section), style = MaterialTheme.typography.titleMedium)
+            SectionTitle(stringResource(R.string.settings_color_section))
             ColorSeedSection(
                 colorSeed = settings.colorSeed,
                 onColorSeedSelected = settingsViewModel::setColorSeed,
             )
-
-            HorizontalDivider()
 
             BackupSection(
                 urlInput = backupUrlInput,

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.component.allServiceIconOptions
+import com.davideccia.myvehicles.ui.component.AppDialog
+import com.davideccia.myvehicles.ui.component.AppDialogAction
+import com.davideccia.myvehicles.ui.component.AppDialogActions
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.VehicleServiceType
 import java.util.UUID
 
@@ -63,18 +66,23 @@ fun VehicleServiceTypeFormDialog(
         if (index >= 0) gridState.scrollToItem(index)
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isEditing) R.string.action_edit_service_type
-                    else R.string.action_add_service_type
-                )
+    val submit = fun() {
+        submitAttempted = true
+        if (label.isBlank()) return
+        onConfirm(
+            VehicleServiceType(
+                id = serviceType?.id ?: UUID.randomUUID().toString(),
+                icon = selectedIconKey,
+                label = label.trim()
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        )
+    }
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(if (isEditing) R.string.action_edit_service_type else R.string.action_add_service_type),
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
@@ -119,11 +127,11 @@ fun VehicleServiceTypeFormDialog(
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Fixed(5),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Defaults.GridSpacing),
+                        verticalArrangement = Arrangement.spacedBy(Defaults.GridSpacing),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(240.dp)
+                            .height(Defaults.IconPickerHeight)
                     ) {
                         items(filteredIcons) { option ->
                             val selected = option.key == selectedIconKey
@@ -145,41 +153,29 @@ fun VehicleServiceTypeFormDialog(
                                         role = Role.RadioButton,
                                         onClick = { selectedIconKey = option.key },
                                     )
-                                    .size(40.dp)
-                                    .border(
-                                        width = if (selected) 2.dp else 0.dp,
-                                        color = if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0f),
-                                        shape = MaterialTheme.shapes.small
+                                    .size(Defaults.IconPickerCellSize)
+                                    .then(
+                                        if (selected) Modifier.border(
+                                            width = Defaults.IconPickerSelectedBorderWidth,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            shape = MaterialTheme.shapes.small
+                                        ) else Modifier
                                     )
-                                    .padding(6.dp)
+                                    .padding(Defaults.IconPickerCellPadding)
                             )
                         }
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    submitAttempted = true
-                    if (label.isBlank()) return@TextButton
-                    onConfirm(
-                        VehicleServiceType(
-                            id = serviceType?.id ?: UUID.randomUUID().toString(),
-                            icon = selectedIconKey,
-                            label = label.trim()
-                        )
-                    )
-                }
-            ) {
-                Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add))
-            }
+        footer = {
+            AppDialogActions(
+                primary = AppDialogAction(
+                    stringResource(if (isEditing) R.string.action_save else R.string.action_add),
+                    submit,
+                ),
+                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
     )
 }

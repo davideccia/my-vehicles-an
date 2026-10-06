@@ -1,4 +1,4 @@
-package com.davideccia.myvehicles.ui.dialog
+package com.davideccia.myvehicles.ui.component
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit

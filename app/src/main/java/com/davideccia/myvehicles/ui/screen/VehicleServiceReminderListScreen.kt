@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -51,13 +49,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
-import com.davideccia.myvehicles.ui.FabListBottomPadding
 import com.davideccia.myvehicles.data.AppSettings
 import com.davideccia.myvehicles.data.ServiceTypeLastService
 import com.davideccia.myvehicles.data.Vehicle
@@ -67,8 +65,15 @@ import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.data.formatDate
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
-import com.davideccia.myvehicles.ui.dialog.iconVectorForKey
+import com.davideccia.myvehicles.ui.component.iconVectorForKey
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
+import com.davideccia.myvehicles.ui.component.ActionPillButton
+import com.davideccia.myvehicles.ui.component.ActionPillColors
+import com.davideccia.myvehicles.ui.component.EmptyState
+import com.davideccia.myvehicles.ui.component.StatusBadge
+import com.davideccia.myvehicles.ui.component.SurfaceCard
+import com.davideccia.myvehicles.ui.theme.Defaults
+import com.davideccia.myvehicles.ui.theme.SemanticTone
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,7 +129,7 @@ fun VehicleServiceReminderListScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.nav_service_reminders)) },
+                title = { Text(stringResource(R.string.nav_service_reminders), modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -155,7 +160,7 @@ fun VehicleServiceReminderListScreen(
                 onExpandedChange = { vehicleDropdownExpanded = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPaddingSmall)
             ) {
                 val vehicleLabelOf = rememberVehicleLabel()
                 val selectedLabel = vehicleFilter
@@ -203,34 +208,20 @@ fun VehicleServiceReminderListScreen(
                     }
                 }
                 reminders.itemCount == 0 -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_wrench_clock),
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.service_reminders_empty),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    EmptyState(
+                        icon = painterResource(R.drawable.ic_wrench_clock),
+                        message = stringResource(R.string.service_reminders_empty)
+                    )
                 }
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 16.dp,
-                            bottom = FabListBottomPadding
+                            start = Defaults.ContentPadding,
+                            end = Defaults.ContentPadding,
+                            top = Defaults.ContentPadding,
+                            bottom = Defaults.FabListBottomPadding
                         ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                     ) {
                         items(count = reminders.itemCount) { index ->
                             reminders[index]?.let { r ->
@@ -261,7 +252,7 @@ fun VehicleServiceReminderListScreen(
                         if (reminders.loadState.append is LoadState.Loading) {
                             item {
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center
                                 ) { CircularProgressIndicator() }
                             }
@@ -286,23 +277,23 @@ private fun ReminderItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(Defaults.AccentStripeWidth)
                     .fillMaxHeight()
                     .background(rememberVehicleColor(vehicleColor))
             )
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(Defaults.PillHeight)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center
@@ -311,10 +302,10 @@ private fun ReminderItem(
                         imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(Defaults.IconSize)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -323,18 +314,11 @@ private fun ReminderItem(
                             modifier = Modifier.weight(1f)
                         )
                         if (isOverdue) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                shape = MaterialTheme.shapes.small,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.reminder_overdue_badge),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
+                            StatusBadge(
+                                text = stringResource(R.string.reminder_overdue_badge),
+                                tone = SemanticTone.Error
+                            )
                         }
                     }
                     Text(
@@ -355,12 +339,17 @@ private fun ReminderItem(
                         )
                     }
                 }
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service_reminder))
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service_reminder))
-                }
+                ActionPillButton(
+                    icon = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.cd_edit_service_reminder),
+                    onClick = onEdit
+                )
+                ActionPillButton(
+                    icon = Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.cd_delete_service_reminder),
+                    onClick = onDelete,
+                    colors = ActionPillColors.destructive()
+                )
             }
         }
     }

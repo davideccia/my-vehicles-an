@@ -1,6 +1,5 @@
 package com.davideccia.myvehicles.ui.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +16,11 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,11 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.Attachment
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
+import com.davideccia.myvehicles.ui.theme.Defaults
 import java.io.File
 
 @Composable
@@ -55,14 +52,13 @@ fun AttachmentChip(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier.width(80.dp),
+        modifier = modifier.width(Defaults.AttachmentChipSize),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(modifier = Modifier.size(80.dp)) {
-            Card(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(onClick = onOpen)
+        Box(modifier = Modifier.size(Defaults.AttachmentChipSize)) {
+            SurfaceCard(
+                modifier = Modifier.fillMaxSize(),
+                onClick = onOpen
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (att.mimeType.startsWith("image/")) {
@@ -79,22 +75,22 @@ fun AttachmentChip(
                             else
                                 Icons.AutoMirrored.Filled.InsertDriveFile,
                             contentDescription = att.fileName,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(Defaults.AttachmentChipIconSize),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
-            // Single overflow button — touch target 32dp, acceptable for a 80dp chip overlay
+            // Single overflow button — 48dp touch target overlaid on the chip corner
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(Defaults.MinTouchTarget)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.cd_attachment_more),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(Defaults.IconSizeSmall)
                     )
                 }
                 DropdownMenu(
@@ -116,7 +112,7 @@ fun AttachmentChip(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Defaults.SpacingSmall))
         Text(
             text = att.fileName,
             style = MaterialTheme.typography.labelSmall,
@@ -138,19 +134,18 @@ fun AddAttachmentChip(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.width(80.dp),
+        modifier = modifier.width(Defaults.AttachmentChipSize),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        OutlinedCard(
-            modifier = Modifier
-                .size(80.dp)
-                .clickable(onClick = onClick)
+        SurfaceCard(
+            modifier = Modifier.size(Defaults.AttachmentChipSize),
+            onClick = onClick
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.cd_add_attachment),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(Defaults.AttachmentAddIconSize),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -172,16 +167,16 @@ fun SingleFileAttachmentSlot(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     if (att == null || file == null) {
-        OutlinedCard(
+        SurfaceCard(
             modifier = modifier
                 .fillMaxWidth()
-                .height(96.dp)
-                .clickable(onClick = onAdd)
+                .height(Defaults.AttachmentSlotHeight),
+            onClick = onAdd
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Defaults.ContentPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -190,7 +185,7 @@ fun SingleFileAttachmentSlot(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Defaults.ContentPaddingSmall))
                 Text(
                     text = stringResource(R.string.cd_add_attachment),
                     style = MaterialTheme.typography.bodyMedium,
@@ -199,17 +194,22 @@ fun SingleFileAttachmentSlot(
             }
         }
     } else {
-        Card(
+        SurfaceCard(
             modifier = modifier
                 .fillMaxWidth()
-                .height(96.dp)
-                .clickable(onClick = onOpen)
+                .height(Defaults.AttachmentSlotHeight),
+            onClick = onOpen
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 56.dp),
+                        .padding(
+                            start = Defaults.ContentPadding,
+                            top = Defaults.ContentPadding,
+                            bottom = Defaults.ContentPadding,
+                            end = Defaults.AttachmentSlotEndInset
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (att.mimeType.startsWith("image/")) {
@@ -217,7 +217,7 @@ fun SingleFileAttachmentSlot(
                             model = file,
                             contentDescription = att.fileName,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(64.dp)
+                            modifier = Modifier.size(Defaults.AttachmentSlotThumbSize)
                         )
                     } else {
                         Icon(
@@ -226,11 +226,11 @@ fun SingleFileAttachmentSlot(
                             else
                                 Icons.AutoMirrored.Filled.InsertDriveFile,
                             contentDescription = null,
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(Defaults.AttachmentSlotIconSize),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(Defaults.ItemSpacing))
                     Text(
                         text = att.fileName,
                         style = MaterialTheme.typography.bodyMedium,

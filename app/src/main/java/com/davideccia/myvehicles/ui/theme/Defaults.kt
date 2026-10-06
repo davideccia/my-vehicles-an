@@ -165,4 +165,80 @@ object Defaults {
     val ActionPillGap: Dp = 8.dp
     /** Horizontal padding of a labeled action pill. */
     val ActionPillPaddingHorizontal: Dp = 12.dp
+
+    // Inline progress / swatch picker
+    /** Diameter of an inline progress indicator inside a button. */
+    val InlineProgressSize: Dp = 16.dp
+    /** Stroke width of an inline progress indicator. */
+    val InlineProgressStroke: Dp = 2.dp
+    /** Diameter of a theme-seed swatch in the picker. */
+    val ColorSwatchSize: Dp = 44.dp
+
+    // Report / attachment / gauge components
+    /** Tiny vertical gap between stacked text lines. */
+    val SpacingTiny: Dp = 2.dp
+    /** Small gap between sibling elements. */
+    val SpacingSmall: Dp = 4.dp
+    /** Width of the vehicle color edge bar on a reminder card. */
+    val AccentBarWidth: Dp = 6.dp
+    /** Height of a linear progress bar. */
+    val ProgressBarHeight: Dp = 6.dp
+    /** Height of the loading placeholder in a report card. */
+    val ReportLoadingHeight: Dp = 40.dp
+    /** Height of the tank gauge. */
+    val GaugeHeight: Dp = 16.dp
+    /** Size of the icon box in a status step row. */
+    val StepIconBoxSize: Dp = 20.dp
+    /** Size of the spinner in a status step row. */
+    val StepSpinnerSize: Dp = 18.dp
+    /** Edge of a square attachment chip. */
+    val AttachmentChipSize: Dp = 80.dp
+    /** File-type icon inside an attachment chip. */
+    val AttachmentChipIconSize: Dp = 36.dp
+    /** Plus icon of the add-attachment chip. */
+    val AttachmentAddIconSize: Dp = 32.dp
+    /** Height of a single-file attachment slot. */
+    val AttachmentSlotHeight: Dp = 96.dp
+    /** Thumbnail size inside a single-file attachment slot. */
+    val AttachmentSlotThumbSize: Dp = 64.dp
+    /** File-type icon size inside a single-file attachment slot. */
+    val AttachmentSlotIconSize: Dp = 40.dp
+    /** End inset reserving room for the overflow button in a single-file slot. */
+    val AttachmentSlotEndInset: Dp = 56.dp
+
+    // Form dialogs
+    /** Gap between small grid cells (icon picker). */
+    val GridSpacing: Dp = 4.dp
+    /** Fixed height of the icon picker grid. */
+    val IconPickerHeight: Dp = 240.dp
+    /** Cell size of an icon picker entry. */
+    val IconPickerCellSize: Dp = 40.dp
+    /** Inner padding of an icon picker entry. */
+    val IconPickerCellPadding: Dp = 6.dp
+    /** Border width of the selected icon picker entry. */
+    val IconPickerSelectedBorderWidth: Dp = 2.dp
+    /** Outer (selection ring) size of a color picker swatch. */
+    val ColorPickerRingSize: Dp = 40.dp
+    /** Swatch diameter when not selected. */
+    val ColorPickerSwatchSize: Dp = 36.dp
+    /** Swatch diameter when selected. */
+    val ColorPickerSwatchSelectedSize: Dp = 30.dp
+    /** Check icon size inside a selected swatch. */
+    val ColorPickerCheckSize: Dp = 16.dp
+
+    // Refuel card accent stripe
+    /** Width of the vehicle-color stripe on a refuel card. */
+    val AccentStripeWidth: Dp = 6.dp
+
+    // Vehicle card stats / odometer chip / reports
+    /** Spacing between stat groups on a vehicle card. */
+    val StatGroupSpacing: Dp = 20.dp
+    /** Car icon inside the odometer chip. */
+    val OdometerIconSize: Dp = 16.dp
+    /** Padding around a vehicle-card stat icon. */
+    val StatIconPadding: Dp = 6.dp
+    /** Vehicle-card stat icon size. */
+    val StatIconSize: Dp = 18.dp
+    /** Vehicle color dot in report rows. */
+    val ReportColorDotSize: Dp = 10.dp
 }

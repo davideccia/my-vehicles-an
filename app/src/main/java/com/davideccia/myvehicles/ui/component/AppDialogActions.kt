@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,8 @@ data class AppDialogAction(
     val label: String,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
+    /** Paints the action with the error role (irreversible confirmations). */
+    val destructive: Boolean = false,
 )
 
 /** Arrangement strategy of [AppDialogActions]. */
@@ -101,7 +105,15 @@ private fun ActionButton(
         )
     }
     if (filled) {
-        Button(action.onClick, buttonModifier, action.enabled, shape = shape,
+        val colors = if (action.destructive) {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        }
+        Button(action.onClick, buttonModifier, action.enabled, shape = shape, colors = colors,
             interactionSource = interaction, content = { label() })
     } else {
         OutlinedButton(action.onClick, buttonModifier, action.enabled, shape = shape,

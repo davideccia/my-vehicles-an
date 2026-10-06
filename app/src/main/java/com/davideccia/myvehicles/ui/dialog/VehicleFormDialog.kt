@@ -1,8 +1,6 @@
 package com.davideccia.myvehicles.ui.dialog
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,23 +10,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,8 +41,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.davideccia.myvehicles.R
+import com.davideccia.myvehicles.ui.component.ColorDot
+import com.davideccia.myvehicles.ui.component.LabeledDropdown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import com.davideccia.myvehicles.ui.component.AppDialog
+import com.davideccia.myvehicles.ui.component.AppDialogAction
+import com.davideccia.myvehicles.ui.component.AppDialogActions
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
@@ -89,9 +87,7 @@ fun VehicleFormDialog(
     var model by remember { mutableStateOf(vehicle?.model ?: "") }
     var year by remember { mutableStateOf(vehicle?.year?.toString() ?: "") }
     var fuelType by remember { mutableStateOf(vehicle?.fuelType ?: FuelType.PETROL) }
-    var fuelTypeExpanded by remember { mutableStateOf(false) }
     var fuelUnit by remember { mutableStateOf(vehicle?.fuelUnit ?: FuelUnit.LITERS) }
-    var fuelUnitExpanded by remember { mutableStateOf(false) }
     var selectedColor by remember { mutableStateOf(vehicle?.color ?: PREDEFINED_COLOR_HEX_LIST.first()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var purchaseDate by remember { mutableStateOf(vehicle?.purchaseDate) }
@@ -130,20 +126,33 @@ fun VehicleFormDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isEditing) R.string.action_edit_vehicle
-                    else R.string.action_add_vehicle
-                )
+    val submit = fun() {
+        submitAttempted = true
+        val yearInt = year.toIntOrNull() ?: return
+        if (plateNumber.isBlank() || brand.isBlank() || model.isBlank()) return
+        val purchaseOdometer = purchaseOdometerStr.toLongOrNull() ?: return
+        onConfirm(
+            Vehicle(
+                id = vehicle?.id ?: UUID.randomUUID().toString(),
+                plateNumber = plateNumber.trim(),
+                brand = brand.trim(),
+                model = model.trim(),
+                year = yearInt,
+                fuelType = fuelType,
+                fuelUnit = fuelUnit,
+                purchaseDate = purchaseDate,
+                purchaseOdometer = purchaseOdometer,
+                color = selectedColor
             )
-        },
-        text = {
+        )
+    }
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(if (isEditing) R.string.action_edit_vehicle else R.string.action_add_vehicle),
+        content = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
+                verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -155,16 +164,10 @@ fun VehicleFormDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.weight(1f))
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(rememberVehicleColor(selectedColor))
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                    )
+                    ColorDot(color = rememberVehicleColor(selectedColor))
                 }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
@@ -182,7 +185,7 @@ fun VehicleFormDialog(
                                     role = Role.RadioButton,
                                     onClick = { selectedColor = colorHex },
                                 )
-                                .size(40.dp)
+                                .size(Defaults.ColorPickerRingSize)
                                 .clip(CircleShape)
                                 .background(
                                     if (isSelected) MaterialTheme.colorScheme.primary
@@ -192,7 +195,7 @@ fun VehicleFormDialog(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(if (isSelected) 30.dp else 36.dp)
+                                    .size(if (isSelected) Defaults.ColorPickerSwatchSelectedSize else Defaults.ColorPickerSwatchSize)
                                     .clip(CircleShape)
                                     .background(rememberVehicleColor(colorHex))
                             )
@@ -203,7 +206,7 @@ fun VehicleFormDialog(
                                     tint = contentColorForVehicleColor(
                                         rememberVehicleColor(colorHex)
                                     ),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(Defaults.ColorPickerCheckSize)
                                 )
                             }
                         }
@@ -254,70 +257,20 @@ fun VehicleFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                ExposedDropdownMenuBox(
-                    expanded = fuelTypeExpanded,
-                    onExpandedChange = { fuelTypeExpanded = it },
+                LabeledDropdown(
+                    selectedLabel = stringResource(fuelType.labelRes()),
+                    options = FuelType.entries.map { it to stringResource(it.labelRes()) },
+                    onSelected = { fuelType = it },
+                    label = stringResource(R.string.label_fuel_type),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = stringResource(fuelType.labelRes()),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.label_fuel_type)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelTypeExpanded)
-                        },
-                        modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = fuelTypeExpanded,
-                        onDismissRequest = { fuelTypeExpanded = false }
-                    ) {
-                        FuelType.entries.forEach { type ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(type.labelRes())) },
-                                onClick = {
-                                    fuelType = type
-                                    fuelTypeExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-                ExposedDropdownMenuBox(
-                    expanded = fuelUnitExpanded,
-                    onExpandedChange = { fuelUnitExpanded = it },
+                )
+                LabeledDropdown(
+                    selectedLabel = stringResource(fuelUnit.labelRes()),
+                    options = FuelUnit.entries.map { it to stringResource(it.labelRes()) },
+                    onSelected = { fuelUnit = it },
+                    label = stringResource(R.string.label_fuel_unit),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = stringResource(fuelUnit.labelRes()),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.label_fuel_unit)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = fuelUnitExpanded)
-                        },
-                        modifier = Modifier
-                            .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = fuelUnitExpanded,
-                        onDismissRequest = { fuelUnitExpanded = false }
-                    ) {
-                        FuelUnit.entries.forEach { unit ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(unit.labelRes())) },
-                                onClick = {
-                                    fuelUnit = unit
-                                    fuelUnitExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                )
                 OutlinedTextField(
                     value = purchaseOdometerStr,
                     onValueChange = { purchaseOdometerStr = it.filter { c -> c.isDigit() } },
@@ -344,36 +297,14 @@ fun VehicleFormDialog(
                 )
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    submitAttempted = true
-                    val yearInt = year.toIntOrNull() ?: return@TextButton
-                    if (plateNumber.isBlank() || brand.isBlank() || model.isBlank()) return@TextButton
-                    val purchaseOdometer = purchaseOdometerStr.toLongOrNull() ?: return@TextButton
-                    onConfirm(
-                        Vehicle(
-                            id = vehicle?.id ?: UUID.randomUUID().toString(),
-                            plateNumber = plateNumber.trim(),
-                            brand = brand.trim(),
-                            model = model.trim(),
-                            year = yearInt,
-                            fuelType = fuelType,
-                            fuelUnit = fuelUnit,
-                            purchaseDate = purchaseDate,
-                            purchaseOdometer = purchaseOdometer,
-                            color = selectedColor
-                        )
-                    )
-                }
-            ) {
-                Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add))
-            }
+        footer = {
+            AppDialogActions(
+                primary = AppDialogAction(
+                    stringResource(if (isEditing) R.string.action_save else R.string.action_add),
+                    submit,
+                ),
+                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
     )
 }
