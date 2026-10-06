@@ -241,4 +241,9 @@ object Defaults {
     val StatIconSize: Dp = 18.dp
     /** Vehicle color dot in report rows. */
     val ReportColorDotSize: Dp = 10.dp
+    /** Overflow button on an attachment chip corner (kept at the pre-refactor size). */
+    val AttachmentOverflowButtonSize: Dp = 32.dp
+    /** Dialog width bounds, matching the Material AlertDialog. */
+    val DialogMinWidth: Dp = 280.dp
+    val DialogMaxWidth: Dp = 560.dp
 }

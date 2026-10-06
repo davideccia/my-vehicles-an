@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,7 +55,9 @@ fun AppDialog(
                 scaleIn(tween(Defaults.AnimationDuration), initialScale = Defaults.DialogScale),
         ) {
             Surface(
-                modifier = modifier.imePadding(),
+                modifier = modifier
+                    .widthIn(min = Defaults.DialogMinWidth, max = Defaults.DialogMaxWidth)
+                    .imePadding(),
                 shape = RoundedCornerShape(Defaults.CardCornerRadius),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,

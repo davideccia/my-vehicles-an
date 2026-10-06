@@ -342,12 +342,14 @@ private fun ReminderItem(
                 ActionPillButton(
                     icon = Icons.Default.Edit,
                     contentDescription = stringResource(R.string.cd_edit_service_reminder),
-                    onClick = onEdit
+                    onClick = onEdit,
+                    modifier = Modifier.width(Defaults.MinTouchTarget)
                 )
                 ActionPillButton(
                     icon = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.cd_delete_service_reminder),
                     onClick = onDelete,
+                    modifier = Modifier.width(Defaults.MinTouchTarget),
                     colors = ActionPillColors.destructive()
                 )
             }

@@ -61,11 +61,11 @@ app/src/main/java/com/davideccia/myvehicles/
 └── ui/
     ├── screen/                     # top-level Compose screens
     ├── dialog/                     # add/edit/delete modal dialogs
-    ├── component/                  # reusable Composables (TankStatusBar, ReportCard, ...)
+    ├── component/                  # reusable Composables: Morphe vocabulary (SurfaceCard, SectionCard, SettingsItem, AppDialog, AppDialogActions, AppBottomSheet, Notice, StatusBadge, SegmentedTabs, ActionPillButton, EmptyState, InfoStatBox, ColorDot) + TankStatusBar, ReportCard, ...
     ├── section/                    # sub-blocks of SettingsScreen (BackupSection, ColorSeedSection)
     ├── report/                     # report-specific Composables
     ├── viewmodel/                  # AndroidViewModels; instantiated at app level in MainActivity
-    └── theme/                      # Material 3 theme, PredefinedColors, material-kolor dynamic theming
+    └── theme/                      # Material 3 theme + Morphe tokens (Defaults, ThemeTraits, SemanticTone, GlassButtonDefaults, CardBorder, LocalAccent, pressScale), PredefinedColors, material-kolor
 ```
 
 ### Navigation
@@ -113,3 +113,5 @@ app/src/main/java/com/davideccia/myvehicles/
 - Retrofit 2.11.0 + Gson for remote backup API
 - material-kolor 2.0.0 for seed-based dynamic theming
 - Coroutines 1.9.0
+## Design system
+Morphe-based (see `.claude/skills/morphe-design-system/SKILL.md`). Rules: no raw `.dp`/`Color(0x`/`tween(` literals outside `ui/theme/` — add a token to `Defaults` instead; new dialogs use `AppDialog` + `AppDialogActions`; colors via `MaterialTheme.colorScheme`/`SemanticTone`; reuse the components in `ui/component/` before creating new ones.

@@ -81,11 +81,11 @@ fun AttachmentChip(
                     }
                 }
             }
-            // Single overflow button — 48dp touch target overlaid on the chip corner
+            // Single overflow button overlaid on the chip corner
             Box(modifier = Modifier.align(Alignment.TopEnd)) {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(Defaults.MinTouchTarget)
+                    modifier = Modifier.size(Defaults.AttachmentOverflowButtonSize)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,

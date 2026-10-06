@@ -9,6 +9,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -29,6 +34,7 @@ import com.davideccia.myvehicles.ui.screen.SettingsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleRefuelsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleServicesScreen
 import com.davideccia.myvehicles.ui.screen.VehiclesScreen
+import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.ReportsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
@@ -119,7 +125,15 @@ fun MyVehiclesApp(
                 }
             }
         ) {
-            when (currentDestination) {
+            AnimatedContent(
+                targetState = currentDestination,
+                transitionSpec = {
+                    val spec = tween<Float>(Defaults.ScreenEnterDuration, easing = Defaults.ScreenEnterEasing)
+                    fadeIn(spec) togetherWith fadeOut(spec)
+                },
+                label = "destinationContent"
+            ) { destination ->
+            when (destination) {
                 AppDestinations.VEHICLES -> VehiclesScreen(
                     vehicles = vehicles,
                     onAddVehicle = vehicleViewModel::addVehicle,
@@ -186,6 +200,7 @@ fun MyVehiclesApp(
                     onMonthSelected = reportsViewModel::setMonthFilter,
                 )
                 AppDestinations.SETTINGS -> SettingsScreen(settingsViewModel = settingsViewModel)
+            }
             }
         }
     }
