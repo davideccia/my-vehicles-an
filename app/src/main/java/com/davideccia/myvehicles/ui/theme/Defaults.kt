@@ -71,6 +71,14 @@ object Defaults {
      */
     val FabListBottomPadding: Dp = 88.dp
 
+    // Bottom sheet drag handle
+    /** Drag handle pill width. */
+    val DragHandleWidth: Dp = 32.dp
+    /** Drag handle pill height. */
+    val DragHandleHeight: Dp = 4.dp
+    /** Space above and below the drag handle. */
+    val DragHandleVerticalPadding: Dp = 12.dp
+
     // Status badge
     /** Badge horizontal padding. */
     val BadgePaddingHorizontal: Dp = 10.dp
@@ -129,4 +137,32 @@ object Defaults {
     // Alpha
     /** Alpha applied to disabled content. */
     const val DisabledAlpha: Float = 0.38f
+
+    // Empty state
+    /** Hero icon size of an empty state. */
+    val EmptyStateIconSize: Dp = 72.dp
+    /** Gap between the empty-state icon and its message. */
+    val EmptyStateGap: Dp = 16.dp
+
+    // Info stat box
+    /** Vertical padding of a stat box. */
+    val InfoStatBoxPaddingVertical: Dp = 8.dp
+    /** Horizontal padding of a stat box. */
+    val InfoStatBoxPaddingHorizontal: Dp = 4.dp
+    /** Gap between the stat icon and its value. */
+    val InfoStatBoxGap: Dp = 4.dp
+
+    // Color dot
+    /** Default diameter of a color swatch. */
+    val ColorDotSize: Dp = 24.dp
+    /** Border width of a selected color swatch. */
+    val ColorDotSelectedBorderWidth: Dp = 3.dp
+
+    // Action pill
+    /** Container alpha of the destructive action pill (softer than errorContainer). */
+    const val ActionPillDestructiveAlpha: Float = 0.12f
+    /** Gap between icon and label in a labeled action pill. */
+    val ActionPillGap: Dp = 8.dp
+    /** Horizontal padding of a labeled action pill. */
+    val ActionPillPaddingHorizontal: Dp = 12.dp
 }
