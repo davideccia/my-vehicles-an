@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash brand colours. The launcher foreground is solid white, so the splash
-         stays dark in both light and dark themes on purpose — a light backdrop would
-         wash the icon out. -->
-    <color name="black">#FF000000</color>
-    <color name="splash_icon_bg">#FF000000</color>
+    <!-- Splash brand colour: same ink as the launcher background, so the light drop
+         reads the same in light and dark themes. -->
+    <color name="splash_icon_bg">@color/ic_launcher_background</color>
 </resources>
