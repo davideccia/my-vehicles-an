@@ -7,7 +7,7 @@ Vehicle maintenance tracker — single-module Android Kotlin app with Jetpack Co
 - **Min SDK**: 35 | **Target SDK**: 36 | **Compile SDK**: 37
 - **Package**: `com.davideccia.myvehicles`
 - **Toolchain**: JDK 11, Android Studio Meerkat (2024.1) or newer
-- **Origin**: Codeberg (`codeberg.org/davideccia/my-vehicles-an`), not GitHub — avoid GitHub-specific tooling
+- **Origin**: GitHub (`github.com/davideccia/my-vehicles-an`)
 
 ## Commands
 ```bash
@@ -87,7 +87,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - `BackupRepository` builds Retrofit instance dynamically from URL in DataStore.
 - Version negotiation via `BuildConfig.VERSION_NAME`; HTTP 409 → version mismatch.
 - `LocalDate` serialized via Gson `TypeAdapter` registered inline in `BackupRepository.kt`.
-- Reference server: `codeberg.org/davideccia/my-vehicles-an-backup-agent` — defines API contract `BackupApiService` expects.
+- Reference server: `github.com/davideccia/my-vehicles-an-backup-agent` — defines API contract `BackupApiService` expects.
 
 ### State Management Patterns
 - `StateFlow` for screen state (settings, filter selection, derived data).

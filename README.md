@@ -1,172 +1,126 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" alt="My Vehicles logo"/>
-  <h1>My Vehicles AN</h1>
-  <p>Track your vehicles, fuel costs, and maintenance history — all in one place.</p>
 
-  [![Version](https://img.shields.io/badge/version-1.16.0-blue)](https://codeberg.org/davideccia/my-vehicles-an/releases)
-  [![Android API](https://img.shields.io/badge/API-35%2B-brightgreen)](https://developer.android.com/about/versions/15)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<img src="assets/logo.svg" alt="My Vehicles logo" width="128"/>
 
-  [Features](#features) • [Getting Started](#getting-started) • [Architecture](#architecture) • [Backup Agent](#backup-agent) • [Documentation](#documentation) • [Tech Stack](#tech-stack)
+# My Vehicles AN
+
+Track your vehicles, fuel costs, and maintenance history — all in one place, all on your device.
+
+[![Version](https://img.shields.io/badge/version-3.0.0-blue)](https://github.com/davideccia/my-vehicles-an/releases)
+[![Android API](https://img.shields.io/badge/API-35%2B-brightgreen?logo=android&logoColor=white)](https://developer.android.com/about/versions/15)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+
+[Features](#features) • [Getting started](#getting-started) • [Architecture](#architecture) • [Backup agent](#backup-agent) • [Tech stack](#tech-stack)
+
 </div>
 
 ---
 
+My Vehicles is a native Android app for people who want to keep a clean record of what their vehicles cost them. Log every refuel and service, set odometer-based reminders, keep documents and receipts attached to the right record, and get reports on your phone or on your car's display through Android Auto. Everything lives in a local database, with optional backups to a server you run yourself.
+
 > [!IMPORTANT]
-> Co-engineered with AI, this project is built for personal use and learning purposes.
+> This project was co-engineered with AI and is built for personal use and learning.
 
 ## Features
 
-**Vehicles**
+- **Vehicles**: brand, model, plate, year, fuel type and unit (L, gal, kWh), purchase date, initial odometer, and a color to tell them apart. Plates are unique, and a vehicle can't be deleted while refuels, services, or reminders still reference it.
+- **Refuels**: date, quantity, unit price, and location, with the total computed automatically (and overridable). A tank status bar shows the fill level of each entry. History can be filtered by vehicle.
+- **Services**: maintenance events with cost, odometer reading, and notes, grouped by custom service types with their own icon.
+- **Reminders**: "every N km" reminders per vehicle and service type. Progress is computed from the latest known odometer, and overdue reminders raise a warning banner.
+- **Reports**: total and average fuel spend, consumption (L/100 km and km/L), cost per km, average refuel interval, spend by service type, last service per type, and more. Filter by vehicle, year, and month.
+- **Android Auto**: a read-only reports screen built for the car display, with a vehicle picker and *this month / this year / all time* periods.
+- **Attachments**: photos, PDFs, and documents attached to vehicles and services, organized in collections and stored on the device.
+- **Settings**: Italian or English (switched at runtime, no restart), system/light/dark theme on top of Material You dynamic color, and demo data you can load in one tap.
 
-- Add, edit, and delete vehicles with full details: brand, model, plate number, year, fuel type, purchase date, initial odometer, and custom color
-- Unique plate number enforcement — no duplicate registrations
-- Safe deletion: a vehicle linked to refuels, services, or reminders cannot be removed until those records are cleared first
+> [!NOTE]
+> Prices are always shown in € and dates as `dd/MM/yyyy`.
 
-**Refueling**
-
-- Log every fuel stop with date, quantity, unit price, and location
-- Total cost computed automatically from unit price × quantity (overridable)
-- Visual 4-segment tank status bar shows fill level per entry
-- Filter refuel history by vehicle
-
-**Service & Maintenance**
-
-- Record maintenance events (oil changes, tire rotations, etc.) with cost, odometer reading, and notes
-- Define custom service types with labels and emoji icons
-- Set odometer-based reminders (e.g. "remind every 10,000 km") — overdue reminders surface a warning banner
-
-**Reports**
-
-- Refuel analytics: total spend, average price, consumption, and per-vehicle breakdown
-- Maintenance analytics: total spend, spend by service type, last service per type with odometer, and most expensive service
-- All reports filterable by vehicle
-- Android Auto: dedicated car-optimized reports screen with a vehicle picker and period selector, for glanceable stats while driving
-
-**Attachments**
-
-- Attach files (photos, PDFs, documents) to vehicles and service records
-- Organized into named collections: vehicle documents, service receipts, and general attachments
-- Stored locally on device; displayed as chips with preview support
-
-**Settings**
-
-- Language: system default, Italian, or English — applied at runtime without a restart
-- Theme: Material You dynamic color seeded from the device wallpaper, or one of 7 predefined colors
-- Fixed formats: prices in €, dates as dd/MM/yyyy
-- Backup and restore all data via a self-hosted agent over HTTP(S), authenticated with an API key, with a remote dashboard showing record counts
-
-## Getting Started
+## Getting started
 
 ### Requirements
 
-- Android **API 35** or higher (Android 15+)
-- Android Studio **Meerkat** (2024.1) or newer
-- JDK **11**
+- An Android device or emulator on **Android 15** (API 35) or newer
+- [Android Studio](https://developer.android.com/studio) Meerkat (2024.1) or newer
+- JDK 11
 
-> [!NOTE]
-> The minimum SDK is API 35, so this app targets modern devices only. Adaptive locale switching requires API 33+, satisfied by the minimum.
+### Build and install
 
-### Build & Install
+Clone the repository, open it in Android Studio, or use the command line:
 
 ```bash
-# Debug APK
-./gradlew assembleDebug
+git clone https://github.com/davideccia/my-vehicles-an.git
+cd my-vehicles-an
 
-# Release APK
-./gradlew assembleRelease
-
-# Unit tests
-./gradlew test
-
-# Instrumented tests (requires a connected emulator or device)
-./gradlew connectedAndroidTest
-
-# Build, test, and install on connected device in one step
-make build-install
-
-# Build and install without tests
+# Build the debug APK and install it on a connected device
 make quick-install
-
-# Interactive release (bump version, tests, signed APK, git tag)
-make release
 ```
 
-Run `make help` for the full target list.
+Other common tasks:
+
+| Command                          | Description                                                    |
+|----------------------------------|----------------------------------------------------------------|
+| `./gradlew assembleDebug`        | Build the debug APK                                            |
+| `./gradlew test`                 | Run unit tests                                                 |
+| `./gradlew connectedAndroidTest` | Run instrumented tests (requires a device or emulator)         |
+| `make build-install`             | Unit tests → debug APK → instrumented tests → install          |
+| `make release`                   | Interactive release: version bump, tests, signed APK, git tag  |
+| `./gradlew dependencyUpdates`    | Check for dependency updates                                   |
+
+Run `make help` for the full list of targets.
+
+> [!TIP]
+> `make release` accepts `SKIP_TESTS=1` to skip the test suite and `NO_TAG=1` to skip the git tag.
+
+> [!WARNING]
+> Release builds are signed with a local keystore configured in `keystore.properties`. Never commit your keystore or its credentials.
 
 ## Architecture
 
-Single-module MVVM + Repository app. No DI framework — dependencies are wired manually via database singletons and ViewModel factories.
+A single-module **MVVM + Repository** app, with dependencies wired by hand and no DI framework.
 
 ```
-Compose Screens & Dialogs
-         ↕  StateFlow / PagingData<T>
-    ViewModels  (AndroidViewModel + viewModelScope)
-         ↕  suspend functions / Flow
-    Repositories
-         ↕                              ↕
-  Room DAOs                   BackupApiService (Retrofit)
-         ↕
-  AppDatabase (SQLite v6)     AppSettingsDataStore (DataStore)
+Compose screens & dialogs
+        ↕  StateFlow / PagingData
+ViewModels (created once in MainActivity)
+        ↕  suspend functions / Flow
+Repositories
+        ↕                         ↕
+Room DAOs                BackupApiService (Retrofit)
+        ↕
+AppDatabase (schema v6)  AppSettingsDataStore (DataStore)
 ```
 
-Lists are paginated with Paging 3 (page size 20). Filter state is held in a `StateFlow` and composed with `flatMapLatest` to re-emit a fresh `PagingData` stream on every change. Multi-step async flows (backup, restore) are modeled with sealed classes so the UI reacts to each step individually.
+- **Navigation**: a single activity with an adaptive `NavigationSuiteScaffold` (bottom bar or rail) over five tabs: Vehicles, Refuels, Services, Reports, Settings.
+- **Data**: Room holds six entities: vehicles, refuels, services, service types, reminders, and attachments. Lists are paginated with Paging 3, and filters are `StateFlow`s combined with `flatMapLatest`. The full schema is documented in [`DB.md`](DB.md).
+- **Integrity**: there are no database-level foreign keys or cascades. Deletion rules are enforced in the app.
+- **UI**: stock Material 3 with dynamic color, plus a small set of shared components for things like the tank status bar and report cards.
 
-See [`docs/en/`](docs/en/00-index.md) for the full technical documentation.
+## Backup agent
 
-## Backup Agent
+All data can be backed up to, and restored from, a self-hosted HTTP server. Set the agent URL and API key in **Settings → Backup**, then:
 
-The app supports backing up and restoring all data to a self-hosted HTTP server. Configure the agent URL and API key in **Settings → Backup**. The app will:
+1. **Test connection** pings the agent and checks that the app and agent versions are compatible.
+2. **Run backup** uploads every table to the agent.
+3. **Restore data** downloads every table and re-imports it in dependency order. This replaces all local data.
 
-1. Ping the server to verify connectivity
-2. POST each table's data to the agent (backup), or GET each table and reimport in dependency order (restore)
-3. Return HTTP 409 on a version mismatch between the app and the agent
-4. Display a dashboard with remote record counts (vehicles, refuels, services, service types, service reminders)
+The same section shows a dashboard with the record counts stored on the server.
 
-> [!NOTE]
-> The reference backup agent implementation is available at
-> [codeberg.org/davideccia/my-vehicles-an-backup-agent-v2](https://codeberg.org/davideccia/my-vehicles-an-backup-agent-v2).
-> The app expects a REST API compatible with the `BackupApiService` Retrofit interface.
+> [!CAUTION]
+> A restore deletes all local data before importing from the server, and can't be undone.
 
-## Documentation
+The reference server lives at [davideccia/my-vehicles-an-backup-agent-v2](https://github.com/davideccia/my-vehicles-an-backup-agent-v2). Any server that implements the `BackupApiService` contract will work. A version mismatch is reported as HTTP `409`.
 
-In-depth technical documentation is available in English and Italian:
+## Tech stack
 
-| Chapter                     | English                                                              | Italiano                                                              |
-|-----------------------------|----------------------------------------------------------------------|-----------------------------------------------------------------------|
-| Index                       | [docs/en/00-index.md](docs/en/00-index.md)                           | [docs/it/00-index.md](docs/it/00-index.md)                            |
-| Overview                    | [01-overview.md](docs/en/01-overview.md)                             | [01-overview.md](docs/it/01-overview.md)                              |
-| Build, Run, Test            | [02-build-run-test.md](docs/en/02-build-run-test.md)                 | [02-build-run-test.md](docs/it/02-build-run-test.md)                  |
-| Module Structure            | [03-module-structure.md](docs/en/03-module-structure.md)             | [03-module-structure.md](docs/it/03-module-structure.md)              |
-| Domain Models               | [04-domain-models.md](docs/en/04-domain-models.md)                   | [04-domain-models.md](docs/it/04-domain-models.md)                    |
-| Persistence & Repositories  | [05-persistence-repository.md](docs/en/05-persistence-repository.md) | [05-persistence-repository.md](docs/it/05-persistence-repository.md)  |
-| Data Flow                   | [06-data-flow.md](docs/en/06-data-flow.md)                           | [06-data-flow.md](docs/it/06-data-flow.md)                            |
-| UI & Navigation             | [07-ui-navigation.md](docs/en/07-ui-navigation.md)                   | [07-ui-navigation.md](docs/it/07-ui-navigation.md)                    |
-| ViewModels                  | [08-viewmodels.md](docs/en/08-viewmodels.md)                         | [08-viewmodels.md](docs/it/08-viewmodels.md)                          |
-| External Integrations       | [09-external-integrations.md](docs/en/09-external-integrations.md)   | [09-external-integrations.md](docs/it/09-external-integrations.md)    |
-| Configuration & Settings    | [10-configuration-env.md](docs/en/10-configuration-env.md)           | [10-configuration-env.md](docs/it/10-configuration-env.md)            |
-| Dependencies                | [11-dependencies.md](docs/en/11-dependencies.md)                     | [11-dependencies.md](docs/it/11-dependencies.md)                      |
-| Notable Patterns            | [12-notable-patterns.md](docs/en/12-notable-patterns.md)             | [12-notable-patterns.md](docs/it/12-notable-patterns.md)              |
-| Glossary                    | [13-glossary.md](docs/en/13-glossary.md)                             | [13-glossary.md](docs/it/13-glossary.md)                              |
-
-## Tech Stack
-
-| Layer           | Technology                                    | Version        |
-|-----------------|-----------------------------------------------|----------------|
-| Language        | Kotlin                                        | 2.4.10         |
-| UI              | Jetpack Compose                               | BOM 2026.08.00 |
-| Design system   | Material Design 3 + Adaptive Navigation Suite | —              |
-| Architecture    | MVVM + Repository                             | —              |
-| Database        | Room (SQLite)                                 | 2.8.4          |
-| Async           | Kotlin Coroutines + Flow                      | 1.10.2         |
-| Pagination      | Paging 3                                      | 3.5.1          |
-| Preferences     | DataStore Preferences                         | 1.2.1          |
-| Remote backup   | Retrofit + Gson                               | 3.0.0          |
-| Image loading   | Coil                                          | 3.6.2          |
-| Dynamic theming | Material Kolor                                | 5.0.1          |
-| Build tooling   | AGP / KSP                                     | 9.4.0 / 2.3.11 |
-
-## License
-
-MIT
+| Layer         | Technology                                   |
+|---------------|----------------------------------------------|
+| Language      | Kotlin 2.4.10                                |
+| UI            | Jetpack Compose (BOM 2026.08.00), Material 3 |
+| Database      | Room 2.8.4, Paging 3.5.1                     |
+| Preferences   | DataStore 1.2.1                              |
+| Async         | Kotlin Coroutines 1.10.2 + Flow              |
+| Networking    | Retrofit 3.0.0 + Gson                        |
+| Images        | Coil 3.6.2                                   |
+| Android Auto  | Car App Library 1.7.0                        |
+| Build         | AGP 9.4.0, KSP 2.3.11                        |
