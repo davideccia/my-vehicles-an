@@ -1,7 +1,12 @@
 package com.davideccia.myvehicles.ui.dialog
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,18 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.component.allServiceIconOptions
-import com.davideccia.myvehicles.ui.component.AppDialog
-import com.davideccia.myvehicles.ui.component.AppDialogAction
-import com.davideccia.myvehicles.ui.component.AppDialogActions
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.VehicleServiceType
 import java.util.UUID
@@ -78,11 +78,16 @@ fun VehicleServiceTypeFormDialog(
         )
     }
 
-    AppDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(if (isEditing) R.string.action_edit_service_type else R.string.action_add_service_type),
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)) {
+        // Keeps the actions above the keyboard while a field is focused.
+        modifier = Modifier.imePadding(),
+        title = { Text(stringResource(if (isEditing) R.string.action_edit_service_type else R.string.action_add_service_type)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
+            ) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
@@ -168,14 +173,11 @@ fun VehicleServiceTypeFormDialog(
                 }
             }
         },
-        footer = {
-            AppDialogActions(
-                primary = AppDialogAction(
-                    stringResource(if (isEditing) R.string.action_save else R.string.action_add),
-                    submit,
-                ),
-                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
-            )
+        confirmButton = {
+            TextButton(onClick = submit) { Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

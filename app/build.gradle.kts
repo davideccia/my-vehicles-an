@@ -91,17 +91,6 @@ dependencies {
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.datastore.preferences)
-    // material-kolor is published as a KMP library: its runtime classpath pulls in
-    // org.jetbrains.compose.* artifacts, which on Android are just empty redirects to
-    // androidx.compose.*. The app already gets those from the Compose BOM, so they're
-    // excluded here to keep the BOM the single authority on Compose versions (otherwise
-    // compose-ui would be bumped to 1.12.0 at runtime, above what the BOM compiles against).
-    implementation(libs.material.kolor) {
-        exclude(group = "org.jetbrains.compose.material3")
-        exclude(group = "org.jetbrains.compose.foundation")
-        exclude(group = "org.jetbrains.compose.runtime")
-        exclude(group = "org.jetbrains.compose.ui")
-    }
     implementation(libs.coil.compose)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)

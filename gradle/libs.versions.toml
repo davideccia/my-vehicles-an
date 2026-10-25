@@ -13,7 +13,6 @@ ksp = "2.3.11"
 room = "2.8.4"
 paging = "3.5.1"
 datastore = "1.2.1"
-materialKolor = "5.0.1"
 benManesVersions = "0.61.0"
 retrofit = "3.0.0"
 coreSplashscreen = "1.2.0"
@@ -47,7 +46,6 @@ androidx-room-paging = { group = "androidx.room", name = "room-paging", version.
 androidx-paging-runtime = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging" }
 androidx-paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
-material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }

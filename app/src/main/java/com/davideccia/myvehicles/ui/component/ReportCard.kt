@@ -1,9 +1,12 @@
 package com.davideccia.myvehicles.ui.component
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
 import com.davideccia.myvehicles.ui.viewmodel.ReportSection
 
 @Composable
@@ -23,29 +25,34 @@ fun <T> ReportCard(
     modifier: Modifier = Modifier,
     content: @Composable (T) -> Unit,
 ) {
-    SectionCard(modifier = modifier.fillMaxWidth()) {
-        SectionTitle(text = title)
-        when (section) {
-            is ReportSection.Idle -> Unit
-            is ReportSection.Loading -> Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Defaults.ReportLoadingHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(Defaults.IconSize))
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
+        ) {
+            SectionTitle(text = title)
+            when (section) {
+                is ReportSection.Idle -> Unit
+                is ReportSection.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Defaults.ReportLoadingHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+                is ReportSection.Empty -> Text(
+                    text = stringResource(R.string.reports_section_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                is ReportSection.Error -> Text(
+                    text = stringResource(section.messageRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                is ReportSection.Ready -> content(section.value)
             }
-            is ReportSection.Empty -> Text(
-                text = stringResource(R.string.reports_section_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            is ReportSection.Error -> Notice(
-                message = stringResource(section.messageRes),
-                tone = SemanticTone.Error,
-                density = NoticeDensity.Compact,
-            )
-            is ReportSection.Ready -> content(section.value)
         }
     }
 }

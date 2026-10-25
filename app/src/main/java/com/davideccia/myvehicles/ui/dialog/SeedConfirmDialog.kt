@@ -1,26 +1,26 @@
 package com.davideccia.myvehicles.ui.dialog
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.ui.component.AppDialog
-import com.davideccia.myvehicles.ui.component.AppDialogAction
-import com.davideccia.myvehicles.ui.component.AppDialogActions
 
 @Composable
 fun SeedConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AppDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.dialog_seed_title),
-        description = stringResource(R.string.dialog_seed_message),
-        footer = {
-            AppDialogActions(
-                primary = AppDialogAction(stringResource(R.string.action_seed_confirm), onConfirm, destructive = true),
-                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
-            )
+        title = { Text(stringResource(R.string.dialog_seed_title)) },
+        text = { Text(stringResource(R.string.dialog_seed_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_seed_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

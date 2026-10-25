@@ -1,7 +1,11 @@
 package com.davideccia.myvehicles.ui.dialog
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,10 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -46,9 +48,6 @@ import com.davideccia.myvehicles.ui.component.ColorDot
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
-import com.davideccia.myvehicles.ui.component.AppDialog
-import com.davideccia.myvehicles.ui.component.AppDialogAction
-import com.davideccia.myvehicles.ui.component.AppDialogActions
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
@@ -58,7 +57,6 @@ import com.davideccia.myvehicles.ui.theme.PREDEFINED_COLOR_NAME_RES
 import com.davideccia.myvehicles.ui.theme.contentColorForVehicleColor
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -147,11 +145,14 @@ fun VehicleFormDialog(
         )
     }
 
-    AppDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
-        title = stringResource(if (isEditing) R.string.action_edit_vehicle else R.string.action_add_vehicle),
-        content = {
+        // Keeps the actions above the keyboard while a field is focused.
+        modifier = Modifier.imePadding(),
+        title = { Text(stringResource(if (isEditing) R.string.action_edit_vehicle else R.string.action_add_vehicle)) },
+        text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
                 Row(
@@ -297,14 +298,11 @@ fun VehicleFormDialog(
                 )
             }
         },
-        footer = {
-            AppDialogActions(
-                primary = AppDialogAction(
-                    stringResource(if (isEditing) R.string.action_save else R.string.action_add),
-                    submit,
-                ),
-                secondary = listOf(AppDialogAction(stringResource(R.string.action_cancel), onDismiss)),
-            )
+        confirmButton = {
+            TextButton(onClick = submit) { Text(stringResource(if (isEditing) R.string.action_save else R.string.action_add)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

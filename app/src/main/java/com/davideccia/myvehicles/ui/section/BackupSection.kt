@@ -1,5 +1,15 @@
 package com.davideccia.myvehicles.ui.section
 
+import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,12 +22,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,13 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.davideccia.myvehicles.R
-import com.davideccia.myvehicles.ui.component.InfoStatBox
-import com.davideccia.myvehicles.ui.component.Notice
-import com.davideccia.myvehicles.ui.component.NoticeDensity
-import com.davideccia.myvehicles.ui.component.SectionCard
 import com.davideccia.myvehicles.ui.component.SectionTitle
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
 import com.davideccia.myvehicles.data.remote.DashboardStatsData
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.DashboardStatsState
@@ -73,7 +76,11 @@ fun BackupSection(
     val focusManager = LocalFocusManager.current
     val inputsValid = urlIsValid && apiKeyInput.isNotBlank()
 
-    SectionCard(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
@@ -159,7 +166,7 @@ fun BackupSection(
                     CircularProgressIndicator(
                         modifier = Modifier.size(Defaults.InlineProgressSize),
                         strokeWidth = Defaults.InlineProgressStroke,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = LocalContentColor.current
                     )
                     Spacer(Modifier.width(Defaults.ContentPaddingSmall))
                 }
@@ -167,23 +174,20 @@ fun BackupSection(
             }
 
             when (val state = pingState) {
-                is PingState.Idle -> Notice(
+                is PingState.Idle -> PingStatus(
                     message = stringResource(R.string.settings_backup_ping_not_executed),
-                    tone = SemanticTone.Primary,
                     icon = Icons.Default.Circle,
-                    density = NoticeDensity.Compact,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                is PingState.Success -> Notice(
+                is PingState.Success -> PingStatus(
                     message = stringResource(R.string.settings_backup_ping_ok, state.timestamp),
-                    tone = SemanticTone.Success,
                     icon = Icons.Default.CheckCircle,
-                    density = NoticeDensity.Compact,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
-                is PingState.Error -> Notice(
+                is PingState.Error -> PingStatus(
                     message = stringResource(R.string.settings_backup_ping_error, state.message),
-                    tone = SemanticTone.Error,
                     icon = Icons.Default.Error,
-                    density = NoticeDensity.Compact,
+                    tint = MaterialTheme.colorScheme.error,
                 )
                 else -> Unit
             }
@@ -204,7 +208,6 @@ fun BackupSection(
                         CircularProgressIndicator(
                             modifier = Modifier.size(Defaults.InlineProgressSize),
                             strokeWidth = Defaults.InlineProgressStroke,
-                            color = MaterialTheme.colorScheme.primary
                         )
                     } else {
                         Icon(
@@ -241,6 +244,19 @@ fun BackupSection(
             ) {
                 Text(stringResource(R.string.settings_restore_run))
             }
+        }
+    }
+}
+
+/** Last ping outcome: status icon + message. The icon is decorative; the text carries the state. */
+@Composable
+private fun PingStatus(message: String, icon: ImageVector, tint: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint)
+        Text(text = message, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -250,44 +266,35 @@ private fun DashboardStatsCards(data: DashboardStatsData, enabled: Boolean) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
     ) {
-        InfoStatBox(modifier = Modifier.weight(1f), value = data.vehicles.toString(), enabled = enabled) { tint ->
-            Icon(
-                painter = painterResource(R.drawable.ic_car),
-                contentDescription = stringResource(R.string.settings_backup_stats_label_vehicles),
-                modifier = Modifier.size(Defaults.IconSizeSmall),
-                tint = tint
-            )
-        }
-        InfoStatBox(modifier = Modifier.weight(1f), value = data.refuels.toString(), enabled = enabled) { tint ->
-            Icon(
-                painter = painterResource(R.drawable.ic_gas_station),
-                contentDescription = stringResource(R.string.settings_backup_stats_label_refuels),
-                modifier = Modifier.size(Defaults.IconSizeSmall),
-                tint = tint
-            )
-        }
-        InfoStatBox(modifier = Modifier.weight(1f), value = data.services.toString(), enabled = enabled) { tint ->
-            Icon(
-                painter = painterResource(R.drawable.ic_car_wrench),
-                contentDescription = stringResource(R.string.settings_backup_stats_label_services),
-                modifier = Modifier.size(Defaults.IconSizeSmall),
-                tint = tint
-            )
-        }
-        InfoStatBox(modifier = Modifier.weight(1f), value = data.serviceTypes.toString(), enabled = enabled) { tint ->
-            Icon(
-                painter = painterResource(R.drawable.ic_wrench_cog),
-                contentDescription = stringResource(R.string.settings_backup_stats_label_service_types),
-                modifier = Modifier.size(Defaults.IconSizeSmall),
-                tint = tint
-            )
-        }
-        InfoStatBox(modifier = Modifier.weight(1f), value = data.serviceReminders.toString(), enabled = enabled) { tint ->
-            Icon(
-                painter = painterResource(R.drawable.ic_wrench_clock),
-                contentDescription = stringResource(R.string.settings_backup_stats_label_service_reminders),
-                modifier = Modifier.size(Defaults.IconSizeSmall),
-                tint = tint
+        StatTile(data.vehicles, R.drawable.ic_car, R.string.settings_backup_stats_label_vehicles, enabled)
+        StatTile(data.refuels, R.drawable.ic_gas_station, R.string.settings_backup_stats_label_refuels, enabled)
+        StatTile(data.services, R.drawable.ic_car_wrench, R.string.settings_backup_stats_label_services, enabled)
+        StatTile(data.serviceTypes, R.drawable.ic_wrench_cog, R.string.settings_backup_stats_label_service_types, enabled)
+        StatTile(data.serviceReminders, R.drawable.ic_wrench_clock, R.string.settings_backup_stats_label_service_reminders, enabled)
+    }
+}
+
+/**
+ * One remote count: icon over the value in a stock [OutlinedCard]. Stale data ([enabled] false)
+ * switches the content to the outline role so it reads as unavailable.
+ */
+@Composable
+private fun RowScope.StatTile(value: Int, @DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean) {
+    val contentColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    OutlinedCard(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Defaults.ContentPaddingSmall),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Defaults.SpacingSmall),
+        ) {
+            Icon(painterResource(icon), contentDescription = stringResource(label), tint = contentColor)
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
+                textAlign = TextAlign.Center,
             )
         }
     }
