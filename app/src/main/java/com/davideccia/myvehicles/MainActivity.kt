@@ -1,5 +1,7 @@
 package com.davideccia.myvehicles
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.LocaleManager
 import android.os.Bundle
 import android.os.LocaleList
@@ -12,20 +14,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.davideccia.myvehicles.data.ThemeMode
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,7 +32,6 @@ import com.davideccia.myvehicles.ui.screen.SettingsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleRefuelsScreen
 import com.davideccia.myvehicles.ui.screen.VehicleServicesScreen
 import com.davideccia.myvehicles.ui.screen.VehiclesScreen
-import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.ReportsViewModel
 import com.davideccia.myvehicles.ui.viewmodel.SettingsViewModel
@@ -120,13 +115,9 @@ fun MyVehiclesApp(
             navigationSuiteItems = {
                 AppDestinations.entries.forEach { dest ->
                     item(
-                        icon = {
-                            Icon(
-                                painterResource(dest.icon),
-                                contentDescription = stringResource(dest.label)
-                            )
-                        },
-                        label = null, //{ Text(stringResource(dest.label)) },
+                        // The label names the item for TalkBack, so the icon stays decorative.
+                        icon = { Icon(painterResource(dest.icon), contentDescription = null) },
+                        label = { Text(stringResource(dest.label)) },
                         selected = dest == currentDestination,
                         onClick = { currentDestination = dest }
                     )
@@ -135,10 +126,6 @@ fun MyVehiclesApp(
         ) {
             AnimatedContent(
                 targetState = currentDestination,
-                transitionSpec = {
-                    val spec = tween<Float>(Defaults.ScreenEnterDuration, easing = Defaults.ScreenEnterEasing)
-                    fadeIn(spec) togetherWith fadeOut(spec)
-                },
                 label = "destinationContent"
             ) { destination ->
             when (destination) {

@@ -1,15 +1,17 @@
 package com.davideccia.myvehicles.ui.screen
 
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.davideccia.myvehicles.ui.component.ColorDot
+import androidx.compose.material3.Card
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ButtonDefaults
@@ -41,11 +42,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -66,10 +65,7 @@ import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleService
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
-import com.davideccia.myvehicles.ui.component.ActionPillButton
-import com.davideccia.myvehicles.ui.component.ActionPillColors
 import com.davideccia.myvehicles.ui.component.EmptyState
-import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceFormDialog
@@ -376,71 +372,61 @@ private fun ServiceItem(
     onDelete: () -> Unit,
     onAttachments: () -> Unit
 ) {
-    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(Defaults.AccentStripeWidth)
-                    .fillMaxHeight()
-                    .background(rememberVehicleColor(vehicleColor))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        // Smaller bottom inset: the 48dp icon buttons of the action row already carry their own room.
+        Column(
+            modifier = Modifier.padding(
+                start = Defaults.ContentPadding,
+                top = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                bottom = Defaults.ContentPaddingSmall,
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
-            ) {
-                Text(
-                    text = serviceType?.label ?: vehicleName,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = vehicleName,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = buildString {
-                        append("${service.date.formatDate()} · ${CURRENCY_SYMBOL}${"%.2f".format(service.amount)}")
-                        service.place?.let { append(" · $it") }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                service.notes?.let { notes ->
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColorDot(color = rememberVehicleColor(vehicleColor))
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = notes.lines().first(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        text = serviceType?.label ?: vehicleName,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = vehicleName,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
-                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                // Attachments alone on the first row, full width.
-                ActionPillButton(
-                    icon = Icons.Default.AttachFile,
-                    contentDescription = stringResource(R.string.cd_attachments),
-                    onClick = onAttachments,
-                    modifier = Modifier.fillMaxWidth()
+            }
+            Text(
+                text = buildString {
+                    append("${service.date.formatDate()} · ${CURRENCY_SYMBOL}${"%.2f".format(service.amount)}")
+                    service.place?.let { append(" · $it") }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Defaults.ContentPaddingSmall)
+            )
+            service.notes?.let { notes ->
+                Text(
+                    text = notes.lines().first(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-                ) {
-                    ActionPillButton(
-                        icon = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.cd_edit_service),
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ActionPillButton(
-                        icon = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete_service),
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        colors = ActionPillColors.destructive()
-                    )
+            }
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall, Alignment.End)
+            ) {
+                FilledTonalIconButton(onClick = onAttachments) {
+                    Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.cd_attachments))
+                }
+                FilledTonalIconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service))
+                }
+                FilledTonalIconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service))
                 }
             }
         }

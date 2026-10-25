@@ -13,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
-import com.davideccia.myvehicles.ui.theme.accent
 
 /**
  * Role: centered placeholder for an empty list: large muted icon over a message. Fills the
@@ -35,12 +33,12 @@ fun EmptyState(
             painter = icon,
             contentDescription = null,
             modifier = Modifier.size(Defaults.EmptyStateIconSize),
-            tint = SemanticTone.Neutral.accent,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
-            color = SemanticTone.Neutral.accent,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }

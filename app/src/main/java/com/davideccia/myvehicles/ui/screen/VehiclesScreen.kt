@@ -1,20 +1,21 @@
 package com.davideccia.myvehicles.ui.screen
 
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.davideccia.myvehicles.ui.component.ColorDot
+import androidx.compose.material3.Card
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.activity.compose.BackHandler
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,22 +40,16 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.paging.LoadState
@@ -68,10 +62,7 @@ import com.davideccia.myvehicles.data.AttachmentOwnerType
 import com.davideccia.myvehicles.data.FuelType
 import com.davideccia.myvehicles.data.FuelUnit
 import com.davideccia.myvehicles.data.Vehicle
-import com.davideccia.myvehicles.ui.component.ActionPillButton
-import com.davideccia.myvehicles.ui.component.ActionPillColors
 import com.davideccia.myvehicles.ui.component.EmptyState
-import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleFormDialog
@@ -79,7 +70,6 @@ import com.davideccia.myvehicles.ui.dialog.labelRes
 import com.davideccia.myvehicles.ui.theme.MyVehiclesTheme
 import com.davideccia.myvehicles.ui.viewmodel.DeleteVehicleError
 import com.davideccia.myvehicles.ui.viewmodel.SaveVehicleError
-import com.davideccia.myvehicles.ui.theme.contentColorForVehicleColor
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -270,145 +260,98 @@ private fun VehicleItem(
     onDelete: () -> Unit,
     onAttachments: () -> Unit
 ) {
-    val accent = rememberVehicleColor(vehicle.color)
-    val onAccent = contentColorForVehicleColor(accent)
-    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(Defaults.AccentStripeWidth)
-                    .fillMaxHeight()
-                    .background(accent)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        // Smaller bottom inset: the 48dp icon buttons of the action row already carry their own room.
+        Column(
+            modifier = Modifier.padding(
+                start = Defaults.ContentPadding,
+                top = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                bottom = Defaults.ContentPaddingSmall,
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(
-                                R.string.vehicle_label,
-                                vehicle.brand,
-                                vehicle.model,
-                            ),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = "${vehicle.plateNumber} · ${vehicle.year} · ${stringResource(vehicle.fuelType.labelRes())}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
-                    OdometerChip(odometer = odometer, accent = accent, onAccent = onAccent)
-                }
-                Spacer(modifier = Modifier.height(Defaults.ContentPadding))
-                Row(horizontalArrangement = Arrangement.spacedBy(Defaults.StatGroupSpacing)) {
-                    VehicleStat(
-                        icon = R.drawable.ic_gas_station,
-                        label = stringResource(R.string.settings_backup_stats_label_refuels),
-                        value = refuelCount.toString(),
-                        accent = accent,
-                        onAccent = onAccent
+                // The vehicle color is user data: it identifies the vehicle across lists.
+                ColorDot(color = rememberVehicleColor(vehicle.color))
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(
+                            R.string.vehicle_label,
+                            vehicle.brand,
+                            vehicle.model,
+                        ),
+                        style = MaterialTheme.typography.titleMedium
                     )
-                    VehicleStat(
-                        icon = R.drawable.ic_car_wrench,
-                        label = stringResource(R.string.settings_backup_stats_label_services),
-                        value = serviceCount.toString(),
-                        accent = accent,
-                        onAccent = onAccent
+                    Text(
+                        text = "${vehicle.plateNumber} · ${vehicle.year} · ${stringResource(vehicle.fuelType.labelRes())}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                // Attachments alone on the first row, full width.
-                ActionPillButton(
-                    icon = Icons.Default.AttachFile,
-                    contentDescription = stringResource(R.string.cd_add_attachment),
-                    onClick = onAttachments,
-                    modifier = Modifier.fillMaxWidth()
+            }
+            Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPadding),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Current odometer. Reads `—` until a refuel or service records one.
+                VehicleStat(
+                    icon = R.drawable.ic_car,
+                    label = stringResource(R.string.reminder_odometer_current),
+                    text = odometer?.let { stringResource(R.string.reports_services_last_odometer, it) } ?: "—"
                 )
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-                ) {
-                    ActionPillButton(
-                        icon = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.cd_edit_vehicle),
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ActionPillButton(
-                        icon = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete_vehicle),
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        colors = ActionPillColors.destructive()
-                    )
+                VehicleStat(
+                    icon = R.drawable.ic_gas_station,
+                    label = stringResource(R.string.settings_backup_stats_label_refuels),
+                    text = stringResource(R.string.vehicle_stat_value, refuelCount.toString())
+                )
+                VehicleStat(
+                    icon = R.drawable.ic_car_wrench,
+                    label = stringResource(R.string.settings_backup_stats_label_services),
+                    text = stringResource(R.string.vehicle_stat_value, serviceCount.toString())
+                )
+            }
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall, Alignment.End)
+            ) {
+                FilledTonalIconButton(onClick = onAttachments) {
+                    Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.cd_add_attachment))
+                }
+                FilledTonalIconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_vehicle))
+                }
+                FilledTonalIconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_vehicle))
                 }
             }
         }
     }
 }
 
-/** Current odometer, top-right of the card. Reads `—` until a refuel or service records one. */
-@Composable
-private fun OdometerChip(odometer: Long?, accent: Color, onAccent: Color) {
-    Row(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(accent)
-            .padding(horizontal = Defaults.ContentPaddingSmall, vertical = Defaults.BadgePaddingVertical),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_car),
-            contentDescription = stringResource(R.string.reminder_odometer_current),
-            modifier = Modifier.size(Defaults.OdometerIconSize),
-            tint = onAccent
-        )
-        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
-        Text(
-            text = odometer?.let { stringResource(R.string.reports_services_last_odometer, it) } ?: "—",
-            style = MaterialTheme.typography.labelLarge,
-            color = onAccent
-        )
-    }
-}
-
-/** One counter: a tinted chip holding the icon, then `: value`. */
+/** One counter: the icon (named by [label] for TalkBack), then its value. */
 @Composable
 private fun VehicleStat(
     @DrawableRes icon: Int,
     label: String,
-    value: String,
-    accent: Color,
-    onAccent: Color
+    text: String,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .background(accent)
-                .padding(Defaults.StatIconPadding)
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = label,
-                modifier = Modifier.size(Defaults.StatIconSize),
-                tint = onAccent
-            )
-        }
-        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
-        Text(
-            text = stringResource(R.string.vehicle_stat_value, value),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Defaults.SpacingSmall)
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 

@@ -1,47 +1,40 @@
 package com.davideccia.myvehicles.ui.screen
 
-import androidx.compose.foundation.background
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.davideccia.myvehicles.ui.component.ColorDot
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -55,13 +48,10 @@ import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
 import com.davideccia.myvehicles.ui.rememberVehicleLabel
 import com.davideccia.myvehicles.ui.component.EmptyState
-import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.data.Vehicle
 import com.davideccia.myvehicles.data.VehicleRefuel
-import com.davideccia.myvehicles.ui.component.CardActionButton
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
-import com.davideccia.myvehicles.ui.component.deleteActionColors
 import com.davideccia.myvehicles.ui.viewmodel.SaveRecordResult
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import kotlinx.coroutines.flow.SharedFlow
@@ -238,52 +228,45 @@ private fun RefuelItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    SurfaceCard(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(Defaults.AccentStripeWidth)
-                    .fillMaxHeight()
-                    .background(rememberVehicleColor(vehicleColor))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        // Smaller bottom inset: the 48dp icon buttons of the action row already carry their own room.
+        Column(
+            modifier = Modifier.padding(
+                start = Defaults.ContentPadding,
+                top = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                bottom = Defaults.ContentPaddingSmall,
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
-            ) {
-                Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = "${refuel.date.formatDate()} · ${refuel.liters}${fuelUnit} · ${CURRENCY_SYMBOL}${"%.2f".format(refuel.totalPrice)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                refuel.tankStatus?.let { ts ->
-                    TankStatusBar(
-                        tankStatus = ts,
-                        modifier = Modifier.fillMaxWidth().padding(top = Defaults.ContentPaddingSmall)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColorDot(color = rememberVehicleColor(vehicleColor))
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = vehicleName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "${refuel.date.formatDate()} · ${refuel.liters}${fuelUnit} · ${CURRENCY_SYMBOL}${"%.2f".format(refuel.totalPrice)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-                ) {
-                    CardActionButton(
-                        icon = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.cd_edit_refuel),
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f)
-                    )
-                    // Only two actions here, so both fit the first grid row.
-                    CardActionButton(
-                        icon = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete_refuel),
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        colors = deleteActionColors()
-                    )
+            }
+            refuel.tankStatus?.let { ts ->
+                TankStatusBar(
+                    tankStatus = ts,
+                    modifier = Modifier.fillMaxWidth().padding(top = Defaults.ItemSpacing)
+                )
+            }
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall, Alignment.End)
+            ) {
+                FilledTonalIconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_refuel))
+                }
+                FilledTonalIconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_refuel))
                 }
             }
         }

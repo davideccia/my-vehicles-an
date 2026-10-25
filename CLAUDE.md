@@ -61,15 +61,15 @@ app/src/main/java/com/davideccia/myvehicles/
 └── ui/
     ├── screen/                     # top-level Compose screens
     ├── dialog/                     # add/edit/delete modal dialogs
-    ├── component/                  # reusable Composables: Morphe vocabulary (SurfaceCard, SectionCard, SettingsItem, AppDialog, AppDialogActions, AppBottomSheet, Notice, StatusBadge, SegmentedTabs, ActionPillButton, EmptyState, InfoStatBox, ColorDot) + TankStatusBar, ReportCard, ...
+    ├── component/                  # Composables with logic of their own, built on stock M3 (AttachmentChip, ColorDot, EmptyState, LabeledDropdown, ReportCard, SectionTitle, StatusStepRow, TankStatusBar, ToggleRow, IconRegistry)
     ├── section/                    # sub-blocks of SettingsScreen (BackupSection)
     ├── report/                     # report-specific Composables
     ├── viewmodel/                  # AndroidViewModels; instantiated at app level in MainActivity
-    └── theme/                      # Material 3 theme + Morphe tokens (Defaults, ThemeTraits, SemanticTone, GlassButtonDefaults, CardBorder, LocalAccent, pressScale), PredefinedColors, material-kolor
+    └── theme/                      # MyVehiclesTheme (stock M3, dynamic color), Defaults (layout spacing only), vehicle colors
 ```
 
 ### Navigation
-`MainActivity.kt` owns nav. `AppDestinations` enum → `NavigationSuiteScaffold` (adaptive bottom/rail nav), 4 tabs: VEHICLES, REFUELS, SERVICES, SETTINGS. ViewModels created once @ Activity level, passed down as params.
+`MainActivity.kt` owns nav. `AppDestinations` enum → `NavigationSuiteScaffold` (adaptive bottom/rail nav), 5 tabs: VEHICLES, REFUELS, SERVICES, REPORTS, SETTINGS. ViewModels created once @ Activity level, passed down as params.
 
 ### Data Layer
 - **Room** DB, 6 entities: `Vehicle`, `VehicleRefuel`, `VehicleService`, `VehicleServiceType`, `VehicleServiceReminder`, `Attachment`. Schema in `DB.md`.
@@ -96,7 +96,7 @@ app/src/main/java/com/davideccia/myvehicles/
 - Screens receive callbacks (`onAdd`, `onEdit`, `onDelete`); ⊥ call ViewModels directly.
 
 ### Settings
-`AppSettingsDataStore` persists: locale, `themeMode` (system/light/dark; palette comes from fixed `BrandSeed`), `backupAgentUrl`; currency (always €) and date format (always `d/m/Y`) are fixed in `util/Formatters.kt`. Locale switching via `LocaleManager` (API 34+).
+`AppSettingsDataStore` persists: locale, `themeMode` (system/light/dark; palette is Material 3 dynamic color), `backupAgentUrl`; currency (always €) and date format (always `d/m/Y`) are fixed in `util/Formatters.kt`. Locale switching via `LocaleManager` (API 34+).
 
 ## Key Files
 - `app/build.gradle.kts` — module config; BuildConfig enabled (used for `VERSION_NAME` in backup).
@@ -111,7 +111,6 @@ app/src/main/java/com/davideccia/myvehicles/
 - Jetpack Compose BOM 2025.12.00, Material 3, `NavigationSuiteScaffold`
 - Room 2.7.1, Paging 3, DataStore Preferences 1.1.1
 - Retrofit 2.11.0 + Gson for remote backup API
-- material-kolor 5.0.1 for seed-based theming (fixed `BrandSeed`)
 - Coroutines 1.9.0
 ## Design system
-Morphe-based (see `.claude/skills/morphe-design-system/SKILL.md`). Rules: no raw `.dp`/`Color(0x`/`tween(` literals outside `ui/theme/` — add a token to `Defaults` instead; new dialogs use `AppDialog` + `AppDialogActions`; colors via `MaterialTheme.colorScheme`/`SemanticTone`; reuse the components in `ui/component/` before creating new ones.
+Stock Material 3, no overrides (see `.claude/skills/my-vehicles-design-system/SKILL.md`). Dynamic color, default typography/shapes/motion. Use stock components with default parameters (`Card`, `AlertDialog`, `TextButton`, `FilledTonalIconButton` for card actions, `SegmentedButton`, `Switch`, ...); picking a scheme *role* for meaning (e.g. `error`) is fine, custom shapes/alphas/borders/elevation/heights/animations/`Color(0x` are not. Layout spacing comes from `Defaults`.

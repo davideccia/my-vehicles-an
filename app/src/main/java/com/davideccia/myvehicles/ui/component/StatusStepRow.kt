@@ -20,8 +20,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
-import com.davideccia.myvehicles.ui.theme.accent
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepStatus
 
@@ -59,13 +57,13 @@ fun StatusStepRow(step: StatusStepUi) {
                 is BackupStepStatus.Success -> Icon(
                     Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = SemanticTone.Success.accent,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(Defaults.StepIconBoxSize)
                 )
                 is BackupStepStatus.Error -> Icon(
                     Icons.Default.Error,
                     contentDescription = null,
-                    tint = SemanticTone.Error.accent,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(Defaults.StepIconBoxSize)
                 )
             }
@@ -83,7 +81,7 @@ fun StatusStepRow(step: StatusStepUi) {
                 Text(
                     text = step.status.message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SemanticTone.Error.accent
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

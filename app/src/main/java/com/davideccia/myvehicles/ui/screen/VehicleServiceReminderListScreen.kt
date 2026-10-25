@@ -1,14 +1,16 @@
 package com.davideccia.myvehicles.ui.screen
 
-import androidx.compose.foundation.background
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.davideccia.myvehicles.ui.component.ColorDot
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -39,15 +40,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -67,14 +64,8 @@ import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
 import com.davideccia.myvehicles.ui.report.computeReminderProgress
-import com.davideccia.myvehicles.ui.component.ActionPillButton
-import com.davideccia.myvehicles.ui.component.ActionPillColors
 import com.davideccia.myvehicles.ui.component.EmptyState
-import com.davideccia.myvehicles.ui.component.StatusBadge
-import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
-import com.davideccia.myvehicles.ui.theme.accent
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,43 +266,34 @@ private fun ReminderItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    SurfaceCard(
-        modifier = Modifier.fillMaxWidth(),
-        accent = if (isOverdue) SemanticTone.Error.accent else null,
-    ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(Defaults.AccentStripeWidth)
-                    .fillMaxHeight()
-                    .background(rememberVehicleColor(vehicleColor))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        // Smaller bottom inset: the 48dp icon buttons of the action row already carry their own room.
+        Column(
+            modifier = Modifier.padding(
+                start = Defaults.ContentPadding,
+                top = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                bottom = Defaults.ContentPaddingSmall,
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ItemSpacing)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(Defaults.PillHeight)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = serviceType?.label ?: vehicleName,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                     ) {
-                        Icon(
-                            imageVector = serviceType?.let { iconVectorForKey(it.icon) } ?: Icons.Default.Notifications,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(Defaults.IconSize)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = serviceType?.label ?: vehicleName,
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        // The vehicle color is user data: it identifies the vehicle across lists.
+                        ColorDot(color = rememberVehicleColor(vehicleColor), size = Defaults.ReportColorDotSize)
                         Text(
                             text = buildString {
                                 append(vehicleName)
@@ -322,54 +304,46 @@ private fun ReminderItem(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
+            }
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.reminder_every_km, reminder.every),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (lastService?.lastDate != null) {
                         Text(
-                            text = stringResource(R.string.reminder_every_km, reminder.every),
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (lastService?.lastDate != null) {
-                            Text(
-                                text = "${stringResource(R.string.reminder_last_service_prefix)} ${lastService.lastDate.formatDate()}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    if (isOverdue) {
-                        StatusBadge(
-                            text = stringResource(R.string.reminder_overdue_badge),
-                            tone = SemanticTone.Error
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(Defaults.ItemSpacing))
-                HorizontalDivider()
-                Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-                ) {
-                    ActionPillButton(
-                        icon = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.cd_edit_service_reminder),
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f)
+                if (isOverdue) {
+                    Text(
+                        text = stringResource(R.string.reminder_overdue_badge),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error
                     )
-                    // Only two actions here, so both fit the first grid row.
-                    ActionPillButton(
-                        icon = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.cd_delete_service_reminder),
-                        onClick = onDelete,
-                        modifier = Modifier.weight(1f),
-                        colors = ActionPillColors.destructive()
-                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(Defaults.ContentPaddingSmall))
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall, Alignment.End)
+            ) {
+                FilledTonalIconButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_service_reminder))
+                }
+                FilledTonalIconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_service_reminder))
                 }
             }
         }

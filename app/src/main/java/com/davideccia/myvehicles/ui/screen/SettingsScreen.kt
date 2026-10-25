@@ -1,5 +1,10 @@
 package com.davideccia.myvehicles.ui.screen
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -21,10 +26,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,7 +38,6 @@ import com.davideccia.myvehicles.BuildConfig
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.ui.component.LabeledDropdown
 import com.davideccia.myvehicles.ui.component.SectionTitle
-import com.davideccia.myvehicles.ui.component.SettingsGroup
 import com.davideccia.myvehicles.ui.component.StatusStepUi
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.dialog.RestoreConfirmDialog
@@ -43,7 +45,6 @@ import com.davideccia.myvehicles.ui.dialog.SeedConfirmDialog
 import com.davideccia.myvehicles.ui.dialog.StepProgressDialog
 import com.davideccia.myvehicles.ui.section.BackupSection
 import com.davideccia.myvehicles.data.ThemeMode
-import com.davideccia.myvehicles.ui.component.SegmentedTabs
 import com.davideccia.myvehicles.ui.viewmodel.BackupState
 import com.davideccia.myvehicles.ui.viewmodel.BackupStepKey
 import com.davideccia.myvehicles.ui.viewmodel.RestoreState
@@ -190,24 +191,29 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
                 .padding(horizontal = Defaults.ContentPadding, vertical = Defaults.ContentPadding),
             verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
         ) {
-            SettingsGroup(title = stringResource(R.string.settings_language_section)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
+                SectionTitle(stringResource(R.string.settings_language_section))
                 LabeledDropdown(
                     selectedLabel = selectedLocaleName,
                     options = localeOptions,
                     onSelected = settingsViewModel::setLocale,
-                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            SettingsGroup(title = stringResource(R.string.settings_theme_section)) {
-                val themeLabels = ThemeMode.entries.associateWith { stringResource(it.labelRes()) }
-                SegmentedTabs(
-                    options = ThemeMode.entries,
-                    selected = settings.themeMode,
-                    onSelect = settingsViewModel::setThemeMode,
-                    label = { themeLabels.getValue(it) },
-                    modifier = Modifier.fillMaxWidth().padding(Defaults.ItemSpacing),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
+                SectionTitle(stringResource(R.string.settings_theme_section))
+                val modes = ThemeMode.entries
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    modes.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = mode == settings.themeMode,
+                            onClick = { settingsViewModel.setThemeMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                            label = { Text(stringResource(mode.labelRes()), maxLines = 1) },
+                        )
+                    }
+                }
             }
 
             BackupSection(

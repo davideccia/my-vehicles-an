@@ -1,18 +1,17 @@
 package com.davideccia.myvehicles.ui.report
 
-import androidx.compose.foundation.background
+import com.davideccia.myvehicles.ui.component.ColorDot
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.HorizontalDivider
@@ -23,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,16 +34,8 @@ import com.davideccia.myvehicles.data.VehicleMaxOdometer
 import com.davideccia.myvehicles.data.VehicleServiceReminder
 import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
-import com.davideccia.myvehicles.ui.component.Notice
-import com.davideccia.myvehicles.ui.component.StatusBadge
-import com.davideccia.myvehicles.ui.component.SurfaceCard
 import com.davideccia.myvehicles.ui.theme.Defaults
-import com.davideccia.myvehicles.ui.theme.SemanticTone
-import com.davideccia.myvehicles.ui.theme.accent
-import com.davideccia.myvehicles.ui.theme.container
-import com.davideccia.myvehicles.ui.theme.content
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
-import androidx.compose.foundation.layout.IntrinsicSize
 
 internal fun computeReminderProgress(
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
@@ -78,12 +68,25 @@ internal data class ReminderProgressData(
 
 @Composable
 internal fun OverdueBanner(modifier: Modifier = Modifier) {
-    Notice(
-        message = stringResource(R.string.reminder_overdue_alert_banner),
-        tone = SemanticTone.Error,
-        icon = Icons.Default.Warning,
-        modifier = modifier,
-    )
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(Defaults.ContentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null)
+            Text(
+                text = stringResource(R.string.reminder_overdue_alert_banner),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
 }
 
 @Composable
@@ -102,58 +105,41 @@ internal fun ReminderReportCard(
 ) {
     val onCardColor = MaterialTheme.colorScheme.onSurface
     val onCardVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val errorAccent = SemanticTone.Error.accent
+    val errorAccent = MaterialTheme.colorScheme.error
     val statusText = if (isOverdue) {
         stringResource(R.string.reminder_overdue_by, currentOdometer - recommendedOdometer)
     } else {
         stringResource(R.string.reminder_remaining, recommendedOdometer - currentOdometer)
     }
 
-    SurfaceCard(
-        modifier = Modifier.fillMaxWidth(),
-        accent = if (isOverdue) errorAccent else null,
-    ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(Defaults.AccentBarWidth)
-                    .fillMaxHeight()
-                    .background(rememberVehicleColor(vehicleColor))
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Defaults.ContentPadding)
-                    .padding(vertical = Defaults.ItemSpacing),
-                verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
-            ) {
-                // Header: service icon + service type + vehicle
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    serviceType?.let {
-                        val iconTone = if (isOverdue) SemanticTone.Error else SemanticTone.Primary
-                        Box(
-                            modifier = Modifier
-                                .size(Defaults.PillHeight)
-                                .clip(CircleShape)
-                                .background(iconTone.container),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = iconVectorForKey(it.icon),
-                                contentDescription = null,
-                                tint = if (isOverdue) errorAccent else iconTone.content,
-                                modifier = Modifier.size(Defaults.IconSizeSmall)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(Defaults.ContentPaddingSmall))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = serviceType?.label ?: vehicleName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = onCardColor,
-                            modifier = Modifier.semantics { heading() }
-                        )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
+        ) {
+            // Header: service icon + service type + vehicle
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                serviceType?.let {
+                    Icon(
+                        imageVector = iconVectorForKey(it.icon),
+                        contentDescription = null,
+                        tint = if (isOverdue) errorAccent else MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(Defaults.ItemSpacing))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = serviceType?.label ?: vehicleName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = onCardColor,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
+                    ) {
+                        // The vehicle color is user data: it identifies the vehicle.
+                        ColorDot(color = rememberVehicleColor(vehicleColor), size = Defaults.ReportColorDotSize)
                         Text(
                             text = buildString {
                                 append(vehicleName)
@@ -164,70 +150,67 @@ internal fun ReminderReportCard(
                         )
                     }
                 }
+            }
 
-                // Status + interval
+            // Status + interval
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isOverdue) errorAccent else onCardColor
+                )
+                Text(
+                    text = stringResource(R.string.reminder_every_km, reminder.every),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = onCardVariant
+                )
+            }
+
+            // Progress: last service -> current -> recommended
+            Column(verticalArrangement = Arrangement.spacedBy(Defaults.SpacingSmall)) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = if (isOverdue) errorAccent else ProgressIndicatorDefaults.linearColor,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatusBadge(
-                        text = statusText,
-                        tone = if (isOverdue) SemanticTone.Error else SemanticTone.Neutral,
-                    )
-                    Text(
-                        text = stringResource(R.string.reminder_every_km, reminder.every),
-                        style = MaterialTheme.typography.labelMedium,
+                    ReminderOdometerLabel(
+                        label = stringResource(R.string.reminder_odometer_last_service),
+                        value = lastServiceOdometer,
                         color = onCardVariant
                     )
-                }
-
-                // Progress: last service -> current -> recommended
-                Column(verticalArrangement = Arrangement.spacedBy(Defaults.SpacingSmall)) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(Defaults.ProgressBarHeight),
-                        color = if (isOverdue) errorAccent else MaterialTheme.colorScheme.primary,
-                        trackColor = if (isOverdue) SemanticTone.Error.container
-                        else SemanticTone.Neutral.container
+                    ReminderOdometerLabel(
+                        label = stringResource(R.string.reminder_odometer_current),
+                        value = currentOdometer,
+                        color = onCardColor
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        ReminderOdometerLabel(
-                            label = stringResource(R.string.reminder_odometer_last_service),
-                            value = lastServiceOdometer,
-                            color = onCardVariant
-                        )
-                        ReminderOdometerLabel(
-                            label = stringResource(R.string.reminder_odometer_current),
-                            value = currentOdometer,
-                            color = onCardColor
-                        )
-                        ReminderOdometerLabel(
-                            label = stringResource(R.string.reminder_odometer_recommended),
-                            value = recommendedOdometer,
-                            color = if (isOverdue) errorAccent else onCardVariant
-                        )
-                    }
-                }
-
-                if (lastService?.lastDate != null) {
-                    HorizontalDivider()
-                    Text(
-                        text = buildString {
-                            append(stringResource(R.string.reminder_last_service_prefix))
-                            append(" ")
-                            append(lastService.lastDate.formatDate())
-                            lastService.lastAmount?.let { append(" · ${CURRENCY_SYMBOL}${"%.2f".format(it)}") }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onCardVariant
+                    ReminderOdometerLabel(
+                        label = stringResource(R.string.reminder_odometer_recommended),
+                        value = recommendedOdometer,
+                        color = if (isOverdue) errorAccent else onCardVariant
                     )
                 }
+            }
+
+            if (lastService?.lastDate != null) {
+                HorizontalDivider()
+                Text(
+                    text = buildString {
+                        append(stringResource(R.string.reminder_last_service_prefix))
+                        append(" ")
+                        append(lastService.lastDate.formatDate())
+                        lastService.lastAmount?.let { append(" · ${CURRENCY_SYMBOL}${"%.2f".format(it)}") }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onCardVariant
+                )
             }
         }
     }
