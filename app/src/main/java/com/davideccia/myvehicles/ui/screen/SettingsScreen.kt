@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,15 +64,9 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel = viewModel()) {
     var titleTapCount by remember { mutableStateOf(0) }
     var showSeedDialog by remember { mutableStateOf(false) }
     var showRestoreConfirmDialog by remember { mutableStateOf(false) }
-    var backupUrlInput by remember { mutableStateOf("") }
-    var backupApiKeyInput by remember { mutableStateOf("") }
-
-    LaunchedEffect(settings.backupAgentUrl) {
-        backupUrlInput = settings.backupAgentUrl
-    }
-    LaunchedEffect(settings.backupApiKey) {
-        backupApiKeyInput = settings.backupApiKey
-    }
+    // Keyed remember resets the draft when the stored value changes, without a post-composition write.
+    var backupUrlInput by remember(settings.backupAgentUrl) { mutableStateOf(settings.backupAgentUrl) }
+    var backupApiKeyInput by remember(settings.backupApiKey) { mutableStateOf(settings.backupApiKey) }
 
     val urlIsValid = isValidUrl(backupUrlInput)
     val urlHasError = backupUrlInput.isNotBlank() && !urlIsValid

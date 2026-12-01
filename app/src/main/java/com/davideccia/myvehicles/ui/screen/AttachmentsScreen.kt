@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,7 +63,11 @@ fun AttachmentsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val attachments by attachmentViewModel.observe(ownerType.name, ownerId).collectAsState(initial = emptyList())
+    // observe() builds a new Room flow per call: remember it, or every recomposition re-subscribes and re-queries.
+    val attachmentsFlow = remember(attachmentViewModel, ownerType, ownerId) {
+        attachmentViewModel.observe(ownerType.name, ownerId)
+    }
+    val attachments by attachmentsFlow.collectAsState(initial = emptyList())
     val snackbarHostState = remember { SnackbarHostState() }
     val errorOpenLabel = stringResource(R.string.attachments_error_open)
     var openError by remember { mutableStateOf<String?>(null) }
@@ -138,8 +143,13 @@ fun AttachmentsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(Defaults.ContentPadding),
+                .consumeWindowInsets(innerPadding),
+            contentPadding = PaddingValues(
+                start = Defaults.ContentPadding,
+                end = Defaults.ContentPadding,
+                top = innerPadding.calculateTopPadding() + Defaults.ContentPadding,
+                bottom = innerPadding.calculateBottomPadding() + Defaults.ContentPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingMedium)
         ) {
             items(ownerType.collections) { collection ->

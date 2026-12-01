@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import androidx.paging.compose.itemContentType
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
@@ -62,7 +63,8 @@ import com.davideccia.myvehicles.ui.component.ReportCard
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.report.OverdueBanner
 import com.davideccia.myvehicles.ui.report.ReminderReportCard
-import com.davideccia.myvehicles.ui.report.computeReminderProgress
+import com.davideccia.myvehicles.ui.report.ReminderOdometers
+import com.davideccia.myvehicles.ui.report.rememberReminderOdometers
 import com.davideccia.myvehicles.ui.viewmodel.ReportsUiState
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 import java.time.LocalDate
@@ -99,6 +101,9 @@ fun ReportsScreen(
 ) {
     val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
     val serviceTypeById = remember(serviceTypes) { serviceTypes.associateBy { it.id } }
+    val odometers = rememberReminderOdometers(
+        maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType
+    )
     val currentYear = LocalDate.now().year
     val years = (2020..currentYear).toList().reversed()
 
@@ -144,9 +149,7 @@ fun ReportsScreen(
                 reminders = reminders,
                 vehicleById = vehicleById,
                 serviceTypeById = serviceTypeById,
-                maxRefuelOdometerByVehicle = maxRefuelOdometerByVehicle,
-                maxServiceOdometerByVehicle = maxServiceOdometerByVehicle,
-                lastServiceByVehicleAndType = lastServiceByVehicleAndType,
+                odometers = odometers,
             )
 
             item { ClusterHeader(title = stringResource(R.string.reports_cluster_refuels)) }
@@ -168,9 +171,7 @@ private fun LazyListScope.remindersClusterItems(
     reminders: LazyPagingItems<VehicleServiceReminder>,
     vehicleById: Map<String, Vehicle>,
     serviceTypeById: Map<String, VehicleServiceType>,
-    maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
-    maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
-    lastServiceByVehicleAndType: List<ServiceTypeLastService>,
+    odometers: ReminderOdometers,
 ) {
     if (reminders.itemCount == 0) {
         item {
@@ -183,22 +184,17 @@ private fun LazyListScope.remindersClusterItems(
         return
     }
 
-    val anyOverdue = reminders.itemSnapshotList.items.any { r ->
-        val currentOdometer = maxOf(
-            maxRefuelOdometerByVehicle.find { it.vehicleId == r.vehicleId }?.maxOdometer ?: 0L,
-            maxServiceOdometerByVehicle.find { it.vehicleId == r.vehicleId }?.maxOdometer ?: 0L
-        )
-        val lastServiceOdometer = lastServiceByVehicleAndType
-            .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
-            ?.lastOdometer ?: 0L
-        currentOdometer >= lastServiceOdometer + r.every
-    }
+    val anyOverdue = reminders.itemSnapshotList.items.any { odometers.progress(it).isOverdue }
 
     if (anyOverdue) {
         item { OverdueBanner() }
     }
 
-    items(count = reminders.itemCount, key = reminders.itemKey { it.id }) { index ->
+    items(
+        count = reminders.itemCount,
+        key = reminders.itemKey { it.id },
+        contentType = reminders.itemContentType { "reminder" },
+    ) { index ->
         reminders[index]?.let { r ->
             val vehicle = vehicleById[r.vehicleId]
             val vehicleName = vehicle?.let {
@@ -206,11 +202,8 @@ private fun LazyListScope.remindersClusterItems(
             } ?: r.vehicleId
             val plate = vehicle?.plateNumber
             val serviceType = serviceTypeById[r.vehicleServiceTypeId]
-            val lastService = lastServiceByVehicleAndType
-                .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
-            val prog = computeReminderProgress(
-                maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType, r
-            )
+            val lastService = odometers.lastService(r)
+            val prog = odometers.progress(r)
             ReminderReportCard(
                 reminder = r,
                 vehicleName = vehicleName,

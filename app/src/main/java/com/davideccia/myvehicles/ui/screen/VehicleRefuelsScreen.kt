@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import androidx.paging.compose.itemContentType
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
@@ -137,10 +139,13 @@ fun VehicleRefuelsScreen(
     ) { innerPadding ->
         val refreshState = refuels.loadState.refresh
 
+        // Only the top inset clips the fixed header; the bottom one goes into the list's
+        // contentPadding so rows scroll behind the system bars instead of being cut off.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
+                .consumeWindowInsets(innerPadding)
         ) {
             val allVehiclesLabel = stringResource(R.string.reminder_filter_all_vehicles)
             val vehicleLabel = rememberVehicleLabel()
@@ -184,11 +189,15 @@ fun VehicleRefuelsScreen(
                             start = Defaults.ContentPadding,
                             end = Defaults.ContentPadding,
                             top = Defaults.ContentPaddingSmall,
-                            bottom = Defaults.FabListBottomPadding
+                            bottom = innerPadding.calculateBottomPadding() + Defaults.FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                     ) {
-                        items(count = refuels.itemCount, key = refuels.itemKey { it.id }) { index ->
+                        items(
+                            count = refuels.itemCount,
+                            key = refuels.itemKey { it.id },
+                            contentType = refuels.itemContentType { "refuel" },
+                        ) { index ->
                             refuels[index]?.let { r ->
                                 val vehicle = vehicleById[r.vehicleId]
                                 val vehicleName = vehicle?.let { shortVehicleLabel(it) } ?: r.vehicleId
@@ -205,7 +214,7 @@ fun VehicleRefuelsScreen(
                             }
                         }
                         if (refuels.loadState.append is LoadState.Loading) {
-                            item {
+                            item(contentType = "loading") {
                                 Box(
                                     modifier = Modifier.fillMaxWidth().padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center

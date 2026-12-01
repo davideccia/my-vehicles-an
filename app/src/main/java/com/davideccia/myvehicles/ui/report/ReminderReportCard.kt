@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,25 +38,43 @@ import com.davideccia.myvehicles.ui.component.iconVectorForKey
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
 
-internal fun computeReminderProgress(
+/**
+ * Indexes the odometer projections once so per-reminder lookups in lazy items are O(1)
+ * instead of three linear scans per item.
+ */
+internal class ReminderOdometers(
     maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
     maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
     lastServiceByVehicleAndType: List<ServiceTypeLastService>,
-    reminder: VehicleServiceReminder,
-): ReminderProgressData {
-    val currentOdometer = maxOf(
-        maxRefuelOdometerByVehicle.find { it.vehicleId == reminder.vehicleId }?.maxOdometer ?: 0L,
-        maxServiceOdometerByVehicle.find { it.vehicleId == reminder.vehicleId }?.maxOdometer ?: 0L
-    )
-    val lastServiceOdometer = lastServiceByVehicleAndType
-        .find { it.vehicleId == reminder.vehicleId && it.vehicleServiceTypeId == reminder.vehicleServiceTypeId }
-        ?.lastOdometer ?: 0L
-    val recommendedOdometer = lastServiceOdometer + reminder.every
-    val isOverdue = currentOdometer >= recommendedOdometer
-    val progress = if (reminder.every > 0) {
-        ((currentOdometer - lastServiceOdometer).toFloat() / reminder.every.toFloat()).coerceIn(0f, 1f)
-    } else 1f
-    return ReminderProgressData(currentOdometer, lastServiceOdometer, recommendedOdometer, isOverdue, progress)
+) {
+    private val maxRefuel = maxRefuelOdometerByVehicle.associate { it.vehicleId to it.maxOdometer }
+    private val maxService = maxServiceOdometerByVehicle.associate { it.vehicleId to it.maxOdometer }
+    private val lastService = lastServiceByVehicleAndType.associateBy { key(it.vehicleId, it.vehicleServiceTypeId) }
+
+    fun lastService(reminder: VehicleServiceReminder): ServiceTypeLastService? =
+        lastService[key(reminder.vehicleId, reminder.vehicleServiceTypeId)]
+
+    fun progress(reminder: VehicleServiceReminder): ReminderProgressData {
+        val currentOdometer = maxOf(maxRefuel[reminder.vehicleId] ?: 0L, maxService[reminder.vehicleId] ?: 0L)
+        val lastServiceOdometer = lastService(reminder)?.lastOdometer ?: 0L
+        val recommendedOdometer = lastServiceOdometer + reminder.every
+        val isOverdue = currentOdometer >= recommendedOdometer
+        val progress = if (reminder.every > 0) {
+            ((currentOdometer - lastServiceOdometer).toFloat() / reminder.every.toFloat()).coerceIn(0f, 1f)
+        } else 1f
+        return ReminderProgressData(currentOdometer, lastServiceOdometer, recommendedOdometer, isOverdue, progress)
+    }
+
+    private fun key(vehicleId: String, serviceTypeId: String) = "$vehicleId|$serviceTypeId"
+}
+
+@Composable
+internal fun rememberReminderOdometers(
+    maxRefuelOdometerByVehicle: List<VehicleMaxOdometer>,
+    maxServiceOdometerByVehicle: List<VehicleMaxOdometer>,
+    lastServiceByVehicleAndType: List<ServiceTypeLastService>,
+): ReminderOdometers = remember(maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType) {
+    ReminderOdometers(maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType)
 }
 
 internal data class ReminderProgressData(

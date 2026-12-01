@@ -56,6 +56,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import androidx.paging.compose.itemContentType
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.data.AttachmentOwnerType
@@ -219,7 +220,11 @@ fun VehiclesScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                 ) {
-                    items(count = vehicles.itemCount, key = vehicles.itemKey { it.id }) { index ->
+                    items(
+                        count = vehicles.itemCount,
+                        key = vehicles.itemKey { it.id },
+                        contentType = vehicles.itemContentType { "vehicle" },
+                    ) { index ->
                         vehicles[index]?.let { v ->
                             VehicleItem(
                                 vehicle = v,
@@ -233,7 +238,7 @@ fun VehiclesScreen(
                         }
                     }
                     if (vehicles.loadState.append is LoadState.Loading) {
-                        item {
+                        item(contentType = "loading") {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()

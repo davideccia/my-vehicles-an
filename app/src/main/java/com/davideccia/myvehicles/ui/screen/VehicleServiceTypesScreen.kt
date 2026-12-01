@@ -121,7 +121,7 @@ fun VehicleServiceTypesScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
             ) {
-                items(serviceTypes, key = { it.id }) { t ->
+                items(serviceTypes, key = { it.id }, contentType = { "serviceType" }) { t ->
                     ServiceTypeItem(
                         serviceType = t,
                         onEdit = { typeToEdit = t },

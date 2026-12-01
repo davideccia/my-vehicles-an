@@ -138,7 +138,7 @@ fun VehicleServiceTypeFormDialog(
                             .fillMaxWidth()
                             .height(Defaults.IconPickerHeight)
                     ) {
-                        items(filteredIcons) { option ->
+                        items(filteredIcons, key = { it.key }, contentType = { "icon" }) { option ->
                             val selected = option.key == selectedIconKey
                             Icon(
                                 imageVector = option.vector,

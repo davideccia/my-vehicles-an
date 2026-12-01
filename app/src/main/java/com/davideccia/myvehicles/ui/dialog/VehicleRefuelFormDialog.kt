@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -81,7 +80,9 @@ fun VehicleRefuelFormDialog(
 
     val fuelUnitLabel = vehicles.find { it.id == selectedVehicleId }?.fuelUnit?.physicalUnit() ?: FuelUnit.LITERS.physicalUnit()
 
-    LaunchedEffect(unitPriceStr, totalPriceStr) {
+    // Derive liters in the input handlers: a LaunchedEffect here wrote state after composition,
+    // costing an extra recomposition (and a frame of stale liters) on every keystroke.
+    fun recalcLiters() {
         if (!userEditedLiters) {
             val up = unitPriceStr.parseDecimal()
             val tp = totalPriceStr.parseDecimal()
@@ -182,7 +183,7 @@ fun VehicleRefuelFormDialog(
 
                 OutlinedTextField(
                     value = unitPriceStr,
-                    onValueChange = { unitPriceStr = it },
+                    onValueChange = { unitPriceStr = it; recalcLiters() },
                     label = { Text(stringResource(R.string.label_unit_price)) },
                     isError = unitPriceError,
                     supportingText = if (unitPriceError) {
@@ -195,7 +196,7 @@ fun VehicleRefuelFormDialog(
 
                 OutlinedTextField(
                     value = totalPriceStr,
-                    onValueChange = { totalPriceStr = it },
+                    onValueChange = { totalPriceStr = it; recalcLiters() },
                     label = { Text(stringResource(R.string.label_total_price)) },
                     isError = totalPriceError,
                     supportingText = if (totalPriceError) {

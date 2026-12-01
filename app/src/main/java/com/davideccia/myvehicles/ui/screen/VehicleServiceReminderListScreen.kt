@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +52,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.ui.rememberShortVehicleLabel
@@ -63,7 +66,7 @@ import com.davideccia.myvehicles.data.VehicleServiceType
 import com.davideccia.myvehicles.ui.dialog.DeleteConfirmationDialog
 import com.davideccia.myvehicles.ui.dialog.VehicleServiceReminderFormDialog
 import com.davideccia.myvehicles.ui.component.iconVectorForKey
-import com.davideccia.myvehicles.ui.report.computeReminderProgress
+import com.davideccia.myvehicles.ui.report.rememberReminderOdometers
 import com.davideccia.myvehicles.ui.component.EmptyState
 import com.davideccia.myvehicles.ui.theme.Defaults
 import com.davideccia.myvehicles.ui.theme.rememberVehicleColor
@@ -89,6 +92,11 @@ fun VehicleServiceReminderListScreen(
     var reminderToEdit by remember { mutableStateOf<VehicleServiceReminder?>(null) }
     var reminderToDelete by remember { mutableStateOf<VehicleServiceReminder?>(null) }
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
+    val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
+    val serviceTypeById = remember(serviceTypes) { serviceTypes.associateBy { it.id } }
+    val odometers = rememberReminderOdometers(
+        maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle, lastServiceByVehicleAndType
+    )
 
     if (showAddDialog) {
         VehicleServiceReminderFormDialog(
@@ -141,10 +149,13 @@ fun VehicleServiceReminderListScreen(
         val shortVehicleLabelOf = rememberShortVehicleLabel()
         val refreshState = reminders.loadState.refresh
 
+        // Only the top inset clips the fixed header; the bottom one goes into the list's
+        // contentPadding so rows scroll behind the system bars instead of being cut off.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
+                .consumeWindowInsets(innerPadding)
         ) {
             ExposedDropdownMenuBox(
                 expanded = vehicleDropdownExpanded,
@@ -210,22 +221,22 @@ fun VehicleServiceReminderListScreen(
                             start = Defaults.ContentPadding,
                             end = Defaults.ContentPadding,
                             top = Defaults.ContentPadding,
-                            bottom = Defaults.FabListBottomPadding
+                            bottom = innerPadding.calculateBottomPadding() + Defaults.FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
                     ) {
-                        items(count = reminders.itemCount) { index ->
+                        items(
+                            count = reminders.itemCount,
+                            key = reminders.itemKey { it.id },
+                            contentType = reminders.itemContentType { "reminder" },
+                        ) { index ->
                             reminders[index]?.let { r ->
-                                val vehicle = vehicles.find { it.id == r.vehicleId }
+                                val vehicle = vehicleById[r.vehicleId]
                                 val vehicleName = vehicle?.let(shortVehicleLabelOf) ?: r.vehicleId
                                 val plate = vehicle?.plateNumber
-                                val serviceType = serviceTypes.find { it.id == r.vehicleServiceTypeId }
-                                val lastService = lastServiceByVehicleAndType
-                                    .find { it.vehicleId == r.vehicleId && it.vehicleServiceTypeId == r.vehicleServiceTypeId }
-                                val prog = computeReminderProgress(
-                                    maxRefuelOdometerByVehicle, maxServiceOdometerByVehicle,
-                                    lastServiceByVehicleAndType, r
-                                )
+                                val serviceType = serviceTypeById[r.vehicleServiceTypeId]
+                                val lastService = odometers.lastService(r)
+                                val prog = odometers.progress(r)
                                 ReminderItem(
                                     reminder = r,
                                     vehicleName = vehicleName,
@@ -240,7 +251,7 @@ fun VehicleServiceReminderListScreen(
                             }
                         }
                         if (reminders.loadState.append is LoadState.Loading) {
-                            item {
+                            item(contentType = "loading") {
                                 Box(
                                     modifier = Modifier.fillMaxWidth().padding(Defaults.ContentPaddingSmall),
                                     contentAlignment = Alignment.Center

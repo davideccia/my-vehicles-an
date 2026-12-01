@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import com.davideccia.myvehicles.R
 import com.davideccia.myvehicles.util.formatDate
 import com.davideccia.myvehicles.util.CURRENCY_SYMBOL
@@ -107,6 +110,8 @@ fun VehicleServicesScreen(
     var serviceToEdit by remember { mutableStateOf<VehicleService?>(null) }
     var serviceToDelete by remember { mutableStateOf<VehicleService?>(null) }
     var serviceVehicleDropdownExpanded by remember { mutableStateOf(false) }
+    val vehicleById = remember(vehicles) { vehicles.associateBy { it.id } }
+    val serviceTypeById = remember(serviceTypes) { serviceTypes.associateBy { it.id } }
 
     LaunchedEffect(addServiceResult) {
         addServiceResult.collect { result ->
@@ -217,10 +222,13 @@ fun VehicleServicesScreen(
         },
         modifier = modifier
     ) { innerPadding ->
+        // Only the top inset clips the fixed header; the bottom one goes into the list's
+        // contentPadding so rows scroll behind the system bars instead of being cut off.
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
+                .consumeWindowInsets(innerPadding)
         ) {
             Row(
                 modifier = Modifier
@@ -324,16 +332,20 @@ fun VehicleServicesScreen(
                             start = Defaults.ContentPadding,
                             end = Defaults.ContentPadding,
                             top = Defaults.ContentPaddingSmall,
-                            bottom = Defaults.FabListBottomPadding
+                            bottom = innerPadding.calculateBottomPadding() + Defaults.FabListBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
                     ) {
-                        items(count = services.itemCount) { index ->
+                        items(
+                            count = services.itemCount,
+                            key = services.itemKey { it.id },
+                            contentType = services.itemContentType { "service" },
+                        ) { index ->
                             services[index]?.let { s ->
-                                val vehicle = vehicles.find { it.id == s.vehicleId }
+                                val vehicle = vehicleById[s.vehicleId]
                                 val vehicleName = vehicle?.let(shortVehicleLabelOf) ?: s.vehicleId
                                 val vehicleColor = vehicle?.color ?: "#4CAF50"
-                                val serviceType = serviceTypes.find { it.id == s.vehicleServiceTypeId }
+                                val serviceType = serviceTypeById[s.vehicleServiceTypeId]
                                 ServiceItem(
                                     service = s,
                                     vehicleName = vehicleName,
@@ -346,7 +358,7 @@ fun VehicleServicesScreen(
                             }
                         }
                         if (services.loadState.append is LoadState.Loading) {
-                            item {
+                            item(contentType = "loading") {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
