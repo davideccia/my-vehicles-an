@@ -55,7 +55,6 @@ androidx-car-app-projected = { group = "androidx.car.app", name = "app-projected
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ben-manes-versions = { id = "io.github.ben-manes.versions", version.ref = "benManesVersions" }
