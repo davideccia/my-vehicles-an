@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The bottom NavigationBar paints its own surface down to the screen edge.
+        window.isNavigationBarContrastEnforced = false
         setContent {
             MyVehiclesApp()
         }
