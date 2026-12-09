@@ -1,4 +1,313 @@
 {
-  "version": 1,
-  "skills": {}
+  "skills": {
+    "adaptive": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "cfc0db7e9da48efb0b41abd7630afeb45d06eb27bdcdc1f017231634c72a00af",
+      "skillPath": "jetpack-compose/adaptive/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "agp-9-upgrade": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "e33a0b5e6be42e8e447d036dba94f075ef43115a4c1e43697cac0f95e409013c",
+      "skillPath": "build-system/agp/agp-9-upgrade/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-cli": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "586086f79fbf2588d135c962618fee51a93bf96c68430d60acf196e18fb78288",
+      "skillPath": "devtools/android-cli/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-for-cars-parked-apps": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "68b8f15c3e54f82d8792e68734f7c45b6223b27e1cf6aecd16512922bd39c37c",
+      "skillPath": "cars/android-for-cars-parked-apps/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-intent-security": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "738b7a14d74465136295428dd39ab72e52558d14448aa696d3ba7f623ffa3e9d",
+      "skillPath": "security/android-intent-security/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-jni-security": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "1672df7760ad046f3e8e1ef54bb4ec7975ab47d1fc5a55830644dc73fe0e5f9b",
+      "skillPath": "security/android-jni-security/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-permissions-security": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "73ff0b9f52fbd60e6a52f75854bc253b6da2bcf2bca538daec9529731b4a5588",
+      "skillPath": "security/android-permissions-security/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-profiler": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "0398bef8e9ad134d0c16a7e624007ebdc3caec12613f2ec84ae36894f6a62abc",
+      "skillPath": "profilers/android-profiler/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "anr-audit-and-fix": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "ab13efcb3b7816b3a0bcbe54245383c85973c87173cb60f3087ee31f2619a54e",
+      "skillPath": "performance/anr-audit-and-fix/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "appfunctions": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "3949f6af7096f5d2ad1dca3c8b561fa5de2f1135603b29110dce391089b91734",
+      "skillPath": "device-ai/appfunctions/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "camerax": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "287fb330c1c5997da46df71ea6a0a6813be8a7a860eb5498ce483b4bf151a71f",
+      "skillPath": "camera/camerax/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "credential-holder": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "87e2b3a71c6a5825cc54f978a1b1fbf451f6ba65edbb67fe6d50fc83de605324",
+      "skillPath": "identity/digital-credentials/credential-holder/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "credential-issuer": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "361b1e0d40683b450e076e85da6c10a8752fc740b4deec8ff946a6260bc2a631",
+      "skillPath": "identity/digital-credentials/credential-issuer/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "credential-verifier": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "5b126c6d17dac1fa3194794d4e21772f8e8ecfeb4d9f85a8b5506f94ce89f79b",
+      "skillPath": "identity/digital-credentials/credential-verifier/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "display-glasses-with-jetpack-compose-glimmer": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "b89631618b585e30a85081acd41bc3c85dbcdaf40d58506bb66a78b07cf2f31c",
+      "skillPath": "xr/display-glasses-with-jetpack-compose-glimmer/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "edge-to-edge": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "954c391ab845f97ce160c04c3944d6c6da3c7ad0385970353b314ee2a3aabea2",
+      "skillPath": "system/edge-to-edge/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "engage-sdk-integration": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "20268305f43da1eaeef506048dfa532c94726c7d0cc8d7250f207f59e8a53cd7",
+      "skillPath": "play/engage-sdk-integration/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "glance-appwidget-updates-and-memory": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "ed32b4502f9f194d66a0ca9d0fd7c9245392636006c8ec7806876f6221ee09f5",
+      "skillPath": "system/glance-appwidget-updates-and-memory/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "glance-canonical-layouts": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "31a368af42eee0214ddff2f191c5e14f68bdb8eb7eccf8e7c6f57212ff68f7ae",
+      "skillPath": "system/glance-canonical-layouts/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ink-app-builder": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "4d9fddeb14caeb12fb92b44adf511e55777ff2e4b9c67a99fcc484698fd9701c",
+      "skillPath": "jetpack-compose/ink/ink-app-builder/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ink-custom-brush-builder": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "da12388b77540f79e11c310838aa49e7c541770132231d779a42366305d20942",
+      "skillPath": "jetpack-compose/ink/ink-custom-brush-builder/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ios-to-android": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "54d46a3b0a613f4c342af283730c4b26005efbd7c1854294957855ad41988a07",
+      "skillPath": "migration/ios-to-android/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "jetpack-compose-performance": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
+      "skillPath": "jetpack-compose/jetpack-compose-performance/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "leanback-to-compose-tv-migration": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "f5f8c12d8fccb4671961296292edcf0bf0030f0edd7390eec74479a82c12e6ee",
+      "skillPath": "tv/leanback-to-compose-tv-migration/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "litert-lm": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "039a8083fbd4f9ca9fde0f84c2ba4594992726ce34fcedc21d6ee6626c585f71",
+      "skillPath": "device-ai/litert/litert-lm/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "litert-runtime": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "7ab82af4bf270cd6b98d22ffe0ea088caa3f3dfec1667e7a6d0f45c42cf27ff5",
+      "skillPath": "device-ai/litert/litert-runtime/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "media3-cast-integration": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "c6aaf328f9cacc2c7008b95513b3dda6a098f68bb592d7b35438b7f65b7ceffb",
+      "skillPath": "media/media3-cast-integration/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "migrate-xml-views-to-jetpack-compose": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "97d7b69527e2bf29d1cfead1c1f0c328d3fd2fda0def33acef8233d33dc1dee1",
+      "skillPath": "jetpack-compose/migration/migrate-xml-views-to-jetpack-compose/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ml-kit-genai-decision": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "4aef8424efaa93ee2b443303a1fcaa78b53da043c2098a2230cb168a62ebcd06",
+      "skillPath": "device-ai/ml-kit-genai-decision/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ml-kit-genai-embedding": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "9778521de56c2aa8117ce129002ea5777a682b16d5e29548839ab4d5baed417e",
+      "skillPath": "device-ai/ml-kit-genai-embedding/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "ml-kit-genai-prompt-api": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "c159eb756fe103e76abfd8277c22650370d201517c3f515dd80e1256a4c42c04",
+      "skillPath": "device-ai/ml-kit-genai-prompt-api/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "mlkit-agent-api": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "d85ffa0b682c1171166e6a937fa252c63480bd9b24abd832ff408abf1ef2050e",
+      "skillPath": "device-ai/mlkit-agent-api/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "navigation-3": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "4c3b8c6b720e3d6d5f79c132d5f7ce5090c9f3c47f3af3b36d183e3a44ce9dc6",
+      "skillPath": "navigation/navigation-3/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "navigation-event": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "df6e3af69f22dfd629a8e6a24069a4c01890da92d01c64602057af9b5452422b",
+      "skillPath": "navigation/navigation-event/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "phone-number-verification": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "6a3a8e96ba6f06729cd10879a05d479444d9befae88240d08db80a1af6674c0e",
+      "skillPath": "identity/digital-credentials/phone-number-verification/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "play-billing-library-version-upgrade": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "af20c24a6d2cbd789c86dfad9746ec0e5a3ab648293814ce1d6f87a21bae0fbe",
+      "skillPath": "play/play-billing-library-version-upgrade/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "play-policy-insights": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "4c86f15e9147f2227073d0bea8098432a7c0973f3428675d43bfc8c321f44e3e",
+      "skillPath": "play/play-policy-insights/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "projected-hardware": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "e14b3c6c9b8f0de8b209500039b5eba554d331e0ded40b68732def90264488a5",
+      "skillPath": "xr/projected-hardware/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "r8-analyzer": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "03372fba218bfe4facc6672e2a866d08da686020749aed64142bd6b152f80a5b",
+      "skillPath": "performance/r8-analyzer/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "restore-credentials": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "d46de96ad80726386ce82f9b76f9c1181f0484f3f7598af14622c7705643d503",
+      "skillPath": "identity/restore-credentials/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "testing-setup": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "f60401e3bdc4d03315fa44f0f15325892b6dbbaba9128a755fd706324b381fde",
+      "skillPath": "testing/testing-setup/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "verified-email": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "0364930bd9e90cac70e3949518550b5836caa9be5074090ab537807292f3448f",
+      "skillPath": "identity/verified-email/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "wear-compose-m3": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "1a9b25d6014642692b3d63be37e87e091d5e263812012ec80401ba6c68b82ada",
+      "skillPath": "wear/wear-compose-m3/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "wear-widgets": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "6654c3f43d6193d37388489782245cc6a0e6086399e437c0505b6669fd13013e",
+      "skillPath": "wear/wear-widgets/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
 }
